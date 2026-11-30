@@ -16,10 +16,10 @@
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAABmJLR0QA/wD/AP+gvaeTAAAACXBIWXMAAA3XAAAN1wFCKJt4AAAAB3RJTUUH4QQQEwksSS9ZWwAAAk1JREFUWMPtll2ITVEUx39nn/O7Y5qR8f05wtCUUr6ZIS++8pEnkZInPImneaCQ5METNdOkeFBKUhMPRIkHKfEuUZSUlGlKPN2TrgfncpvmnntnmlEyq1Z7t89/rf9a6+y99oZxGZf/XeIq61EdtgKXgdXA0xrYAvBjOIF1AI9zvjcC74BSpndrJPkBWDScTF8Aa4E3wDlgHbASaANmVqlcCnwHvgDvgVfAJ+AikAAvgfVZwLnSVZHZaOuKoQi3ZOMi4NkYkpe1p4J7A8BpYAD49hfIy/oqG0+hLomiKP2L5L+1ubn5115S+3OAn4EnwBlgMzCjyt6ZAnQCJ4A7wOs88iRJHvw50HoujuPBoCKwHWiosy8MdfZnAdcHk8dxXFJ3VQbQlCTJvRBCGdRbD4M6uc5glpY3eAihpN5S5w12diSEcCCEcKUO4ljdr15T76ur1FDDLIQQ3qv71EdDOe3Kxj3leRXyk+pxdWnFWod6Wt2bY3de3aSuUHcPBVimHs7mK9WrmeOF6lR1o9qnzskh2ar2qm1qizpfXaPeVGdlmGN5pb09qMxz1Xb1kLqgzn1RyH7JUXW52lr5e/Kqi9qpto7V1atuUzfnARrV7jEib1T76gG2qxdGmXyiekkt1GswPTtek0aBfJp6YySGBfWg2tPQ0FAYgf1stUfdmdcjarbYJEniKIq6gY/Aw+zWHAC+p2labGpqiorFYgGYCEzN7oQdQClN07O1/EfDyGgC0ALMBdYAi4FyK+4H3gLPsxfR1zRNi+NP7nH5J+QntnXe5B5mpfQAAAAASUVORK5CYII=">
 
 <!-- CSS -->
-<link rel="stylesheet" type="text/css" href="../../nimdoc.out.css?v=2.4.0">
+<link rel="stylesheet" type="text/css" href="../../nimdoc.out.css?v=2.4.2">
 
 <!-- JS -->
-<script type="text/javascript" src="../../dochack.js?v=2.4.0"></script>
+<script type="text/javascript" src="../../dochack.js?v=2.4.2"></script>
 </head>
 <body>
   <div class="document" id="documentId">
@@ -114,6 +114,15 @@
   hasLazy*: bool">Program</a></li>
 <li><a class="reference" href="#Regex" title="Regex = Program">Regex</a></li>
 <li><a class="reference" href="#RegexCompiler" title="RegexCompiler = object">RegexCompiler</a></li>
+<li><a class="reference" href="#SkipLoop" title="SkipLoop = tuple[kind: SkipLoopKind, stopCh: char, exit: int, ok: bool]">SkipLoop</a></li>
+<li><a class="reference" href="#SkipLoopKind" title="SkipLoopKind = enum
+  slkNone,                  ## not a skipable loop
+  slkByte,                  ## stop on specific byte: [^X]*
+  slkChar,                  ## consume while byte equals: a* a+ (JIT only)
+  slkNonWord,               ## stop on first non-\w: \w* \w+
+  slkNonDigit,              ## stop on first non-\d: \d* \d+
+  slkNonSpace,              ## stop on first non-\s: \s* \s+
+  slkNonUpperDigitUnder      ## stop on first non-[A-Z0-9_]">SkipLoopKind</a></li>
 
     </ul>
   </details>
@@ -135,8 +144,20 @@
   <li><a class="reference" href="#disassemble%2CProgram" title="disassemble(prog: Program): string">disassemble(prog: Program): string</a></li>
 
 </ul>
+<ul class="simple nested-toc-section">progCanBeEmpty
+  <li><a class="reference" href="#progCanBeEmpty%2CProgram" title="progCanBeEmpty(prog: Program): bool">progCanBeEmpty(prog: Program): bool</a></li>
+
+</ul>
 <ul class="simple nested-toc-section">re
   <li><a class="reference" href="#re%2Cstring" title="re(input: string): Program">re(input: string): Program</a></li>
+
+</ul>
+<ul class="simple nested-toc-section">skipLoopInfo
+  <li><a class="reference" href="#skipLoopInfo%2CProgram%2Cint" title="skipLoopInfo(prog: Program; pc: int): SkipLoop">skipLoopInfo(prog: Program; pc: int): SkipLoop</a></li>
+
+</ul>
+<ul class="simple nested-toc-section">skipLoopIsSafe
+  <li><a class="reference" href="#skipLoopIsSafe%2CProgram%2CSkipLoop" title="skipLoopIsSafe(prog: Program; loop: SkipLoop): bool">skipLoopIsSafe(prog: Program; loop: SkipLoop): bool</a></li>
 
 </ul>
 
@@ -257,6 +278,29 @@
     
   </dd>
 </div>
+<div id="SkipLoop">
+  <dt><pre><a href="#SkipLoop"><span class="Identifier">SkipLoop</span></a> <span class="Other">=</span> <span class="Keyword">tuple</span><span class="Other">[</span><span class="Identifier">kind</span><span class="Other">:</span> <a href="#SkipLoopKind"><span class="Identifier">SkipLoopKind</span></a><span class="Other">,</span> <span class="Identifier">stopCh</span><span class="Other">:</span> <span class="Identifier">char</span><span class="Other">,</span> <span class="Identifier">exit</span><span class="Other">:</span> <span class="Identifier">int</span><span class="Other">,</span> <span class="Identifier">ok</span><span class="Other">:</span> <span class="Identifier">bool</span><span class="Other">]</span></pre></dt>
+  <dd>
+    
+    
+    
+  </dd>
+</div>
+<div id="SkipLoopKind">
+  <dt><pre><a href="#SkipLoopKind"><span class="Identifier">SkipLoopKind</span></a> <span class="Other">=</span> <span class="Keyword">enum</span>
+  <span class="Identifier">slkNone</span><span class="Other">,</span>                  <span class="Comment">## not a skipable loop</span>
+  <span class="Identifier">slkByte</span><span class="Other">,</span>                  <span class="Comment">## stop on specific byte: [^X]*</span>
+  <span class="Identifier">slkChar</span><span class="Other">,</span>                  <span class="Comment">## consume while byte equals: a* a+ (JIT only)</span>
+  <span class="Identifier">slkNonWord</span><span class="Other">,</span>               <span class="Comment">## stop on first non-\w: \w* \w+</span>
+  <span class="Identifier">slkNonDigit</span><span class="Other">,</span>              <span class="Comment">## stop on first non-\d: \d* \d+</span>
+  <span class="Identifier">slkNonSpace</span><span class="Other">,</span>              <span class="Comment">## stop on first non-\s: \s* \s+</span>
+  <span class="Identifier">slkNonUpperDigitUnder</span>      <span class="Comment">## stop on first non-[A-Z0-9_]</span></pre></dt>
+  <dd>
+    
+    
+    
+  </dd>
+</div>
 
   </dl>
 </div>
@@ -307,6 +351,17 @@
 </div>
 
 </div>
+<div id="progCanBeEmpty-procs-all">
+  <div id="progCanBeEmpty,Program">
+  <dt><pre><span class="Keyword">proc</span> <a href="#progCanBeEmpty%2CProgram"><span class="Identifier">progCanBeEmpty</span></a><span class="Other">(</span><span class="Identifier">prog</span><span class="Other">:</span> <a href="#Program"><span class="Identifier">Program</span></a><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">bool</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    True when opMatch is reachable from pc 0 without consuming input. A nullable pattern can match empty at a skipped offset, so position skipping (prefilters, shape fast paths) is unsound for it: every position must be verified. Computed once per compilation; DFS over the instruction stream following epsilon edges only.
+    
+  </dd>
+</div>
+
+</div>
 <div id="re-procs-all">
   <div id="re,string">
   <dt><pre><span class="Keyword">proc</span> <a href="#re%2Cstring"><span class="Identifier">re</span></a><span class="Other">(</span><span class="Identifier">input</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">)</span><span class="Other">:</span> <a href="#Program"><span class="Identifier">Program</span></a> {.<span class="Identifier">inline</span><span class="Other">,</span> <span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">OpenParserRegexError</span><span class="Other">,</span>
@@ -314,6 +369,30 @@
   <dd>
     
     Convenience wrapper: compile directly from pattern string.
+    
+  </dd>
+</div>
+
+</div>
+<div id="skipLoopInfo-procs-all">
+  <div id="skipLoopInfo,Program,int">
+  <dt><pre><span class="Keyword">proc</span> <a href="#skipLoopInfo%2CProgram%2Cint"><span class="Identifier">skipLoopInfo</span></a><span class="Other">(</span><span class="Identifier">prog</span><span class="Other">:</span> <a href="#Program"><span class="Identifier">Program</span></a><span class="Other">;</span> <span class="Identifier">pc</span><span class="Other">:</span> <span class="Identifier">int</span><span class="Other">)</span><span class="Other">:</span> <a href="#SkipLoop"><span class="Identifier">SkipLoop</span></a> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
+    <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    Given a consuming PC parked in the PcSet (interpreter) or heading a loop body (JIT), look backwards to see if it's the body of a simple greedy loop. Returns the loop kind and the exit pc when the pattern matches.
+    
+  </dd>
+</div>
+
+</div>
+<div id="skipLoopIsSafe-procs-all">
+  <div id="skipLoopIsSafe,Program,SkipLoop">
+  <dt><pre><span class="Keyword">proc</span> <a href="#skipLoopIsSafe%2CProgram%2CSkipLoop"><span class="Identifier">skipLoopIsSafe</span></a><span class="Other">(</span><span class="Identifier">prog</span><span class="Other">:</span> <a href="#Program"><span class="Identifier">Program</span></a><span class="Other">;</span> <span class="Identifier">loop</span><span class="Other">:</span> <a href="#SkipLoop"><span class="Identifier">SkipLoop</span></a><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">bool</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
+    <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    The SIMD jump is sound (interpreter) when the loop's exit successor can handle the character at the jump position — epsilon transitions are always safe (the NFA follows them), and consuming instructions are safe only if they match the stop character.
     
   </dd>
 </div>
@@ -329,7 +408,7 @@
       <div class="twelve-columns footer">
         <span class="nim-sprite"></span>
         <br>
-        <small style="color: var(--hint);">Made with Nim. Generated: 2026-11-12 17:14:41 UTC</small>
+        <small style="color: var(--hint);">Made with Nim. Generated: 2026-11-30 15:05:04 UTC</small>
       </div>
     </div>
   </div>

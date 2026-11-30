@@ -16,10 +16,10 @@
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAABmJLR0QA/wD/AP+gvaeTAAAACXBIWXMAAA3XAAAN1wFCKJt4AAAAB3RJTUUH4QQQEwksSS9ZWwAAAk1JREFUWMPtll2ITVEUx39nn/O7Y5qR8f05wtCUUr6ZIS++8pEnkZInPImneaCQ5METNdOkeFBKUhMPRIkHKfEuUZSUlGlKPN2TrgfncpvmnntnmlEyq1Z7t89/rf9a6+y99oZxGZf/XeIq61EdtgKXgdXA0xrYAvBjOIF1AI9zvjcC74BSpndrJPkBWDScTF8Aa4E3wDlgHbASaANmVqlcCnwHvgDvgVfAJ+AikAAvgfVZwLnSVZHZaOuKoQi3ZOMi4NkYkpe1p4J7A8BpYAD49hfIy/oqG0+hLomiKP2L5L+1ubn5115S+3OAn4EnwBlgMzCjyt6ZAnQCJ4A7wOs88iRJHvw50HoujuPBoCKwHWiosy8MdfZnAdcHk8dxXFJ3VQbQlCTJvRBCGdRbD4M6uc5glpY3eAihpN5S5w12diSEcCCEcKUO4ljdr15T76ur1FDDLIQQ3qv71EdDOe3Kxj3leRXyk+pxdWnFWod6Wt2bY3de3aSuUHcPBVimHs7mK9WrmeOF6lR1o9qnzskh2ar2qm1qizpfXaPeVGdlmGN5pb09qMxz1Xb1kLqgzn1RyH7JUXW52lr5e/Kqi9qpto7V1atuUzfnARrV7jEib1T76gG2qxdGmXyiekkt1GswPTtek0aBfJp6YySGBfWg2tPQ0FAYgf1stUfdmdcjarbYJEniKIq6gY/Aw+zWHAC+p2labGpqiorFYgGYCEzN7oQdQClN07O1/EfDyGgC0ALMBdYAi4FyK+4H3gLPsxfR1zRNi+NP7nH5J+QntnXe5B5mpfQAAAAASUVORK5CYII=">
 
 <!-- CSS -->
-<link rel="stylesheet" type="text/css" href="../../../nimdoc.out.css?v=2.4.0">
+<link rel="stylesheet" type="text/css" href="../../../nimdoc.out.css?v=2.4.2">
 
 <!-- JS -->
-<script type="text/javascript" src="../../../dochack.js?v=2.4.0"></script>
+<script type="text/javascript" src="../../../dochack.js?v=2.4.2"></script>
 </head>
 <body>
   <div class="document" id="documentId">
@@ -76,6 +76,8 @@
   anchored*: bool            ## program starts with ^: only startPos 0 can match
   classBitmaps*: ptr UncheckedArray[uint8] ## owned copy of class bitmaps
   numClasses*: int           ## number of 32-byte bitmaps
+  auxTable*: ptr UncheckedArray[uint8] ## owned 256-byte class table:
+                                       ## bit0 = isWord, bit1 = isSpace
   capsBuf*: ptr UncheckedArray[int] ## owned capture working buffer
   numSlots*: int             ## capture slots (numCaptures*2)">CompiledJit</a></li>
 <li><a class="reference" href="#JitCtx" title="JitCtx = object
@@ -83,7 +85,8 @@
   stackLimit*: pointer
   capsBase*: ptr UncheckedArray[byte] ## capture working buffer
   stackBytes*: int           ## owned backtrack stack size (for freeJitCtx)
-  numSlots*: int             ## capture slots in capsBase (for jitCapturesIn)">JitCtx</a></li>
+  numSlots*: int             ## capture slots in capsBase (for jitCapturesIn)
+  fullFlag*: int             ## nonzero requires opMatch at end of input (match())">JitCtx</a></li>
 <li><a class="reference" href="#RegexJitFn" title="RegexJitFn = proc (input: ptr char; inputLen: int; startPos: int;
                    ctx: ptr JitCtx): int {.cdecl.}">RegexJitFn</a></li>
 
@@ -95,7 +98,7 @@
     <summary><a class="reference reference-toplevel" href="#12" id="62">Procs</a></summary>
     <ul class="simple simple-toc-section">
       <ul class="simple nested-toc-section">compileRegex
-  <li><a class="reference" href="#compileRegex%2CProgram" title="compileRegex(prog: Program; fullMatch = false): CompiledJit">compileRegex(prog: Program; fullMatch = false): CompiledJit</a></li>
+  <li><a class="reference" href="#compileRegex%2CProgram" title="compileRegex(prog: Program): CompiledJit">compileRegex(prog: Program): CompiledJit</a></li>
 
 </ul>
 <ul class="simple nested-toc-section">freeJit
@@ -128,6 +131,12 @@
 </ul>
 <ul class="simple nested-toc-section">newJitCtx
   <li><a class="reference" href="#newJitCtx%2Cint" title="newJitCtx(numSlots: int): ptr JitCtx">newJitCtx(numSlots: int): ptr JitCtx</a></li>
+
+</ul>
+<ul class="simple nested-toc-section">skipExitFor
+  <li><a class="reference" href="#skipExitFor%2CProgram%2Cint" title="skipExitFor(prog: Program; splitPc: int): tuple[exit: int, kind: SkipLoopKind,
+    stopCh: char]">skipExitFor(prog: Program; splitPc: int): tuple[exit: int, kind: SkipLoopKind,
+    stopCh: char]</a></li>
 
 </ul>
 
@@ -165,6 +174,8 @@
   <span class="Identifier">anchored</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">bool</span>            <span class="Comment">## program starts with ^: only startPos 0 can match</span>
   <span class="Identifier">classBitmaps</span><span class="Operator">*</span><span class="Other">:</span> <span class="Keyword">ptr</span> <span class="Identifier">UncheckedArray</span><span class="Other">[</span><span class="Identifier">uint8</span><span class="Other">]</span> <span class="Comment">## owned copy of class bitmaps</span>
   <span class="Identifier">numClasses</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">int</span>           <span class="Comment">## number of 32-byte bitmaps</span>
+  <span class="Identifier">auxTable</span><span class="Operator">*</span><span class="Other">:</span> <span class="Keyword">ptr</span> <span class="Identifier">UncheckedArray</span><span class="Other">[</span><span class="Identifier">uint8</span><span class="Other">]</span> <span class="Comment">## owned 256-byte class table:</span>
+                                       <span class="Comment">## bit0 = isWord, bit1 = isSpace</span>
   <span class="Identifier">capsBuf</span><span class="Operator">*</span><span class="Other">:</span> <span class="Keyword">ptr</span> <span class="Identifier">UncheckedArray</span><span class="Other">[</span><span class="Identifier">int</span><span class="Other">]</span> <span class="Comment">## owned capture working buffer</span>
   <span class="Identifier">numSlots</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">int</span>             <span class="Comment">## capture slots (numCaptures*2)</span></pre></dt>
   <dd>
@@ -179,7 +190,8 @@
   <span class="Identifier">stackLimit</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">pointer</span>
   <span class="Identifier">capsBase</span><span class="Operator">*</span><span class="Other">:</span> <span class="Keyword">ptr</span> <span class="Identifier">UncheckedArray</span><span class="Other">[</span><span class="Identifier">byte</span><span class="Other">]</span> <span class="Comment">## capture working buffer</span>
   <span class="Identifier">stackBytes</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">int</span>           <span class="Comment">## owned backtrack stack size (for freeJitCtx)</span>
-  <span class="Identifier">numSlots</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">int</span>             <span class="Comment">## capture slots in capsBase (for jitCapturesIn)</span></pre></dt>
+  <span class="Identifier">numSlots</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">int</span>             <span class="Comment">## capture slots in capsBase (for jitCapturesIn)</span>
+  <span class="Identifier">fullFlag</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">int</span>             <span class="Comment">## nonzero requires opMatch at end of input (match())</span></pre></dt>
   <dd>
     
     
@@ -203,11 +215,11 @@
   <dl class="item">
     <div id="compileRegex-procs-all">
   <div id="compileRegex,Program">
-  <dt><pre><span class="Keyword">proc</span> <a href="#compileRegex%2CProgram"><span class="Identifier">compileRegex</span></a><span class="Other">(</span><span class="Identifier">prog</span><span class="Other">:</span> <a href="../compiler.html#Program"><span class="Identifier">Program</span></a><span class="Other">;</span> <span class="Identifier">fullMatch</span> <span class="Other">=</span> <span class="Identifier">false</span><span class="Other">)</span><span class="Other">:</span> <a href="#CompiledJit"><span class="Identifier">CompiledJit</span></a> {.
+  <dt><pre><span class="Keyword">proc</span> <a href="#compileRegex%2CProgram"><span class="Identifier">compileRegex</span></a><span class="Other">(</span><span class="Identifier">prog</span><span class="Other">:</span> <a href="../compiler.html#Program"><span class="Identifier">Program</span></a><span class="Other">)</span><span class="Other">:</span> <a href="#CompiledJit"><span class="Identifier">CompiledJit</span></a> {.
     <span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">IOError</span><span class="Other">,</span> <span class="Identifier">DynasmError</span><span class="Other">,</span> <span class="Identifier">ValueError</span><span class="Other">,</span> <span class="Identifier">KeyError</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
   <dd>
     
-    Compile <tt class="docutils literal"><span class="pre"><span class="Identifier">prog</span></span></tt> to native code. With <tt class="docutils literal"><span class="pre"><span class="Identifier">fullMatch</span></span></tt>, opMatch only succeeds at end of input (PCRE fullmatch semantics: failed end checks backtrack into remaining alternatives). Capture groups are supported: saves write the working buffer, splits snapshot it. Returns a result with fn == nil when the program contains epsilon cycles.
+    Compile <tt class="docutils literal"><span class="pre"><span class="Identifier">prog</span></span></tt> to native code. A single compilation serves both <tt class="docutils literal"><span class="pre"><span class="Identifier">match</span><span class="Punctuation">(</span><span class="Punctuation">)</span></span></tt> (sets the context full-match flag so opMatch requires end of input, with PCRE fullmatch backtracking semantics) and <tt class="docutils literal"><span class="pre"><span class="Identifier">find</span><span class="Punctuation">(</span><span class="Punctuation">)</span></span></tt>/<tt class="docutils literal"><span class="pre"><span class="Identifier">findAll</span><span class="Punctuation">(</span><span class="Punctuation">)</span></span></tt>. Capture groups are supported: saves write the working buffer, splits snapshot it. Returns a result with fn == nil when the program contains epsilon cycles.
     
   </dd>
 </div>
@@ -276,7 +288,7 @@
     <span class="Identifier">inline</span><span class="Other">,</span> <span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">Exception</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">RootEffect</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
   <dd>
     
-    Run the JIT'd matcher anchored at <tt class="docutils literal"><span class="pre"><span class="Identifier">startPos</span></span></tt> using an explicit execution context. Returns the match end position, or -1 on no match (also when there is no compiled code or the context is nil).
+    Run the JIT'd matcher anchored at <tt class="docutils literal"><span class="pre"><span class="Identifier">startPos</span></span></tt> using an explicit execution context. Returns the match end position, or -1 on no match (also when there is no compiled code or the context is nil). For full-match (<tt class="docutils literal"><span class="pre"><span class="Identifier">match</span><span class="Punctuation">(</span><span class="Punctuation">)</span></span></tt>) semantics set <tt class="docutils literal"><span class="pre"><span class="Identifier">ctx</span><span class="Operator">.</span><span class="Identifier">fullFlag</span></span></tt> to 1 around the call; <tt class="docutils literal"><span class="pre"><span class="Identifier">find</span><span class="Punctuation">(</span><span class="Punctuation">)</span></span></tt>/<tt class="docutils literal"><span class="pre"><span class="Identifier">findAll</span><span class="Punctuation">(</span><span class="Punctuation">)</span></span></tt> leave it 0.
     
   </dd>
 </div>
@@ -305,6 +317,18 @@
 </div>
 
 </div>
+<div id="skipExitFor-procs-all">
+  <div id="skipExitFor,Program,int">
+  <dt><pre><span class="Keyword">proc</span> <a href="#skipExitFor%2CProgram%2Cint"><span class="Identifier">skipExitFor</span></a><span class="Other">(</span><span class="Identifier">prog</span><span class="Other">:</span> <a href="../compiler.html#Program"><span class="Identifier">Program</span></a><span class="Other">;</span> <span class="Identifier">splitPc</span><span class="Other">:</span> <span class="Identifier">int</span><span class="Other">)</span><span class="Other">:</span> <span class="Keyword">tuple</span><span class="Other">[</span><span class="Identifier">exit</span><span class="Other">:</span> <span class="Identifier">int</span><span class="Other">,</span>
+    <span class="Identifier">kind</span><span class="Other">:</span> <a href="../compiler.html#SkipLoopKind"><span class="Identifier">SkipLoopKind</span></a><span class="Other">,</span> <span class="Identifier">stopCh</span><span class="Other">:</span> <span class="Identifier">char</span><span class="Other">]</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    If <tt class="docutils literal"><span class="pre"><span class="Identifier">splitPc</span></span></tt> heads a greedy loop replaceable by a run scan, return the exit pc plus loop kind; else <tt class="docutils literal"><span class="pre"><span class="Identifier">exit</span></span></tt> is -1. Sound only when the exit's first consuming op provably excludes loop characters (or the exit is end-anchored): backtracking into shorter runs could then never succeed, so the per-char backtrack entries are dead weight. The body must be a single class/escape/char op with a jmp back to the split (no saves inside), and the exit is classified by following epsilon transitions (saves, jumps, anchors) to the first consuming op; a fork (split) gives up.
+    
+  </dd>
+</div>
+
+</div>
 
   </dl>
 </div>
@@ -315,7 +339,7 @@
       <div class="twelve-columns footer">
         <span class="nim-sprite"></span>
         <br>
-        <small style="color: var(--hint);">Made with Nim. Generated: 2026-11-12 17:14:42 UTC</small>
+        <small style="color: var(--hint);">Made with Nim. Generated: 2026-11-30 15:05:05 UTC</small>
       </div>
     </div>
   </div>

@@ -16,10 +16,10 @@
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAABmJLR0QA/wD/AP+gvaeTAAAACXBIWXMAAA3XAAAN1wFCKJt4AAAAB3RJTUUH4QQQEwksSS9ZWwAAAk1JREFUWMPtll2ITVEUx39nn/O7Y5qR8f05wtCUUr6ZIS++8pEnkZInPImneaCQ5METNdOkeFBKUhMPRIkHKfEuUZSUlGlKPN2TrgfncpvmnntnmlEyq1Z7t89/rf9a6+y99oZxGZf/XeIq61EdtgKXgdXA0xrYAvBjOIF1AI9zvjcC74BSpndrJPkBWDScTF8Aa4E3wDlgHbASaANmVqlcCnwHvgDvgVfAJ+AikAAvgfVZwLnSVZHZaOuKoQi3ZOMi4NkYkpe1p4J7A8BpYAD49hfIy/oqG0+hLomiKP2L5L+1ubn5115S+3OAn4EnwBlgMzCjyt6ZAnQCJ4A7wOs88iRJHvw50HoujuPBoCKwHWiosy8MdfZnAdcHk8dxXFJ3VQbQlCTJvRBCGdRbD4M6uc5glpY3eAihpN5S5w12diSEcCCEcKUO4ljdr15T76ur1FDDLIQQ3qv71EdDOe3Kxj3leRXyk+pxdWnFWod6Wt2bY3de3aSuUHcPBVimHs7mK9WrmeOF6lR1o9qnzskh2ar2qm1qizpfXaPeVGdlmGN5pb09qMxz1Xb1kLqgzn1RyH7JUXW52lr5e/Kqi9qpto7V1atuUzfnARrV7jEib1T76gG2qxdGmXyiekkt1GswPTtek0aBfJp6YySGBfWg2tPQ0FAYgf1stUfdmdcjarbYJEniKIq6gY/Aw+zWHAC+p2labGpqiorFYgGYCEzN7oQdQClN07O1/EfDyGgC0ALMBdYAi4FyK+4H3gLPsxfR1zRNi+NP7nH5J+QntnXe5B5mpfQAAAAASUVORK5CYII=">
 
 <!-- CSS -->
-<link rel="stylesheet" type="text/css" href="../../nimdoc.out.css?v=2.4.0">
+<link rel="stylesheet" type="text/css" href="../../nimdoc.out.css?v=2.4.2">
 
 <!-- JS -->
-<script type="text/javascript" src="../../dochack.js?v=2.4.0"></script>
+<script type="text/javascript" src="../../dochack.js?v=2.4.2"></script>
 </head>
 <body>
   <div class="document" id="documentId">
@@ -67,9 +67,7 @@
   <details open>
     <summary><a class="reference reference-toplevel" href="#7" id="57">Types</a></summary>
     <ul class="simple simple-toc-section">
-      <li><a class="reference" href="#BackscanKind" title="BackscanKind = enum
-  bsNone, bsAlphaWord, bsWordChar">BackscanKind</a></li>
-<li><a class="reference" href="#Prefilter" title="Prefilter {.acyclic.} = ref object
+      <li><a class="reference" href="#Prefilter" title="Prefilter {.acyclic.} = ref object
   case kind*: PrefilterKind
   of pfByte:
     byte1*: char
@@ -79,18 +77,24 @@
     offset2*: int            ## min lookback
   of pfInnerLiteral:
     anchor*: char
-    maxLookback*: int
-    backscan*: BackscanKind
+    firstAlpha*: bool        ## match start must be [a-zA-Z_]
+    gapFirst*: bool          ## prefix may start with a gap: try every window pos
+    fastStarts*: bool        ## exact-word loop first: only run starts can win
+    runGroups*: int          ## logical run clusters in the prefix
+    skipPairs*: bool         ## no lone `*` runs: first-run window is exact
   of pfByteRange:
     lo*, hi*: char
   of pfAnyOf2:
     alt1*, alt2*: char
+  of pfAnyOfN:
+    alts*: seq[char]         ## distinct first bytes, 3..8 (owned by the prefilter)
   of pfAnchorStart, pfNone, pfAlpha, pfWordChar, pfUpperAlpha:
     nil
   shape*: PatternShape
   literalEndPc*: int         ## PC after literal prefix (for pfLiteral advance optimization)">Prefilter</a></li>
 <li><a class="reference" href="#PrefilterKind" title="PrefilterKind = enum
-  pfNone, pfByte, pfLiteral, pfByteRange, pfAnyOf2, pfAnchorStart, pfAlpha, ## [a-zA-Z_]
+  pfNone, pfByte, pfLiteral, pfByteRange, pfAnyOf2, pfAnyOfN, ## first bytes of a 3+-branch alternation (cap 8)
+  pfAnchorStart, pfAlpha,   ## [a-zA-Z_]
   pfWordChar,               ## [a-zA-Z0-9_]
   pfUpperAlpha,             ## [A-Z_]  — macro/constant start
   pfLiteralAnchored, pfInnerLiteral">PrefilterKind</a></li>
@@ -132,16 +136,7 @@
 <div class="section" id="7">
   <h1><a class="toc-backref" href="#7">Types</a></h1>
   <dl class="item">
-    <div id="BackscanKind">
-  <dt><pre><a href="#BackscanKind"><span class="Identifier">BackscanKind</span></a> <span class="Other">=</span> <span class="Keyword">enum</span>
-  <span class="Identifier">bsNone</span><span class="Other">,</span> <span class="Identifier">bsAlphaWord</span><span class="Other">,</span> <span class="Identifier">bsWordChar</span></pre></dt>
-  <dd>
-    
-    
-    
-  </dd>
-</div>
-<div id="Prefilter">
+    <div id="Prefilter">
   <dt><pre><a href="#Prefilter"><span class="Identifier">Prefilter</span></a> {.<span class="Identifier">acyclic</span>.} <span class="Other">=</span> <span class="Keyword">ref</span> <span class="Keyword">object</span>
   <span class="Keyword">case</span> <span class="Identifier">kind</span><span class="Operator">*</span><span class="Other">:</span> <a href="#PrefilterKind"><span class="Identifier">PrefilterKind</span></a>
   <span class="Keyword">of</span> <span class="Identifier">pfByte</span><span class="Other">:</span>
@@ -152,12 +147,17 @@
     <span class="Identifier">offset2</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">int</span>            <span class="Comment">## min lookback</span>
   <span class="Keyword">of</span> <span class="Identifier">pfInnerLiteral</span><span class="Other">:</span>
     <span class="Identifier">anchor</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">char</span>
-    <span class="Identifier">maxLookback</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">int</span>
-    <span class="Identifier">backscan</span><span class="Operator">*</span><span class="Other">:</span> <a href="#BackscanKind"><span class="Identifier">BackscanKind</span></a>
+    <span class="Identifier">firstAlpha</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">bool</span>        <span class="Comment">## match start must be [a-zA-Z_]</span>
+    <span class="Identifier">gapFirst</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">bool</span>          <span class="Comment">## prefix may start with a gap: try every window pos</span>
+    <span class="Identifier">fastStarts</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">bool</span>        <span class="Comment">## exact-word loop first: only run starts can win</span>
+    <span class="Identifier">runGroups</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">int</span>          <span class="Comment">## logical run clusters in the prefix</span>
+    <span class="Identifier">skipPairs</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">bool</span>         <span class="Comment">## no lone `*` runs: first-run window is exact</span>
   <span class="Keyword">of</span> <span class="Identifier">pfByteRange</span><span class="Other">:</span>
     <span class="Identifier">lo</span><span class="Operator">*</span><span class="Other">,</span> <span class="Identifier">hi</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">char</span>
   <span class="Keyword">of</span> <span class="Identifier">pfAnyOf2</span><span class="Other">:</span>
     <span class="Identifier">alt1</span><span class="Operator">*</span><span class="Other">,</span> <span class="Identifier">alt2</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">char</span>
+  <span class="Keyword">of</span> <span class="Identifier">pfAnyOfN</span><span class="Other">:</span>
+    <span class="Identifier">alts</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">seq</span><span class="Other">[</span><span class="Identifier">char</span><span class="Other">]</span>         <span class="Comment">## distinct first bytes, 3..8 (owned by the prefilter)</span>
   <span class="Keyword">of</span> <span class="Identifier">pfAnchorStart</span><span class="Other">,</span> <span class="Identifier">pfNone</span><span class="Other">,</span> <span class="Identifier">pfAlpha</span><span class="Other">,</span> <span class="Identifier">pfWordChar</span><span class="Other">,</span> <span class="Identifier">pfUpperAlpha</span><span class="Other">:</span>
     <span class="Keyword">nil</span>
   <span class="Identifier">shape</span><span class="Operator">*</span><span class="Other">:</span> <a href="compiler.html#PatternShape"><span class="Identifier">PatternShape</span></a>
@@ -170,7 +170,8 @@
 </div>
 <div id="PrefilterKind">
   <dt><pre><a href="#PrefilterKind"><span class="Identifier">PrefilterKind</span></a> <span class="Other">=</span> <span class="Keyword">enum</span>
-  <span class="Identifier">pfNone</span><span class="Other">,</span> <span class="Identifier">pfByte</span><span class="Other">,</span> <span class="Identifier">pfLiteral</span><span class="Other">,</span> <span class="Identifier">pfByteRange</span><span class="Other">,</span> <span class="Identifier">pfAnyOf2</span><span class="Other">,</span> <span class="Identifier">pfAnchorStart</span><span class="Other">,</span> <span class="Identifier">pfAlpha</span><span class="Other">,</span> <span class="Comment">## [a-zA-Z_]</span>
+  <span class="Identifier">pfNone</span><span class="Other">,</span> <span class="Identifier">pfByte</span><span class="Other">,</span> <span class="Identifier">pfLiteral</span><span class="Other">,</span> <span class="Identifier">pfByteRange</span><span class="Other">,</span> <span class="Identifier">pfAnyOf2</span><span class="Other">,</span> <span class="Identifier">pfAnyOfN</span><span class="Other">,</span> <span class="Comment">## first bytes of a 3+-branch alternation (cap 8)</span>
+  <span class="Identifier">pfAnchorStart</span><span class="Other">,</span> <span class="Identifier">pfAlpha</span><span class="Other">,</span>   <span class="Comment">## [a-zA-Z_]</span>
   <span class="Identifier">pfWordChar</span><span class="Other">,</span>               <span class="Comment">## [a-zA-Z0-9_]</span>
   <span class="Identifier">pfUpperAlpha</span><span class="Other">,</span>             <span class="Comment">## [A-Z_]  — macro/constant start</span>
   <span class="Identifier">pfLiteralAnchored</span><span class="Other">,</span> <span class="Identifier">pfInnerLiteral</span></pre></dt>
@@ -192,7 +193,7 @@
     <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
   <dd>
     
-    Walk the first instruction(s) of the program and derive the cheapest possible prefilter.  We resolve Splits one level deep.
+    Prefilter with a nullability guard. A nullable pattern can match empty at a skipped offset, so every position must be verified: only a start anchor still filters soundly, and shape fast paths are off. (Skipping is only unsound for emptiness; the verifiers themselves handle empty matches correctly.)
     
   </dd>
 </div>
@@ -220,7 +221,7 @@
       <div class="twelve-columns footer">
         <span class="nim-sprite"></span>
         <br>
-        <small style="color: var(--hint);">Made with Nim. Generated: 2026-11-12 17:14:41 UTC</small>
+        <small style="color: var(--hint);">Made with Nim. Generated: 2026-11-30 15:05:04 UTC</small>
       </div>
     </div>
   </div>

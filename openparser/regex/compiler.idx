@@ -35,9 +35,21 @@ nim	PatternShape	openparser/regex/compiler.html#PatternShape	enum PatternShape		
 nim	Program	openparser/regex/compiler.html#Program	object Program		59
 nim	Regex	openparser/regex/compiler.html#Regex	type Regex		66
 nim	RegexCompiler	openparser/regex/compiler.html#RegexCompiler	object RegexCompiler		68
-nim	buildClassBitmap	openparser/regex/compiler.html#buildClassBitmap,CompiledClass	proc buildClassBitmap(cls: var CompiledClass)		93
-nim	compile	openparser/regex/compiler.html#compile,RegexNode,int	proc compile(ast: RegexNode; numCaptures: int): Program		434
-nim	compile	openparser/regex/compiler.html#compile,string	proc compile(input: string): Program		445
-nim	re	openparser/regex/compiler.html#re,string	proc re(input: string): Program		451
-nim	disassemble	openparser/regex/compiler.html#disassemble,Program	proc disassemble(prog: Program): string		458
-nimgrp	compile	openparser/regex/compiler.html#compile-procs-all	proc		434
+nim	slkNone	openparser/regex/compiler.html#slkNone	SkipLoopKind.slkNone		71
+nim	slkByte	openparser/regex/compiler.html#slkByte	SkipLoopKind.slkByte		71
+nim	slkChar	openparser/regex/compiler.html#slkChar	SkipLoopKind.slkChar		71
+nim	slkNonWord	openparser/regex/compiler.html#slkNonWord	SkipLoopKind.slkNonWord		71
+nim	slkNonDigit	openparser/regex/compiler.html#slkNonDigit	SkipLoopKind.slkNonDigit		71
+nim	slkNonSpace	openparser/regex/compiler.html#slkNonSpace	SkipLoopKind.slkNonSpace		71
+nim	slkNonUpperDigitUnder	openparser/regex/compiler.html#slkNonUpperDigitUnder	SkipLoopKind.slkNonUpperDigitUnder		71
+nim	SkipLoopKind	openparser/regex/compiler.html#SkipLoopKind	enum SkipLoopKind		71
+nim	SkipLoop	openparser/regex/compiler.html#SkipLoop	tuple SkipLoop		80
+nim	skipLoopInfo	openparser/regex/compiler.html#skipLoopInfo,Program,int	proc skipLoopInfo(prog: Program; pc: int): SkipLoop		91
+nim	skipLoopIsSafe	openparser/regex/compiler.html#skipLoopIsSafe,Program,SkipLoop	proc skipLoopIsSafe(prog: Program; loop: SkipLoop): bool		157
+nim	progCanBeEmpty	openparser/regex/compiler.html#progCanBeEmpty,Program	proc progCanBeEmpty(prog: Program): bool		179
+nim	buildClassBitmap	openparser/regex/compiler.html#buildClassBitmap,CompiledClass	proc buildClassBitmap(cls: var CompiledClass)		228
+nim	compile	openparser/regex/compiler.html#compile,RegexNode,int	proc compile(ast: RegexNode; numCaptures: int): Program		569
+nim	compile	openparser/regex/compiler.html#compile,string	proc compile(input: string): Program		580
+nim	re	openparser/regex/compiler.html#re,string	proc re(input: string): Program		586
+nim	disassemble	openparser/regex/compiler.html#disassemble,Program	proc disassemble(prog: Program): string		593
+nimgrp	compile	openparser/regex/compiler.html#compile-procs-all	proc		569
