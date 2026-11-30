@@ -15,7 +15,6 @@ on:
 jobs:
   nim:
     name: nim tests
-    timeout-minutes: 30
     uses: nimbase/setup-nim-action/.github/workflows/test_clue.yml@main
     with:
       nim-version: '2.2.x'
