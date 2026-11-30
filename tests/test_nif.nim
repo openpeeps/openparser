@@ -14,8 +14,9 @@ suite "NIF Lexer":
 
   test "memfile tokenization":
     let data = "(.nif27)\n(stmts 123)"
-    writeFile("/tmp/nif_mem.nif", data)
-    var mf = memfiles.open("/tmp/nif_mem.nif", fmRead)
+    let memPath = getTempDir() / "nif_mem.nif"
+    writeFile(memPath, data)
+    var mf = memfiles.open(memPath, fmRead)
     defer: mf.close()
     let toks = tokenizeNif(mf)
     check toks.len >= 5
@@ -177,7 +178,7 @@ suite "NIF File IO":
     let specExample = """(.nif27)
 (stmts (call write.1.sys "hi"))
 """
-    let path = "/tmp/test_nif_fromfile.nif"
+    let path = getTempDir() / "test_nif_fromfile.nif"
     writeFile(path, specExample)
     let mods = fromNifFile(path)
     check mods.len == 2
@@ -457,7 +458,7 @@ literal"
       big.add(" " & $i)
     big.add(")")
     # write and parse via memfile
-    let path = "/tmp/nif_large.nif"
+    let path = getTempDir() / "nif_large.nif"
     writeFile(path, big)
     var mf = memfiles.open(path, fmRead)
     defer: mf.close()
@@ -719,7 +720,7 @@ suite "NIF line-based syntax (optional extension)":
       discard fromNif("cmd a)\n", lbOpts())
 
   test "line-based via file and round-trip dump":
-    let path = "/tmp/nif_linebased.nif"
+    let path = getTempDir() / "nif_linebased.nif"
     writeFile(path, "(.nif27)\ncopy a/b.txt dest/b.txt\nwarn 2024-08-12 \"disk full\"\n")
     let m = fromNifFile(path, lbOpts())
     check m.len == 3
@@ -874,12 +875,14 @@ suite "NIF spec conformance extras":
 
   test "control bytes must be escaped in char literals":
     # literal newline/tab/CR inside '..' is rejected; escape forms work
-    writeFile("/tmp/nif_litnl.nif", "(stmts '" & '\n' & "')")
+    let litNl = getTempDir() / "nif_litnl.nif"
+    writeFile(litNl, "(stmts '" & '\n' & "')")
     expect OpenParserNifError:
-      discard fromNifFile("/tmp/nif_litnl.nif")
-    writeFile("/tmp/nif_littab.nif", "(stmts '" & '\t' & "')")
+      discard fromNifFile(litNl)
+    let litTab = getTempDir() / "nif_littab.nif"
+    writeFile(litTab, "(stmts '" & '\t' & "')")
     expect OpenParserNifError:
-      discard fromNifFile("/tmp/nif_littab.nif")
+      discard fromNifFile(litTab)
     let m = fromNif("(stmts '\\n' '\\t' '\\r')")
     check m[0].children[0].charVal == "\n"
     check m[0].children[1].charVal == "\t"

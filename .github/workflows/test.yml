@@ -15,14 +15,16 @@ on:
 jobs:
   nim:
     name: nim tests
+    timeout-minutes: 30
     uses: nimbase/setup-nim-action/.github/workflows/test_clue.yml@main
     with:
       nim-version: '2.2.x'
       os: '[{"os":"ubuntu-latest"},{"os":"ubuntu-24.04-arm"},{"os":"macos-15"},{"os":"macos-15-intel"},{"os":"windows-latest"},{"os":"windows-11-arm"}]'
-      # Full suite: `clue test` takes the filter as a positional arg and
-      # extra flags ride along in test-flags, so `--parallel` runs every
-      # module in tests/ on a worker pool.
-      test-flags: '--parallel'
+      # Serial (no `--parallel`): clue's parallel worker pool is unstable
+      # on Windows — segfault in run 45601852879, silent ~30min hangs
+      # after test_nanoid in runs 46428629760 / 45663937708 and friends
+      # on both x64 and arm64. Serial runs also print which test binary
+      # hangs instead of stalling the log with no output.
 
   # napi: disabled for now (Node addon tested separately)
 #   napi:
