@@ -25,6 +25,7 @@
 
 import std/[base64, strutils, sequtils]
 import nimcypher
+import dynasm/types
 import ./common, ./model2
 
 const sqrcPrefixCompat* = "SQRC1:"
@@ -41,7 +42,7 @@ func bytes(s: string): seq[byte] {.inline.} =
 proc sealPrivate*(privateData: string, key: openArray[byte],
                   publicData = "",
                   extended = false): string
-    {.raises: [ValueError, OSError].} =
+    {.raises: [ValueError, OSError, IOError, DynasmError, Exception].} =
   ## Returns the encoded middle section of a SQRC payload: the base64
   ## sealed form of `privateData`. In extended mode the public data is
   ## bound into the authentication tag.
@@ -59,7 +60,8 @@ proc sealPrivate*(privateData: string, key: openArray[byte],
 proc openPrivate*(blob: string, key: openArray[byte],
                   publicData = "",
                   extended = false): string
-    {.raises: [ValueError, KeyError, OSError].} =
+    {.raises: [ValueError, KeyError, OSError, IOError, DynasmError,
+                Exception].} =
   ## Recovers the private payload from a `sealPrivate` blob. Raises
   ## ValueError when the key is wrong or the data was tampered with.
   checkSqrcKey key
@@ -84,7 +86,7 @@ proc openPrivate*(blob: string, key: openArray[byte],
 proc buildSqrcPayload*(publicData, privateData: string,
                        key: openArray[byte],
                        extended = false): string
-    {.raises: [ValueError, OSError].} =
+    {.raises: [ValueError, OSError, IOError, DynasmError, Exception].} =
   ## Assembles the full SQRC text: prefix, sealed private blob, colon,
   ## public data. Ordinary scanners see the prefix and the public text
   ## around an opaque base64 block.
@@ -95,7 +97,8 @@ proc buildSqrcPayload*(publicData, privateData: string,
 proc encodeSqrc*(publicData, privateData: string, key: openArray[byte],
                  options = defaultQrEncodeOptions(),
                  extended = false): QrMatrix
-    {.raises: [QrError, ValueError, OSError].} =
+    {.raises: [QrError, ValueError, OSError, IOError, DynasmError,
+                Exception].} =
   ## Renders a Model 2 symbol carrying both areas at the requested
   ## error correction level.
   let payload = buildSqrcPayload(publicData, privateData, key, extended)
