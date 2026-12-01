@@ -41,30 +41,65 @@ type
 
 # Helpers ──
 
+const entropyBufSize = 65536
+  ## Refill quantum for the thread-local entropy pool: one OS call
+  ## serves 4096 UUIDs instead of one syscall per UUID.
+
+var entropyBuf {.threadvar.}: array[entropyBufSize, byte]
+var entropyAvail {.threadvar.}: int
+  ## Bytes left in entropyBuf from entropyPos (0 = refill on next take).
+var entropyPos {.threadvar.}: int
+
+proc takeEntropy*(dst: var openArray[byte]): bool =
+  ## Copies `dst.len` bytes out of the thread-local entropy pool,
+  ## refilling from the OS in one `urandom` call when empty. Same
+  ## entropy source as `urandom` (batched, not replaced), so output
+  ## quality is unchanged; only the per-call syscall goes away.
+  ## Thread-safe: the pool is thread-local, no locks.
+  var off = 0
+  var left = dst.len
+  while left > 0:
+    if entropyAvail <= 0:
+      if not urandom(entropyBuf):
+        return false
+      entropyPos = 0
+      entropyAvail = entropyBufSize
+    let take = min(left, entropyAvail)
+    copyMem(addr dst[off], addr entropyBuf[entropyPos], take)
+    inc entropyPos, take
+    dec entropyAvail, take
+    inc off, take
+    dec left, take
+  true
+
 proc setVersion(b: var UuidBytes, version: int) {.inline.} =
   b[6] = (b[6] and 0x0F'u8) or (byte(version) shl 4)
 
 proc setVariant(b: var UuidBytes) {.inline.} =
   b[8] = (b[8] and 0x3F'u8) or 0x80'u8
 
-proc toHex(b: byte): string {.inline.} =
-  toHex(int(b), 2).toLowerAscii()
+const hexDigitsLower = "0123456789abcdef"
+
+proc writeHex(s: var string, pos: int, b: byte) {.inline.} =
+  ## Writes one byte as two lowercase hex chars at `pos`.
+  s[pos] = hexDigitsLower[int(b shr 4)]
+  s[pos + 1] = hexDigitsLower[int(b and 0x0F)]
 
 # String conversion ──
 
 proc `$`*(u: Uuid): string =
-  ## Format UUID as xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
+  ## Format UUID as xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx. Single alloc.
   let b = u.bytes
-  result = newStringOfCap(36)
-  for i in 0..3:  result.add toHex(b[i])
-  result.add '-'
-  for i in 4..5:  result.add toHex(b[i])
-  result.add '-'
-  for i in 6..7:  result.add toHex(b[i])
-  result.add '-'
-  for i in 8..9:  result.add toHex(b[i])
-  result.add '-'
-  for i in 10..15: result.add toHex(b[i])
+  result = newString(36)
+  for i in 0..3: writeHex(result, i * 2, b[i])
+  result[8] = '-'
+  for i in 4..5: writeHex(result, 9 + (i - 4) * 2, b[i])
+  result[13] = '-'
+  for i in 6..7: writeHex(result, 14 + (i - 6) * 2, b[i])
+  result[18] = '-'
+  for i in 8..9: writeHex(result, 19 + (i - 8) * 2, b[i])
+  result[23] = '-'
+  for i in 10..15: writeHex(result, 24 + (i - 10) * 2, b[i])
 
 proc parseUuid*(s: string): Uuid =
   ## Parse a UUID string (with or without dashes).
@@ -128,7 +163,7 @@ proc newUuidV1*(node: array[6, byte] = [0'u8,0,0,0,0,0]): Uuid =
 
   var n = node
   if n == [0'u8,0,0,0,0,0]:
-    discard urandom(toOpenArray(n, 0, 5))
+    discard takeEntropy(toOpenArray(n, 0, 5))
     n[0] = n[0] or 0x01'u8
   for i in 0..5: b[10+i] = n[i]
 
@@ -171,7 +206,7 @@ proc newUuidV3*(ns: UuidNamespace, name: string): Uuid =
 
 proc newUuidV4*(): Uuid =
   ## Version 4: cryptographically random UUID.
-  if not urandom(result.bytes):
+  if not takeEntropy(result.bytes):
     raise newException(UuidError, "Failed to generate random bytes")
   result.bytes.setVersion(4)
   result.bytes.setVariant()
@@ -226,7 +261,7 @@ proc newUuidV6*(node: array[6, byte] = [0'u8,0,0,0,0,0]): Uuid =
 
   var n = node
   if n == [0'u8,0,0,0,0,0]:
-    discard urandom(toOpenArray(n, 0, 5))
+    discard takeEntropy(toOpenArray(n, 0, 5))
     n[0] = n[0] or 0x01'u8
   for i in 0..5: b[10+i] = n[i]
 
@@ -242,7 +277,7 @@ proc newUuidV7*(): Uuid =
   let unixMs  = uint64(now.toUnix()) * 1000'u64 + uint64(now.nanosecond div 1_000_000)
 
   var b: UuidBytes
-  if not urandom(b):
+  if not takeEntropy(b):
     raise newException(UuidError, "Failed to generate random bytes")
 
   # Overwrite top 48 bits with Unix timestamp in ms
