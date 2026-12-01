@@ -107,6 +107,18 @@
          options: CsvOptions = defaultCsvOptions())</a></li>
 
 </ul>
+<ul class="simple nested-toc-section">parseCsvBuf
+  <li><a class="reference" href="#parseCsvBuf%2Cptr.UncheckedArray%5Bchar%5D%2Cint%2CCsvRowCallback%2CCsvOptions" title="parseCsvBuf(data: ptr UncheckedArray[char]; n: int; onRow: CsvRowCallback;
+            options: CsvOptions = defaultCsvOptions())">parseCsvBuf(data: ptr UncheckedArray[char]; n: int; onRow: CsvRowCallback;
+            options: CsvOptions = defaultCsvOptions())</a></li>
+
+</ul>
+<ul class="simple nested-toc-section">parseCsvString
+  <li><a class="reference" href="#parseCsvString%2Cstring%2CCsvRowCallback%2CCsvOptions" title="parseCsvString(s: string; onRow: CsvRowCallback;
+               options: CsvOptions = defaultCsvOptions())">parseCsvString(s: string; onRow: CsvRowCallback;
+               options: CsvOptions = defaultCsvOptions())</a></li>
+
+</ul>
 <ul class="simple nested-toc-section">parseFile
   <li><a class="reference" href="#parseFile%2Cstring%2CCsvRowCallback%2CCsvOptions" title="parseFile(filename: string; onRow: CsvRowCallback;
           options: CsvOptions = defaultCsvOptions())">parseFile(filename: string; onRow: CsvRowCallback;
@@ -235,6 +247,34 @@
 </div>
 
 </div>
+<div id="parseCsvBuf-procs-all">
+  <div id="parseCsvBuf,ptr.UncheckedArray[char],int,CsvRowCallback,CsvOptions">
+  <dt><pre><span class="Keyword">proc</span> <a href="#parseCsvBuf%2Cptr.UncheckedArray%5Bchar%5D%2Cint%2CCsvRowCallback%2CCsvOptions"><span class="Identifier">parseCsvBuf</span></a><span class="Other">(</span><span class="Identifier">data</span><span class="Other">:</span> <span class="Keyword">ptr</span> <span class="Identifier">UncheckedArray</span><span class="Other">[</span><span class="Identifier">char</span><span class="Other">]</span><span class="Other">;</span> <span class="Identifier">n</span><span class="Other">:</span> <span class="Identifier">int</span><span class="Other">;</span> <span class="Identifier">onRow</span><span class="Other">:</span> <a href="#CsvRowCallback"><span class="Identifier">CsvRowCallback</span></a><span class="Other">;</span>
+                 <span class="Identifier">options</span><span class="Other">:</span> <a href="#CsvOptions"><span class="Identifier">CsvOptions</span></a> <span class="Other">=</span> <span class="Identifier">defaultCsvOptions</span><span class="Other">(</span><span class="Other">)</span><span class="Other">)</span> {.
+    <span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">CsvParseError</span><span class="Other">,</span> <span class="Identifier">Exception</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">RootEffect</span><span class="Other">,</span> <span class="Identifier">TimeEffect</span><span class="Other">]</span><span class="Other">,</span>
+    <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    High-performance CSV parser over a raw memory buffer. <tt class="docutils literal"><span class="pre"><span class="Identifier">fields</span></span></tt> are valid only during callback execution (seq is reused). Powers <tt class="docutils literal"><span class="pre"><span class="Identifier">parseCsv</span></span></tt> (mmap) and <tt class="docutils literal"><span class="pre"><span class="Identifier">parseCsvString</span></span></tt> (in-memory) alike.
+    
+  </dd>
+</div>
+
+</div>
+<div id="parseCsvString-procs-all">
+  <div id="parseCsvString,string,CsvRowCallback,CsvOptions">
+  <dt><pre><span class="Keyword">proc</span> <a href="#parseCsvString%2Cstring%2CCsvRowCallback%2CCsvOptions"><span class="Identifier">parseCsvString</span></a><span class="Other">(</span><span class="Identifier">s</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">;</span> <span class="Identifier">onRow</span><span class="Other">:</span> <a href="#CsvRowCallback"><span class="Identifier">CsvRowCallback</span></a><span class="Other">;</span>
+                    <span class="Identifier">options</span><span class="Other">:</span> <a href="#CsvOptions"><span class="Identifier">CsvOptions</span></a> <span class="Other">=</span> <span class="Identifier">defaultCsvOptions</span><span class="Other">(</span><span class="Other">)</span><span class="Other">)</span> {.
+    <span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">CsvParseError</span><span class="Other">,</span> <span class="Identifier">Exception</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">RootEffect</span><span class="Other">,</span> <span class="Identifier">TimeEffect</span><span class="Other">]</span><span class="Other">,</span>
+    <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    In-memory twin of <tt class="docutils literal"><span class="pre"><span class="Identifier">parseCsv</span></span></tt>: no temp file, no mmap. <tt class="docutils literal"><span class="pre"><span class="Identifier">fields</span></span></tt> are valid only during callback execution; the input string must outlive the call (it always does for a synchronous parse).
+    
+  </dd>
+</div>
+
+</div>
 <div id="parseFile-procs-all">
   <div id="parseFile,string,CsvRowCallback,CsvOptions">
   <dt><pre><span class="Keyword">proc</span> <a href="#parseFile%2Cstring%2CCsvRowCallback%2CCsvOptions"><span class="Identifier">parseFile</span></a><span class="Other">(</span><span class="Identifier">filename</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">;</span> <span class="Identifier">onRow</span><span class="Other">:</span> <a href="#CsvRowCallback"><span class="Identifier">CsvRowCallback</span></a><span class="Other">;</span>
@@ -270,7 +310,7 @@
       <div class="twelve-columns footer">
         <span class="nim-sprite"></span>
         <br>
-        <small style="color: var(--hint);">Made with Nim. Generated: 2026-11-30 15:05:02 UTC</small>
+        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-01 20:07:46 UTC</small>
       </div>
     </div>
   </div>

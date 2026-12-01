@@ -7,5 +7,7 @@ nim	defaultCsvOptions	openparser/csv.html#defaultCsvOptions	proc defaultCsvOptio
 nim	toString	openparser/csv.html#toString,CsvFieldSlice	proc toString(f: CsvFieldSlice): string		58
 nim	`$`	openparser/csv.html#$,CsvFieldSlice	proc `$`(f: CsvFieldSlice): string		83
 nim	asChars	openparser/csv.html#asChars,MemFile	proc asChars(mfile: MemFile): ptr UncheckedArray[char]		89
-nim	parseCsv	openparser/csv.html#parseCsv,MemFile,CsvRowCallback,CsvOptions	proc parseCsv(mfile: MemFile; onRow: CsvRowCallback;\n         options: CsvOptions = defaultCsvOptions())		93
-nim	parseFile	openparser/csv.html#parseFile,string,CsvRowCallback,CsvOptions	proc parseFile(filename: string; onRow: CsvRowCallback;\n          options: CsvOptions = defaultCsvOptions())		205
+nim	parseCsvBuf	openparser/csv.html#parseCsvBuf,ptr.UncheckedArray[char],int,CsvRowCallback,CsvOptions	proc parseCsvBuf(data: ptr UncheckedArray[char]; n: int; onRow: CsvRowCallback;\n            options: CsvOptions = defaultCsvOptions())		93
+nim	parseCsv	openparser/csv.html#parseCsv,MemFile,CsvRowCallback,CsvOptions	proc parseCsv(mfile: MemFile; onRow: CsvRowCallback;\n         options: CsvOptions = defaultCsvOptions())		204
+nim	parseCsvString	openparser/csv.html#parseCsvString,string,CsvRowCallback,CsvOptions	proc parseCsvString(s: string; onRow: CsvRowCallback;\n               options: CsvOptions = defaultCsvOptions())		211
+nim	parseFile	openparser/csv.html#parseFile,string,CsvRowCallback,CsvOptions	proc parseFile(filename: string; onRow: CsvRowCallback;\n          options: CsvOptions = defaultCsvOptions())		220
