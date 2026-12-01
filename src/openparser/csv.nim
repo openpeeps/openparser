@@ -90,14 +90,13 @@ proc asChars*(mfile: MemFile): ptr UncheckedArray[char] {.inline.} =
   ## Fast raw char view over `mfile.mem` for pointer/index based parsers.
   cast[ptr UncheckedArray[char]](mfile.mem)
 
-proc parseCsv*(mfile: MemFile, onRow: CsvRowCallback, options: CsvOptions = defaultCsvOptions()) =
-  ## High-performance CSV parser over memory-mapped files.
-  ## `fields` are valid only during callback execution (seq is reused).
-  if onRow.isNil or mfile.mem == nil or mfile.size <= 0:
+proc parseCsvBuf*(data: ptr UncheckedArray[char], n: int,
+    onRow: CsvRowCallback, options: CsvOptions = defaultCsvOptions()) =
+  ## High-performance CSV parser over a raw memory buffer. `fields`
+  ## are valid only during callback execution (seq is reused). Powers
+  ## `parseCsv` (mmap) and `parseCsvString` (in-memory) alike.
+  if onRow.isNil or data == nil or n <= 0:
     return
-
-  let data = mfile.asChars()
-  let n = mfile.size
 
   # Hoist frequently used options out of hot loops.
   let delim = options.delimiter
@@ -201,6 +200,22 @@ proc parseCsv*(mfile: MemFile, onRow: CsvRowCallback, options: CsvOptions = defa
 
       emitRow()
       break
+
+proc parseCsv*(mfile: MemFile, onRow: CsvRowCallback, options: CsvOptions = defaultCsvOptions()) =
+  ## High-performance CSV parser over memory-mapped files.
+  ## `fields` are valid only during callback execution (seq is reused).
+  if onRow.isNil or mfile.mem == nil or mfile.size <= 0:
+    return
+  parseCsvBuf(mfile.asChars(), mfile.size, onRow, options)
+
+proc parseCsvString*(s: string, onRow: CsvRowCallback, options: CsvOptions = defaultCsvOptions()) =
+  ## In-memory twin of `parseCsv`: no temp file, no mmap. `fields`
+  ## are valid only during callback execution; the input string must
+  ## outlive the call (it always does for a synchronous parse).
+  if onRow.isNil or s.len == 0:
+    return
+  parseCsvBuf(cast[ptr UncheckedArray[char]](unsafeAddr s[0]), s.len,
+    onRow, options)
 
 proc parseFile*(filename: string, onRow: CsvRowCallback,
                 options: CsvOptions = defaultCsvOptions()) =
