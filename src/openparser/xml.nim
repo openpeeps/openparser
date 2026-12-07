@@ -1770,9 +1770,17 @@ proc len*(elem: XmlNode): int =
   ## Get the number of children
   elem.children.len
 
-proc items*(elem: XmlNode): seq[XmlNode] =
-  ## Get all children
-  elem.children
+iterator items*(elem: XmlNode): XmlNode =
+  ## Yield each child of an element node.
+  ## `for child in elem` resolves to this iterator.
+  for child in elem.children:
+    yield child
+
+iterator pairs*(elem: XmlNode): (int, XmlNode) =
+  ## Yield `(index, child)` for each child of an element node.
+  ## `for i, child in elem` resolves to this iterator.
+  for i, child in elem.children:
+    yield (i, child)
 
 proc getStr*(node: XmlNode): string =
   ## Get text value or "" if not a text node

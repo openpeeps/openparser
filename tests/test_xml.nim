@@ -693,3 +693,19 @@ suite "Large Datasets":
     check games == 3000
     check roms == 9000
     check spot == "c29992"
+
+suite "Node Iteration":
+  test "items and pairs over element children":
+    let node = fromXml("<root><a/><b/><c/></root>")
+    var tags: seq[string] = @[]
+    for child in node:
+      tags.add(child.tag)
+    check tags == @["a", "b", "c"]
+    var indexed: seq[string] = @[]
+    for i, child in node:
+      indexed.add($i & child.tag)
+    check indexed == @["0a", "1b", "2c"]
+    var viaItems: seq[string] = @[]
+    for child in node.items:
+      viaItems.add(child.tag)
+    check viaItems == tags

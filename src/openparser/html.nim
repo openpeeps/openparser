@@ -183,6 +183,20 @@ type
     ## Represents the root of the HTML parse tree, containing all top-level nodes.
     nodes*: seq[HtmlNode]
 
+iterator items*(node: HtmlNode): HtmlNode =
+  ## Yield each child of a tag node.
+  ## `for child in node` resolves to this iterator.
+  if node.kind == htmlTag:
+    for c in node.children:
+      yield c
+
+iterator pairs*(node: HtmlNode): (int, HtmlNode) =
+  ## Yield `(index, child)` for each child of a tag node.
+  ## `for i, child in node` resolves to this iterator.
+  if node.kind == htmlTag:
+    for i, c in node.children:
+      yield (i, c)
+
 proc isInline*(node: HtmlNode): bool =
   ## Returns true if the given HTML node is an inline element.
   result = node.tag in htmlTagsInlineElements

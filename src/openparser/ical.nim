@@ -21,7 +21,7 @@
 ## writeFile("out.ics", toIcal(cal))
 ## ```
 
-import std/[strutils, options]
+import std/[strutils, options, sequtils]
 
 type
   OpenParserIcalError* = object of CatchableError
@@ -230,9 +230,9 @@ proc escapeIcalText*(s: string): string =
     of '\r': discard
     else: result.add(c)
 
-proc splitEscapedComma*(s: string): seq[string] =
-  ## Split on unescaped ',' then unescape each part.
-  result = @[]
+iterator splitEscapedComma*(s: string): string =
+  ## Yield runs split on unescaped ',' then unescape each part.
+  ## `for part in splitEscapedComma(s)` resolves to this iterator.
   var cur = newStringOfCap(32)
   var i = 0
   while i < s.len:
@@ -242,10 +242,10 @@ proc splitEscapedComma*(s: string): seq[string] =
       # keep escape sequence raw for now; unescape after split per-item
       cur.add(s[i]); cur.add(s[i+1]); i += 2
     elif s[i] == ',':
-      result.add(unescapeIcalText(cur)); cur.setLen(0); inc i
+      yield unescapeIcalText(cur); cur.setLen(0); inc i
     else:
       cur.add(s[i]); inc i
-  result.add(unescapeIcalText(cur))
+  yield unescapeIcalText(cur)
 
 proc joinEscapedComma*(items: seq[string]): string =
   result = ""
@@ -531,9 +531,10 @@ type LLine = object
   no*: int
   text*: string
 
-proc unfoldLines*(input: string): seq[LLine] =
+iterator unfoldLines*(input: string): LLine =
   ## RFC 5545 3.1: long lines folded as CRLF + single WSP. Accept CRLF or LF
   ## input. Continuation leading WSP is removed, lines are rejoined.
+  ## `for ll in unfoldLines(input)` resolves to this iterator.
   var physical: seq[tuple[no:int, txt:string]] = @[]
   var start = 0
   var lno = 1
@@ -557,11 +558,11 @@ proc unfoldLines*(input: string): seq[LLine] =
       inc lno
     else: inc i
   # unfold: continuation lines start with ' ' or '\t'
-  result = @[]
   var curNo = 0
   var curText = ""
+  var emitted = false
   for idx, (no, txt) in physical:
-    if txt.len == 0 and result.len == 0 and curText.len == 0:
+    if txt.len == 0 and not emitted and curText.len == 0:
       # skip leading blank lines for leniency
       continue
     if txt.len > 0 and txt[0] in {' ', '\t'} and curText.len > 0:
@@ -569,13 +570,14 @@ proc unfoldLines*(input: string): seq[LLine] =
       curText.add(txt[1 .. ^1])
     else:
       if curText.len > 0 or curNo != 0:
-        result.add(LLine(no: curNo, text: curText))
+        yield LLine(no: curNo, text: curText)
+        emitted = true
       curNo = no
       curText = txt
       # blank physical lines produce an empty logical line if not continuation?
       # we'll keep them as empty logical lines and filter later; parser skips empties
   if curText.len > 0 or curNo != 0:
-    result.add(LLine(no: curNo, text: curText))
+    yield LLine(no: curNo, text: curText)
   # filter empties that are pure blank - but preserve lines that are intentionally empty content line?
   # ical has no empty content line; safe to drop empties
   # keep as-is for parser to skip
@@ -878,7 +880,7 @@ proc buildCalendar*(tree: CompTree): IcalCalendar =
 
 proc parseIcal*(input: string): IcalCalendar =
   ## Parse an iCalendar string per RFC 5545. Single VCALENDAR expected.
-  let lls = unfoldLines(input)
+  let lls = toSeq(unfoldLines(input))
   if lls.len == 0:
     raise newException(OpenParserIcalError, "Empty iCal input")
   let trees = buildCompTrees(lls)

@@ -21,7 +21,7 @@
 ## writeFile("out.vcf", toVCards(cards))
 ## ```
 
-import std/[strutils, options, base64]
+import std/[strutils, options, base64, sequtils]
 
 type
   OpenParserVCardError* = object of CatchableError
@@ -222,12 +222,15 @@ proc paramFirst*(prop: VCardProp, name: string): Option[string] =
   if o.isSome and o.get.values.len > 0: some(o.get.values[0])
   else: none(string)
 
-proc paramAll*(prop: VCardProp, name: string): seq[string] =
-  ## Merges repeated params (Apple emits `;type=CELL;type=VOICE`).
+iterator paramAll*(prop: VCardProp, name: string): string =
+  ## Yield values of all params named `name`, merging repeats
+  ## (Apple emits `;type=CELL;type=VOICE`).
+  ## `for v in paramAll(prop, "TYPE")` resolves to this iterator.
   let n = norm(name)
   for p in prop.params:
     if norm(p.name) == n:
-      result.add(p.values)
+      for v in p.values:
+        yield v
 
 # TEXT codecs ---------------------------------------------------------------
 
@@ -259,25 +262,25 @@ proc escapeVCardText*(s: string): string =
     of '\r': discard
     else: result.add(c)
 
-proc splitUnescaped*(s: string, sep: char): seq[string] =
-  ## Split on unescaped `sep`, then unescape each part.
-  result = @[]
+iterator splitUnescaped*(s: string, sep: char): string =
+  ## Yield runs split on unescaped `sep`, unescaping each part.
+  ## `for part in splitUnescaped(s, ';')` resolves to this iterator.
   var cur = newStringOfCap(32)
   var i = 0
   while i < s.len:
     if s[i] == '\\' and i + 1 < s.len:
       cur.add(s[i]); cur.add(s[i+1]); i += 2
     elif s[i] == sep:
-      result.add(unescapeVCardText(cur)); cur.setLen(0); inc i
+      yield unescapeVCardText(cur); cur.setLen(0); inc i
     else:
       cur.add(s[i]); inc i
-  result.add(unescapeVCardText(cur))
+  yield unescapeVCardText(cur)
 
-proc splitEscapedComma*(s: string): seq[string] {.inline.} =
-  splitUnescaped(s, ',')
+iterator splitEscapedComma*(s: string): string =
+  for part in splitUnescaped(s, ','): yield part
 
-proc splitEscapedSemi*(s: string): seq[string] {.inline.} =
-  splitUnescaped(s, ';')
+iterator splitEscapedSemi*(s: string): string =
+  for part in splitUnescaped(s, ';'): yield part
 
 proc joinEscapedComma*(items: seq[string]): string =
   result = ""
@@ -529,8 +532,9 @@ type LLine = object
   no*: int
   text*: string
 
-proc unfoldLines*(input: string): seq[LLine] =
+iterator unfoldLines*(input: string): LLine =
   ## RFC 6350 3.2: folded as CRLF + single WSP. Accept CRLF or LF.
+  ## `for ll in unfoldLines(input)` resolves to this iterator.
   var physical: seq[tuple[no: int, txt: string]] = @[]
   var start = 0
   var lno = 1
@@ -552,23 +556,24 @@ proc unfoldLines*(input: string): seq[LLine] =
       start = i
       inc lno
     else: inc i
-  result = @[]
   var curNo = 0
   var curText = ""
   var haveCur = false
+  var emitted = false
   for (no, txt) in physical:
-    if txt.len == 0 and not haveCur and result.len == 0:
+    if txt.len == 0 and not haveCur and not emitted:
       continue # skip leading blanks, lenient
     if txt.len > 0 and txt[0] in {' ', '\t'} and haveCur:
       curText.add(txt[1..^1])
     else:
       if haveCur:
-        result.add(LLine(no: curNo, text: curText))
+        yield LLine(no: curNo, text: curText)
+        emitted = true
       curNo = no
       curText = txt
       haveCur = true
   if haveCur:
-    result.add(LLine(no: curNo, text: curText))
+    yield LLine(no: curNo, text: curText)
 
 # folding on write ----------------------------------------------------------
 
@@ -614,7 +619,7 @@ proc parsePref(prop: VCardProp): Option[int] =
 proc extractTypes(prop: VCardProp): seq[string] =
   ## TYPE param values (upper-cased compare, original case kept).
   ## A bare `TYPE=PREF` also implies pref=1.
-  result = paramAll(prop, "TYPE")
+  result = toSeq(paramAll(prop, "TYPE"))
 
 proc prefFromTypes(types: seq[string]): Option[int] =
   for t in types:
@@ -672,7 +677,7 @@ proc buildUrl(p: VCardProp): VCardUrl =
   result.params = p.params
 
 proc buildAdr(p: VCardProp): VCardAdr =
-  let parts = splitEscapedSemi(p.value)
+  let parts = toSeq(splitEscapedSemi(p.value))
   proc at(i: int): string = (if i < parts.len: parts[i] else: "")
   result.poBox = at(0); result.ext = at(1); result.street = at(2)
   result.locality = at(3); result.region = at(4)
@@ -717,20 +722,20 @@ proc buildPhoto(p: VCardProp): VCardPhoto =
   result.wasInlineB = wasB
 
 proc buildName(raw: string): VCardName =
-  let parts = splitEscapedSemi(raw)
+  let parts = toSeq(splitEscapedSemi(raw))
   proc at(i: int): string = (if i < parts.len: parts[i] else: "")
   result = VCardName(family: at(0), given: at(1), additional: at(2),
                      prefix: at(3), suffix: at(4))
 
 proc buildOrg(raw: string): VCardOrg =
-  let parts = splitEscapedSemi(raw)
+  let parts = toSeq(splitEscapedSemi(raw))
   if parts.len == 0 or (parts.len == 1 and parts[0].len == 0):
     return VCardOrg(name: "", units: @[])
   result = VCardOrg(name: parts[0],
                     units: if parts.len > 1: parts[1..^1] else: @[])
 
 proc buildGender(raw: string): VCardGender =
-  let parts = splitEscapedSemi(raw)
+  let parts = toSeq(splitEscapedSemi(raw))
   if parts.len == 0: return VCardGender(sex: "", identity: "")
   result = VCardGender(sex: parts[0].strip().toUpperAscii(),
                        identity: if parts.len > 1: parts[1] else: "")
@@ -913,7 +918,7 @@ proc buildVCard*(props: seq[VCardProp]): VCard =
 proc parseVCards*(input: string): seq[VCard] =
   ## Parse one or more VCARDs. Raises `OpenParserVCardError` on
   ## malformed framing, missing VERSION/FN, or bad typed values.
-  let lls = unfoldLines(input)
+  let lls = toSeq(unfoldLines(input))
   var nonEmpty = false
   for ll in lls:
     if ll.text.strip().len > 0: nonEmpty = true; break

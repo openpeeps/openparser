@@ -198,9 +198,23 @@ proc findChild*(parent: SvgNode, tag: SvgTag): SvgNode =
     if c.kind == svgElement and c.tag == tag: return c
   nil
 
-proc findAll*(parent: SvgNode, tag: SvgTag): seq[SvgNode] =
-  result = @[]
-  if parent.kind != svgElement: return
-  for c in parent.children:
-    if c.kind == svgElement and c.tag == tag:
-      result.add(c)
+iterator items*(parent: SvgNode): SvgNode =
+  ## Yield each child of an element node.
+  ## `for child in node` resolves to this iterator.
+  if parent.kind == svgElement:
+    for c in parent.children:
+      yield c
+
+iterator pairs*(parent: SvgNode): (int, SvgNode) =
+  ## Yield `(index, child)` for each child of an element node.
+  ## `for i, child in node` resolves to this iterator.
+  if parent.kind == svgElement:
+    for i, c in parent.children:
+      yield (i, c)
+
+iterator findAll*(parent: SvgNode, tag: SvgTag): SvgNode =
+  ## Yield each direct child element with the given tag.
+  if parent.kind == svgElement:
+    for c in parent.children:
+      if c.kind == svgElement and c.tag == tag:
+        yield c

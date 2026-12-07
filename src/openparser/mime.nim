@@ -19,7 +19,7 @@
 ## writeFile("out.eml", toMime(msg))
 ## ```
 
-import std/[strutils, options, base64, encodings, memfiles, os, unicode, times]
+import std/[strutils, options, base64, encodings, memfiles, os, unicode, times, sequtils]
 import ./private/mime_simd
 
 type
@@ -341,10 +341,10 @@ proc removeComments*(s: string; opts: MimeOptions = defaultMimeOptions()): strin
     result.add(c)
     inc i
 
-proc splitOutsideQuotes*(s: string; sep: char): seq[string] =
-  ## Split on `sep` characters that appear outside quoted strings,
-  ## keeping backslash escapes intact for later unquoting.
-  result = @[]
+iterator splitOutsideQuotes*(s: string; sep: char): string =
+  ## Yield runs split on `sep` characters that appear outside quoted
+  ## strings, keeping backslash escapes intact for later unquoting.
+  ## `for part in splitOutsideQuotes(s, ';')` resolves to this iterator.
   var cur = newStringOfCap(s.len)
   var inQ = false
   var esc = false
@@ -359,11 +359,11 @@ proc splitOutsideQuotes*(s: string; sep: char): seq[string] =
       inQ = not inQ
       cur.add(c)
     elif c == sep and not inQ:
-      result.add(cur)
+      yield cur
       cur = newStringOfCap(s.len)
     else:
       cur.add(c)
-  result.add(cur)
+  yield cur
 
 proc unquoteParamValue*(s: string): string =
   ## Remove surrounding quotes and resolve backslash quoted pairs.
@@ -395,7 +395,7 @@ proc parseParams*(s: string; opts: MimeOptions = defaultMimeOptions()):
   for chunk in splitOutsideQuotes(s, ';'):
     let part = chunk.strip()
     if part.len == 0: continue
-    let eqParts = splitOutsideQuotes(part, '=')
+    let eqParts = toSeq(splitOutsideQuotes(part, '='))
     if eqParts.len < 2:
       if opts.policy == mpStrict:
         mimeError("parameter without value: " & part)
@@ -414,7 +414,7 @@ proc parseContentType*(s: string; opts: MimeOptions = defaultMimeOptions()):
   ## Parse a Content-Type field body into type, subtype and parameters.
   ## Type, subtype and attribute names are lowercased; values keep case.
   let clean = removeComments(s, opts)
-  let chunks = splitOutsideQuotes(clean, ';')
+  let chunks = toSeq(splitOutsideQuotes(clean, ';'))
   if chunks.len == 0 or chunks[0].strip().len == 0:
     mimeError("empty Content-Type value")
   let typeToken = chunks[0].strip()
@@ -1433,14 +1433,13 @@ proc emptyPart*(): MimePart =
     transferEncoding: te7bit, transferEncodingRaw: "7bit",
     transferEncodingPresent: false, body: MimeBody(kind: mbEmpty))
 
-proc chunkEncodedWords*(s: string; charset = "UTF-8"): seq[string] =
-  ## Split non-ASCII text into encoded words, each at most 75
+iterator chunkEncodedWords*(s: string; charset = "UTF-8"): string =
+  ## Yield non-ASCII text as encoded words, each at most 75
   ## characters, never splitting a UTF-8 sequence between words.
   let overhead = charset.len + 6 # "=?" + "?B?" + "?="
   var maxBytes = (75 - overhead) div 4 * 3
   if maxBytes < 12:
     maxBytes = 12
-  result = @[]
   var i = 0
   while i < s.len:
     var j = min(i + maxBytes, s.len)
@@ -1456,7 +1455,7 @@ proc chunkEncodedWords*(s: string; charset = "UTF-8"): seq[string] =
       j = i + 1
       while j < s.len and (ord(s[j]) and 0xC0) == 0x80:
         inc j
-    result.add("=?" & charset & "?B?" & base64.encode(s[i ..< j]) & "?=")
+    yield "=?" & charset & "?B?" & base64.encode(s[i ..< j]) & "?="
     i = j
 
 proc encodeUnstructured*(s: string; opts: MimeOptions = defaultMimeOptions()):
@@ -1666,7 +1665,7 @@ proc decodeRfc2231Params*(params: seq[MimeParam];
 proc parseDisposition*(s: string; opts: MimeOptions = defaultMimeOptions()):
     MimeDisposition =
   ## Parse a Content-Disposition field body (RFC 2183).
-  let chunks = splitOutsideQuotes(removeComments(s, opts), ';')
+  let chunks = toSeq(splitOutsideQuotes(removeComments(s, opts), ';'))
   let kind = if chunks.len > 0: chunks[0].strip().toLowerAscii() else: ""
   var rest = ""
   if chunks.len > 1:
@@ -1690,15 +1689,16 @@ proc filenameOf*(part: MimePart): Option[string] =
 # Entity and message parsing
 # ---------------------------------------------------------------------------
 
-proc headerValues(headers: seq[MimeHeader]; name: string): seq[string] =
+iterator headerValues(headers: seq[MimeHeader]; name: string): string =
   let key = name.toLowerAscii()
   for h in headers:
     if h.name.toLowerAscii() == key:
-      result.add(h.value)
+      yield h.value
 
 proc headerFirst(headers: seq[MimeHeader]; name: string): Option[string] =
-  let vals = headerValues(headers, name)
-  if vals.len > 0: some(vals[0]) else: none(string)
+  for v in headerValues(headers, name):
+    return some(v)
+  none(string)
 
 proc decodeBodyCte(body: string; enc: MimeTransferEncoding;
     raw: string; opts: MimeOptions): seq[byte] =
@@ -2072,7 +2072,7 @@ proc buildMessage*(headers: seq[MimeHeader]; body: string;
       let t = piece.strip()
       if t.len > 0:
         result.keywords.add(t)
-  result.received = headerValues(headers, "received")
+  result.received = toSeq(headerValues(headers, "received"))
   let rp = first("return-path")
   if rp.isSome:
     result.returnPath = rp

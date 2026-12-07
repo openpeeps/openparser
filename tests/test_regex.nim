@@ -987,3 +987,16 @@ suite "Other Patterns":
     check vm.match("valid-slug-1.0.0").matched
     check not vm.match("invalid-slug-1.0").matched
     check not vm.match("invalid slug").matched
+suite "Match Iteration":
+  test "matches iterator agrees with findAll":
+    var vm = initRegexVM(compile(r"\d+"))
+    var count = 0
+    for m in vm.matches("a1 b22 c333"):
+      inc count
+      check m.matched
+    check count == vm.findAll("a1 b22 c333").len
+    check count == 3
+    var n = 0
+    for m in matches(r"\d+", "1 22 333"):
+      inc n
+    check n == 3

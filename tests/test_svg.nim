@@ -244,3 +244,19 @@ suite "SVG Integration - Colors and CSS":
     let doc = parseSvg("""<svg><g transform="translate(10) rotate(45)" style="opacity: 0.5"><rect width="10" height="10"/></g></svg>""")
     check doc.root.children[0].common.transform.get().len == 2
     check doc.root.children[0].common.styleDecls.len == 1
+
+suite "Node Iteration":
+  test "findAll, items and pairs":
+    let doc = parseSvg("""<svg><g><rect width="1" height="1"/><circle r="2"/><rect width="3" height="3"/></g></svg>""")
+    let g = doc.root.children[0]
+    var rects = 0
+    for r in g.findAll(svgRect):
+      check r.tag == svgRect
+      inc rects
+    check rects == 2
+    var n = 0
+    for c in g:
+      inc n
+    check n == 3
+    for i, c in g.pairs:
+      check g[i].tag == c.tag

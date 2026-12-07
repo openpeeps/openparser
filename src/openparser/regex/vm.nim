@@ -827,10 +827,10 @@ proc find*(vm: var RegexVM, input: string): MatchResult =
     inc pos
   result = noMatch()
 
-proc findAll*(vm: var RegexVM, input: string): seq[MatchResult] =
-  ## Find all non-overlapping matches in input, using SIMD prefilter/shape
+iterator matches*(vm: var RegexVM, input: string): MatchResult =
+  ## Yield all non-overlapping matches in input, using SIMD prefilter/shape
   ## checks to skip positions and JIT native code (when compiled) to
-  ## verify the survivors.
+  ## verify the survivors. `findAll` collects this iterator.
   let inputLen = input.len
   let pf = vm.prefilter
   var pos = 0
@@ -858,7 +858,7 @@ proc findAll*(vm: var RegexVM, input: string): seq[MatchResult] =
           if okCand:
             let rc = execShape(pf, input, p, inputLen)
             if rc.matched and rc.stop > anchorPos:
-              result.add rc
+              yield rc
               pos = rc.stop
               hit = true
               break
@@ -878,18 +878,17 @@ proc findAll*(vm: var RegexVM, input: string): seq[MatchResult] =
       if r.matched and (anchorPos < 0 or r.stop > anchorPos):
         # For literal-prefix shapes, correct the start position
         if pf.kind == pfLiteral and pf.shape in {psLitSpaceWordPlus, psLitWordSpaceWord, psLitWordSpaceWordPlus}:
-          result.add MatchResult(matched: true, start: pos, stop: r.stop, captures: r.captures)
+          yield MatchResult(matched: true, start: pos, stop: r.stop, captures: r.captures)
         else:
-          result.add r
+          yield r
         pos = r.stop
       elif anchorPos >= 0:
         pos = anchorPos + 1
       else:
         inc pos
-    return
   
   # Literal prefix with fixed offset — common for identifiers
-  if pf.kind == pfLiteralAnchored:
+  elif pf.kind == pfLiteralAnchored:
     let plen  = pf.prefix.len
     let first = pf.prefix[0]
     var i     = pf.offset
@@ -904,7 +903,7 @@ proc findAll*(vm: var RegexVM, input: string): seq[MatchResult] =
         if startA >= pos:
           let ra = vm.verifyAt(input, startA)
           if ra.matched:
-            result.add ra
+            yield ra
             pos = ra.stop
             i = r + 1
             continue
@@ -912,18 +911,17 @@ proc findAll*(vm: var RegexVM, input: string): seq[MatchResult] =
         if startB >= pos and startB != max(0, r - pf.offset):
           let rb = vm.verifyAt(input, startB)
           if rb.matched:
-            result.add rb
+            yield rb
             pos = rb.stop
             i = r + 1
             continue
       i = r + 1
-    return
   
   # Inner literal with window enumeration: scan for the rare anchor,
   # then try every word/space-window position before it in leftmost
   # order. The window provably covers all possible match starts (the
   # walked prefix only consumes word/space characters).
-  if pf.kind == pfInnerLiteral:
+  elif pf.kind == pfInnerLiteral:
     var i = pos
     while i < inputLen:
       let r = scanByte(input, i, inputLen, pf.anchor)
@@ -941,7 +939,7 @@ proc findAll*(vm: var RegexVM, input: string): seq[MatchResult] =
         if okCand:
           let ra = vm.verifyAt(input, p)
           if ra.matched and ra.stop > r:
-            result.add ra
+            yield ra
             pos = ra.stop
             i = ra.stop
             hit = true
@@ -949,48 +947,52 @@ proc findAll*(vm: var RegexVM, input: string): seq[MatchResult] =
         inc p
       if not hit:
         i = r + 1
-    return
 
-  while pos <= inputLen:
-    pos = pf.nextCandidate(input, pos, inputLen)
-    if pos > inputLen: break
-    if pf.kind == pfLiteral and pf.literalEndPc > 0:
-      # Literal advance: verify prefix, then run the verifier after it.
-      # The NFA can start mid-program (execFrom); JIT native code always
-      # starts at pc 0, so it re-verifies the (cheap, SIMD-prefetched)
-      # literal as part of the match.
-      let plen = pf.prefix.len
-      if pos + plen <= inputLen:
-        var hit = true
-        for j in 0 ..< plen:
-          if input[pos + j] != pf.prefix[j]: hit = false; break
-        if hit:
-          when not defined(noRegexJit):
-            if vm.jit.fn != nil:
-              let r = vm.verifyAt(input, pos)
-              if r.matched:
-                # Correct the start position to include the literal prefix
-                result.add MatchResult(matched: true, start: pos,
-                                       stop: r.stop, captures: r.captures)
-                pos = r.stop
-              else:
-                inc pos
+  else:
+    while pos <= inputLen:
+      pos = pf.nextCandidate(input, pos, inputLen)
+      if pos > inputLen: break
+      if pf.kind == pfLiteral and pf.literalEndPc > 0:
+        # Literal advance: verify prefix, then run the verifier after it.
+        # The NFA can start mid-program (execFrom); JIT native code always
+        # starts at pc 0, so it re-verifies the (cheap, SIMD-prefetched)
+        # literal as part of the match.
+        let plen = pf.prefix.len
+        if pos + plen <= inputLen:
+          var hit = true
+          for j in 0 ..< plen:
+            if input[pos + j] != pf.prefix[j]: hit = false; break
+          if hit:
+            when not defined(noRegexJit):
+              if vm.jit.fn != nil:
+                let r = vm.verifyAt(input, pos)
+                if r.matched:
+                  # Correct the start position to include the literal prefix
+                  yield MatchResult(matched: true, start: pos,
+                                    stop: r.stop, captures: r.captures)
+                  pos = r.stop
+                else:
+                  inc pos
+                continue
+            let r = vm.execFrom(input, pos + plen, pf.literalEndPc)
+            if r.matched:
+              # Correct the start position to include the literal prefix
+              yield MatchResult(matched: true, start: pos,
+                                stop: r.stop, captures: r.captures)
+              pos = r.stop
               continue
-          let r = vm.execFrom(input, pos + plen, pf.literalEndPc)
-          if r.matched:
-            # Correct the start position to include the literal prefix
-            result.add MatchResult(matched: true, start: pos,
-                                   stop: r.stop, captures: r.captures)
-            pos = r.stop
-            continue
-      inc pos
-    else:
-      let r = vm.verifyAt(input, pos)
-      if r.matched:
-        result.add r
-        pos = r.stop
-      else:
         inc pos
+      else:
+        let r = vm.verifyAt(input, pos)
+        if r.matched:
+          yield r
+          pos = r.stop
+        else:
+          inc pos
+
+proc findAll*(vm: var RegexVM, input: string): seq[MatchResult] =
+  ## Find all non-overlapping matches in input. Collects `matches`.
+  toSeq(vm.matches(input))
 
 proc groupCount*(m: MatchResult): int {.inline.} =
   ## Number of capture groups (not counting the whole match at idx 0).
@@ -1059,8 +1061,14 @@ proc find*(pattern, input: string): MatchResult =
   result = vm.find(input)
   vm.closeRegexVM()
 
-proc findAll*(pattern, input: string): seq[MatchResult] =
+iterator matches*(pattern, input: string): MatchResult =
+  ## Yield all non-overlapping matches of `pattern` in `input`.
+  ## `findAll` collects this iterator.
   var vm = initRegexVM(compile(pattern))
-  result = vm.findAll(input)
+  for m in vm.matches(input):
+    yield m
   vm.closeRegexVM()
+
+proc findAll*(pattern, input: string): seq[MatchResult] =
+  toSeq(matches(pattern, input))
 

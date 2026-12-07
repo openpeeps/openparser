@@ -6,7 +6,7 @@
 
 ## NIF Lexer — 2027 spec, memfiles + context errors
 
-import std/[strutils, options, memfiles]
+import std/[strutils, options, memfiles, sequtils]
 import ./ast
 import ../private/lexutils
 
@@ -828,24 +828,18 @@ proc nextNifToken*(l: var NifLexer): NifToken =
   result = l.nextNifTokenRaw()
   result.nlBefore = result.line - lineBefore
 
-proc tokenize*(input: string): seq[NifToken] =
-  ## Tokenize whole input to seq (including EOF)
-  var l = newNifLexer(input)
-  while true:
-    let t = l.nextNifToken()
-    result.add(t)
-    if t.kind == ntkEof: break
-
-proc tokenize*(mf: MemFile): seq[NifToken] =
-  ## Zero-copy tokenization over MemFile
-  var l = newNifLexer(mf.mem, int(mf.size))
-  while true:
-    let t = l.nextNifToken()
-    result.add(t)
-    if t.kind == ntkEof: break
-
 iterator tokens*(l: var NifLexer): NifToken =
   while true:
     let t = l.nextNifToken()
     yield t
     if t.kind == ntkEof: break
+
+proc tokenize*(input: string): seq[NifToken] =
+  ## Tokenize whole input to seq (including EOF). Collects `tokens`.
+  var l = newNifLexer(input)
+  toSeq(l.tokens)
+
+proc tokenize*(mf: MemFile): seq[NifToken] =
+  ## Zero-copy tokenization over MemFile. Collects `tokens`.
+  var l = newNifLexer(mf.mem, int(mf.size))
+  toSeq(l.tokens)

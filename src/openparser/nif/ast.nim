@@ -126,6 +126,20 @@ proc defaultNifOptions*(): NifOptions =
 proc isDirectiveTag*(tag: string): bool =
   tag.len > 0 and tag[0] == '.'
 
+iterator items*(node: NifNode): NifNode =
+  ## Yield each child of a compound or directive node.
+  ## `for child in node` resolves to this iterator.
+  if node.kind in {nkCompound, nkDirective}:
+    for c in node.children:
+      yield c
+
+iterator pairs*(node: NifNode): (int, NifNode) =
+  ## Yield `(index, child)` for each child of a compound or directive node.
+  ## `for i, child in node` resolves to this iterator.
+  if node.kind in {nkCompound, nkDirective}:
+    for i, c in node.children:
+      yield (i, c)
+
 proc newNifEmpty*(suffix = NifSuffix()): NifNode =
   result = NifNode(kind: nkEmpty)
   if suffix.lineInfo.isSome: result.lineInfo = suffix.lineInfo
