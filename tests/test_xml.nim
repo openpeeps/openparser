@@ -1,4 +1,4 @@
-import unittest, tables, strutils, options, os
+import unittest, tables, strutils, options, os, times
 import ../src/openparser/xml
 
 # ── Types ──────────────────────────────────────────────────────────────────
@@ -73,6 +73,29 @@ type
     settings: Table[string, string]
 
   DistinctStr = distinct string
+
+  RefPerson = ref object
+    name: string
+    age: int
+
+  DatRom = object
+    name: string
+    size: string
+    crc: string
+
+  DatGame = object
+    name: string
+    cloneof: string
+    description: string
+    year: string
+    manufacturer: string
+    rom: seq[DatRom]
+
+  DatMachine = object
+    name: string
+    description: string
+    year: string
+    manufacturer: string
 
   RenamePerson = object
     name: string
@@ -390,3 +413,283 @@ suite "XML Entities":
     let xml = """<root attr="&amp; &lt;test&gt;"/>"""
     let node = fromXml(xml)
     check node.attrs["attr"] == "& <test>"
+
+suite "Spec Compliance":
+  test "prolog and DOCTYPE before root":
+    let s = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n" &
+      "<!DOCTYPE datafile PUBLIC \"-//Logiqx//DTD ROM Management Datafile//EN\" " &
+      "\"http://www.logiqx.com/Dats/datafile.dtd\">\n" &
+      "<datafile><game name=\"x\"/></datafile>"
+    let node = fromXml(s)
+    check node.tag == "datafile"
+    check node["game"].attrs["name"] == "x"
+
+  test "missing root element errors clearly":
+    let s = "<?xml version=\"1.0\"?>\n<!DOCTYPE a PUBLIC \"x\" \"y\">\n"
+    expect(OpenParserXmlError):
+      discard fromXml(s)
+
+  test "DOCTYPE with internal subset":
+    let s = "<!DOCTYPE greeting SYSTEM \"hello.dtd\" " &
+      "[ <!ELEMENT greeting (#PCDATA)> ]><greeting>hi</greeting>"
+    check fromXml(s).tag == "greeting"
+    check fromXml(s).children[0].text == "hi"
+
+  test "DOCTYPE with quoted angle bracket":
+    check fromXml("<!DOCTYPE a SYSTEM \"foo>bar.dtd\"><a/>").tag == "a"
+
+  test "invalid DOCTYPE markup":
+    expect(OpenParserXmlError):
+      discard fromXml("<!bogus><a/>")
+    expect(OpenParserXmlError):
+      discard fromXml("<!DOCTYPE a [ ><a/>")
+
+  test "leading whitespace before root":
+    let node = fromXml("\n  <a/>")
+    check node.tag == "a"
+    let person = fromXml("\n  <person><name>A</name><age>3</age></person>", Person)
+    check person.name == "A"
+
+  test "XML declaration must be first":
+    expect(OpenParserXmlError):
+      discard fromXml("<!--c--><?xml version=\"1.0\"?><a/>")
+    expect(OpenParserXmlError):
+      discard fromXml("\n<?xml version=\"1.0\"?><a/>")
+
+  test "XML declaration validation":
+    check fromXml("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><a/>").tag == "a"
+    for bad in ["<?xml?><a/>", "<?xml foo=\"1\"?><a/>",
+                "<?xml encoding=\"UTF-8\" version=\"1.0\"?><a/>",
+                "<?xml version=\"2.0\"?><a/>", "<?XML version=\"1.0\"?><a/>"]:
+      expect(OpenParserXmlError):
+        discard fromXml(bad)
+
+  test "reserved xml target rejected in content":
+    expect(OpenParserXmlError):
+      discard fromXml("<a><?xml foo?></a>")
+
+  test "processing instruction in content is kept in order":
+    let node = fromXml("<a>x<?pi data?>y</a>")
+    check node.children.len == 3
+    check node.children[0].text == "x"
+    check node.children[1].kind == xnProlog
+    check node.children[2].text == "y"
+
+  test "epilogue allows only misc":
+    check fromXml("<a/><!-- tail --><?pi x?>").tag == "a"
+    expect(OpenParserXmlError):
+      discard fromXml("<a/><b/>")
+    expect(OpenParserXmlError):
+      discard fromXml("<a/> tail")
+
+  test "duplicate attributes rejected":
+    expect(OpenParserXmlError):
+      discard fromXml("<a x=\"1\" x=\"2\"/>")
+    expect(OpenParserXmlError):
+      discard fromXml("<person name=\"A\" name=\"B\"><age>1</age></person>", Person)
+
+  test "attribute without value rejected":
+    expect(OpenParserXmlError):
+      discard fromXml("<a x/>")
+
+  test "angle bracket in attribute rejected":
+    expect(OpenParserXmlError):
+      discard fromXml("<a x=\"1<2\"/>")
+
+  test "invalid element and attribute names":
+    for bad in ["<1a/>", "<>", "</>", "<a 1=\"x\"/>"]:
+      expect(OpenParserXmlError):
+        discard fromXml(bad)
+
+  test "invalid character references rejected":
+    for bad in ["<a>&#0;</a>", "<a>&#xD800;</a>",
+                "<a>&#x110000;</a>", "<a>&#;</a>"]:
+      expect(OpenParserXmlError):
+        discard fromXml(bad)
+
+  test "double hyphen in comment rejected":
+    expect(OpenParserXmlError):
+      discard fromXml("<a><!-- x -- y --></a>")
+
+  test "cdata terminator in text rejected":
+    expect(OpenParserXmlError):
+      discard fromXml("<a>x]]>y</a>")
+
+  test "end-of-line normalization":
+    let node = fromXml("<a>x\r\ny\rz</a>")
+    check node.children[0].text == "x\ny\nz"
+
+  test "attribute whitespace normalization":
+    check fromXml("<a x=\"p\tq\nr\"/>").attrs["x"] == "p q r"
+
+  test "attribute escapes round-trip":
+    let node = fromXml("<a x=\"p&#10;q&#9;r\"/>")
+    check node.attrs["x"] == "p\nq\tr"
+    check "&#10;" in toXml(node)
+    check "&#9;" in toXml(node)
+
+  test "ref object parsing":
+    let person = fromXml("<person><name>Al</name><age>30</age></person>", RefPerson)
+    check person != nil
+    check person.name == "Al"
+    check person.age == 30
+    check fromXml("<person/>", RefPerson) == nil
+
+  test "byte order mark is skipped":
+    check fromXml("\xEF\xBB\xBF<a/>").tag == "a"
+
+  test "unicode element names":
+    check fromXml("<caf\u00e9/>").tag == "caf\u00e9"
+
+  test "allowDoctype option":
+    expect(OpenParserXmlError):
+      discard fromXml("<!DOCTYPE a><a/>", XmlOptions(allowDoctype: false))
+    check fromXml("<!DOCTYPE a><a/>").tag == "a"
+
+  test "allowProcessingInstructions option":
+    expect(OpenParserXmlError):
+      discard fromXml("<?pi data?><a/>",
+        XmlOptions(allowProcessingInstructions: false))
+    check fromXml("<?xml version=\"1.0\"?><a/>",
+      XmlOptions(allowProcessingInstructions: false)).tag == "a"
+
+suite "Real-World Dat Files":
+  test "mame excerpt with SYSTEM doctype":
+    let s = "<?xml version=\"1.0\"?>\n" &
+      "<!DOCTYPE mame SYSTEM \"mame.dtd\">\n" &
+      "<mame build=\"0.274\" debug=\"no\">\n" &
+      "<!-- Pac-Man (Midway) -->\n" &
+      "<machine name=\"pacman\" sourcefile=\"namco/pacman.cpp\" runnable=\"yes\">" &
+      "<description>Pac-Man &amp; Ms. Pac-Man \u00e9</description>" &
+      "<year>1980</year><manufacturer>Midway</manufacturer>" &
+      "<rom name=\"pacman.6e\" size=\"4096\" crc=\"c1e6c97b\" sha1=\"871e0d7a\" region=\"maincpu\" offset=\"0\"/>" &
+      "<chip name=\"maincpu\" tag=\"maincpu\" type=\"cpu\" clock=\"3072000\"/>" &
+      "<display tag=\"screen\" type=\"raster\" rotate=\"90\" width=\"224\" height=\"288\" refresh=\"60.606060\"/>" &
+      "<dipswitch name=\"Coinage\" tag=\"DSW1\" mask=\"3\">" &
+      "<dipvalue name=\"2 Coins/1 Credit\" value=\"3\" default=\"yes\"/>" &
+      "<dipvalue name=\"1 Coin/1 Credit\" value=\"2\"/>" &
+      "</dipswitch></machine>\n" &
+      "</mame>\n"
+    let node = fromXml(s)
+    check node.tag == "mame"
+    let machine = node["machine"]
+    check machine.attrs["name"] == "pacman"
+    check machine["description"].children[0].text == "Pac-Man & Ms. Pac-Man \u00e9"
+    check machine["rom"].attrs["crc"] == "c1e6c97b"
+    check machine["dipswitch"].children.len == 2
+    let typed = fromXml(
+      "<machine name=\"pacman\" sourcefile=\"namco/pacman.cpp\">" &
+      "<description>Pac-Man</description><year>1980</year>" &
+      "<manufacturer>Midway</manufacturer></machine>", DatMachine)
+    check typed.name == "pacman"
+    check typed.year == "1980"
+
+  test "fbneo logiqx excerpt with PUBLIC doctype":
+    let s = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n" &
+      "<!DOCTYPE datafile PUBLIC \"-//Logiqx//DTD ROM Management Datafile//EN\" " &
+      "\"http://www.logiqx.com/Dats/datafile.dtd\">\n" &
+      "<datafile>\n" &
+      "<header><name>FBNeo</name><description>FBNeo Arcade</description>" &
+      "<version>1.0.0</version><author>FBNeo</author></header>\n" &
+      "<game name=\"pacman\" romof=\"\"><description>Pac-Man (Midway)</description>" &
+      "<year>1980</year><manufacturer>Midway</manufacturer>" &
+      "<rom name=\"pacman.6e\" size=\"4096\" crc=\"c1e6c97b\"/>" &
+      "<rom name=\"pacman.6f\" size=\"4096\" crc=\"1a0fc3e5\"/>" &
+      "</game>\n" &
+      "<game name=\"mspacman\" cloneof=\"pacman\" romof=\"pacman\">" &
+      "<description>Ms. Pac-Man</description><year>1981</year>" &
+      "<manufacturer>Midway</manufacturer>" &
+      "<rom name=\"5e\" size=\"4096\" crc=\"a9e61c6b\" merge=\"5e\"/>" &
+      "</game>\n</datafile>"
+    let node = fromXml(s)
+    check node.tag == "datafile"
+    check node["header"]["name"].children[0].text == "FBNeo"
+    var games: seq[XmlNode] = @[]
+    for child in node.children:
+      if child.kind == xnElement and child.tag == "game":
+        games.add(child)
+    check games.len == 2
+    check games[1].attrs["cloneof"] == "pacman"
+    check games[1]["rom"].attrs["merge"] == "5e"
+    let typed = fromXml(
+      "<game name=\"mspacman\" cloneof=\"pacman\">" &
+      "<description>Ms. Pac-Man</description><year>1981</year>" &
+      "<manufacturer>Midway</manufacturer>" &
+      "<rom name=\"5e\" size=\"4096\" crc=\"a9e61c6b\"/>" &
+      "<rom name=\"5f\" size=\"4096\" crc=\"8a0d8ac2\"/></game>", DatGame)
+    check typed.name == "mspacman"
+    check typed.cloneof == "pacman"
+    check typed.rom.len == 2
+    check typed.rom[1].crc == "8a0d8ac2"
+
+suite "Large Datasets":
+  test "mame-style dat, 2000 machines":
+    var s = "<?xml version=\"1.0\"?>\n<!DOCTYPE mame SYSTEM \"mame.dtd\">\n" &
+      "<mame build=\"0.274\" debug=\"no\">\n"
+    for i in 0 ..< 2000:
+      s.add("<!-- machine " & $i & " -->\n")
+      s.add("<machine name=\"game" & $i & "\" sourcefile=\"drv" & $(i mod 50) &
+        ".cpp\" runnable=\"yes\">")
+      s.add("<description>Game " & $i & " &amp; Friends \u00e9</description>")
+      s.add("<year>" & $(1978 + i mod 40) & "</year>")
+      s.add("<manufacturer>Maker " & $(i mod 17) & "</manufacturer>")
+      s.add("<rom name=\"rom" & $i & ".bin\" size=\"4096\" crc=\"c1e6c97b\" " &
+        "sha1=\"871e0d7a\" region=\"maincpu\" offset=\"0\"/>")
+      s.add("<chip name=\"maincpu\" tag=\"maincpu\" type=\"cpu\" clock=\"3072000\"/>")
+      s.add("<display tag=\"screen\" type=\"raster\" rotate=\"0\" width=\"224\" " &
+        "height=\"288\" refresh=\"60.606060\"/>")
+      s.add("</machine>\n")
+    s.add("</mame>\n")
+    let t0 = cpuTime()
+    let node = fromXml(s)
+    let ms = (cpuTime() - t0) * 1000.0
+    echo "mame-style 2000 machines, " & $s.len & " bytes in " &
+      formatFloat(ms, ffDecimal, 1) & " ms"
+    var machines: seq[XmlNode] = @[]
+    var comments = 0
+    for child in node.children:
+      if child.kind == xnElement and child.tag == "machine":
+        machines.add(child)
+      elif child.kind == xnComment:
+        inc comments
+    check machines.len == 2000
+    check comments == 2000
+    check machines[1500].attrs["name"] == "game1500"
+    check machines[1500]["description"].children[0].text ==
+      "Game 1500 & Friends \u00e9"
+    check machines[1999]["rom"].attrs["crc"] == "c1e6c97b"
+
+  test "logiqx-style dat, 3000 games via file":
+    var s = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n" &
+      "<!DOCTYPE datafile PUBLIC \"-//Logiqx//DTD ROM Management Datafile//EN\" " &
+      "\"http://www.logiqx.com/Dats/datafile.dtd\">\n<datafile>\n" &
+      "<header><name>Big</name><version>1</version></header>\n"
+    for i in 0 ..< 3000:
+      s.add("<game name=\"game" & $i & "\">")
+      s.add("<description>Game " & $i & "</description>")
+      for r in 0 ..< 3:
+        s.add("<rom name=\"r" & $r & ".bin\" size=\"4096\" crc=\"c" & $i & $r & "\"/>")
+      s.add("</game>\n")
+    s.add("</datafile>")
+    let tmpFile = getTempDir() / "openparser_xml_big.dat"
+    writeFile(tmpFile, s)
+    defer: removeFile(tmpFile)
+    let t0 = cpuTime()
+    let node = fromXmlFile(tmpFile)
+    let ms = (cpuTime() - t0) * 1000.0
+    echo "logiqx-style 3000 games, " & $s.len & " bytes in " &
+      formatFloat(ms, ffDecimal, 1) & " ms"
+    var games = 0
+    var roms = 0
+    var spot = ""
+    for child in node.children:
+      if child.kind == xnElement and child.tag == "game":
+        inc games
+        for grand in child.children:
+          if grand.kind == xnElement and grand.tag == "rom":
+            inc roms
+            if child.attrs["name"] == "game2999" and grand.attrs["name"] == "r2.bin":
+              spot = grand.attrs["crc"]
+    check games == 3000
+    check roms == 9000
+    check spot == "c29992"

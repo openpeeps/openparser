@@ -20,7 +20,7 @@ proc scanTextRunScalar*(p: ptr char, start, stop: int): int {.inline.} =
   let s = cast[cstring](p)
   for i in start ..< stop:
     let c = s[i]
-    if c == '<' or c == '&':
+    if c == '<' or c == '&' or c == '\r':
       return i
   -1
 
@@ -28,7 +28,7 @@ proc scanAttrValueEndScalar*(p: ptr char, start, stop: int, quote: char): int {.
   let s = cast[cstring](p)
   for i in start ..< stop:
     let c = s[i]
-    if c == quote or c == '&':
+    if c == quote or c == '&' or c == '<' or c == '\r':
       return i
   -1
 
@@ -36,7 +36,9 @@ proc scanNameEndScalar*(p: ptr char, start, stop: int): int {.inline.} =
   let s = cast[cstring](p)
   for i in start ..< stop:
     let c = s[i]
-    if c notin {'a'..'z', 'A'..'Z', '0'..'9', '-', '_', '.', ':'}:
+    # Bytes >= 0x80 are accepted as name chars (non-ASCII Letter superset);
+    # start-char rules are enforced separately by the lexer.
+    if ord(c) < 128 and c notin {'a'..'z', 'A'..'Z', '0'..'9', '-', '_', '.', ':'}:
       return i
   -1
 
@@ -48,36 +50,42 @@ when hasSse2:
   proc scanTextRunSse2*(p: ptr char, start, stop: int): int =
     let lt = mm_set1_epi8(cast[int8]('<'))
     let am = mm_set1_epi8(cast[int8]('&'))
+    let cr = mm_set1_epi8(cast[int8]('\r'))
     let buf = cast[ptr UncheckedArray[char]](p)
     var i = start
     while i + 16 <= stop:
       let chunk = mm_loadu_si128(cast[ptr M128i](addr buf[i]))
       let mask = mm_movemask_epi8(
-        mm_or_si128(mm_cmpeq_epi8(chunk, lt),
-                     mm_cmpeq_epi8(chunk, am)))
+        mm_or_si128(mm_or_si128(mm_cmpeq_epi8(chunk, lt),
+                               mm_cmpeq_epi8(chunk, am)),
+                    mm_cmpeq_epi8(chunk, cr)))
       if mask != 0:
         return i + countTrailingZeroBits(cast[uint32](mask))
       i += 16
     for j in i ..< stop:
-      if buf[j] == '<' or buf[j] == '&':
+      if buf[j] == '<' or buf[j] == '&' or buf[j] == '\r':
         return j
     -1
 
   proc scanAttrValueEndSse2*(p: ptr char, start, stop: int, quote: char): int =
     let q = mm_set1_epi8(cast[int8](quote))
     let am = mm_set1_epi8(cast[int8]('&'))
+    let lt = mm_set1_epi8(cast[int8]('<'))
+    let cr = mm_set1_epi8(cast[int8]('\r'))
     let buf = cast[ptr UncheckedArray[char]](p)
     var i = start
     while i + 16 <= stop:
       let chunk = mm_loadu_si128(cast[ptr M128i](addr buf[i]))
       let mask = mm_movemask_epi8(
-        mm_or_si128(mm_cmpeq_epi8(chunk, q),
-                     mm_cmpeq_epi8(chunk, am)))
+        mm_or_si128(mm_or_si128(mm_cmpeq_epi8(chunk, q),
+                               mm_cmpeq_epi8(chunk, am)),
+                    mm_or_si128(mm_cmpeq_epi8(chunk, lt),
+                                mm_cmpeq_epi8(chunk, cr))))
       if mask != 0:
         return i + countTrailingZeroBits(cast[uint32](mask))
       i += 16
     for j in i ..< stop:
-      if buf[j] == quote or buf[j] == '&':
+      if buf[j] == quote or buf[j] == '&' or buf[j] == '<' or buf[j] == '\r':
         return j
     -1
 
@@ -105,17 +113,20 @@ when hasSse2:
       let isDigit = mm_and_si128(
         mm_cmpgt_epi8(chunk, mm_sub_epi8(d0, mm_set1_epi8(1))),
         mm_cmplt_epi8(chunk, mm_add_epi8(d9, mm_set1_epi8(1))))
-      let isName = mm_or_si128(
+      let isNameAscii = mm_or_si128(
         mm_or_si128(isAlpha, isDigit),
         mm_or_si128(mm_or_si128(mm_cmpeq_epi8(chunk, dash), mm_cmpeq_epi8(chunk, und)),
                      mm_or_si128(mm_cmpeq_epi8(chunk, dot), mm_cmpeq_epi8(chunk, col))))
+      # Bytes >= 0x80 (signed < 0) are name chars (non-ASCII Letter superset)
+      let isName = mm_or_si128(isNameAscii,
+        mm_cmplt_epi8(chunk, mm_set1_epi8(0)))
       let notName = mm_andnot_si128(isName, mm_set1_epi8(cast[int8](-1)))
       let bitset = mm_movemask_epi8(notName)
       if bitset != 0:
         return i + countTrailingZeroBits(cast[uint32](bitset))
       i += 16
     for j in i ..< stop:
-      if buf[j] notin {'a'..'z', 'A'..'Z', '0'..'9', '-', '_', '.', ':'}:
+      if ord(buf[j]) < 128 and buf[j] notin {'a'..'z', 'A'..'Z', '0'..'9', '-', '_', '.', ':'}:
         return j
     -1
 
@@ -127,52 +138,61 @@ when hasAvx2:
   proc scanTextRunAvx2*(p: ptr char, start, stop: int): int =
     let lt = mm256_set1_epi8(cast[int8]('<'))
     let am = mm256_set1_epi8(cast[int8]('&'))
+    let cr = mm256_set1_epi8(cast[int8]('\r'))
     let buf = cast[ptr UncheckedArray[char]](p)
     var i = start
     while i + 32 <= stop:
       let chunk = mm256_loadu_si256(cast[ptr M256i](addr buf[i]))
       let mask = cast[uint32](mm256_movemask_epi8(
-        mm256_or_si256(mm256_cmpeq_epi8(chunk, lt),
-                       mm256_cmpeq_epi8(chunk, am))))
+        mm256_or_si256(mm256_or_si256(mm256_cmpeq_epi8(chunk, lt),
+                                     mm256_cmpeq_epi8(chunk, am)),
+                       mm256_cmpeq_epi8(chunk, cr))))
       if mask != 0:
         return i + countTrailingZeroBits(mask)
       i += 32
     while i + 16 <= stop:
       let chunk = mm_loadu_si128(cast[ptr M128i](addr buf[i]))
       let mask = mm_movemask_epi8(
-        mm_or_si128(mm_cmpeq_epi8(chunk, mm_set1_epi8(cast[int8]('<'))),
-                     mm_cmpeq_epi8(chunk, mm_set1_epi8(cast[int8]('&')))))
+        mm_or_si128(mm_or_si128(mm_cmpeq_epi8(chunk, mm_set1_epi8(cast[int8]('<'))),
+                               mm_cmpeq_epi8(chunk, mm_set1_epi8(cast[int8]('&')))),
+                    mm_cmpeq_epi8(chunk, mm_set1_epi8(cast[int8]('\r')))))
       if mask != 0:
         return i + countTrailingZeroBits(cast[uint32](mask))
       i += 16
     for j in i ..< stop:
-      if buf[j] == '<' or buf[j] == '&':
+      if buf[j] == '<' or buf[j] == '&' or buf[j] == '\r':
         return j
     -1
 
   proc scanAttrValueEndAvx2*(p: ptr char, start, stop: int, quote: char): int =
     let q = mm256_set1_epi8(cast[int8](quote))
     let am = mm256_set1_epi8(cast[int8]('&'))
+    let lt = mm256_set1_epi8(cast[int8]('<'))
+    let cr = mm256_set1_epi8(cast[int8]('\r'))
     let buf = cast[ptr UncheckedArray[char]](p)
     var i = start
     while i + 32 <= stop:
       let chunk = mm256_loadu_si256(cast[ptr M256i](addr buf[i]))
       let mask = cast[uint32](mm256_movemask_epi8(
-        mm256_or_si256(mm256_cmpeq_epi8(chunk, q),
-                       mm256_cmpeq_epi8(chunk, am))))
+        mm256_or_si256(mm256_or_si256(mm256_cmpeq_epi8(chunk, q),
+                                     mm256_cmpeq_epi8(chunk, am)),
+                       mm256_or_si256(mm256_cmpeq_epi8(chunk, lt),
+                                      mm256_cmpeq_epi8(chunk, cr)))))
       if mask != 0:
         return i + countTrailingZeroBits(mask)
       i += 32
     while i + 16 <= stop:
       let chunk = mm_loadu_si128(cast[ptr M128i](addr buf[i]))
       let mask = mm_movemask_epi8(
-        mm_or_si128(mm_cmpeq_epi8(chunk, mm_set1_epi8(cast[int8](quote))),
-                     mm_cmpeq_epi8(chunk, mm_set1_epi8(cast[int8]('&')))))
+        mm_or_si128(mm_or_si128(mm_cmpeq_epi8(chunk, mm_set1_epi8(cast[int8](quote))),
+                               mm_cmpeq_epi8(chunk, mm_set1_epi8(cast[int8]('&')))),
+                    mm_or_si128(mm_cmpeq_epi8(chunk, mm_set1_epi8(cast[int8]('<'))),
+                                mm_cmpeq_epi8(chunk, mm_set1_epi8(cast[int8]('\r'))))))
       if mask != 0:
         return i + countTrailingZeroBits(cast[uint32](mask))
       i += 16
     for j in i ..< stop:
-      if buf[j] == quote or buf[j] == '&':
+      if buf[j] == quote or buf[j] == '&' or buf[j] == '<' or buf[j] == '\r':
         return j
     -1
 
@@ -200,12 +220,13 @@ when hasAvx2:
       let isDigit = mm256_and_si256(
         mm256_cmpgt_epi8(chunk, mm256_sub_epi8(d0, one)),
         mm256_cmplt_epi8(chunk, mm256_add_epi8(d9, one)))
-      let isName = mm256_or_si256(
+      let isNameAscii = mm256_or_si256(
         mm256_or_si256(isAlpha, isDigit),
         mm256_or_si256(mm256_or_si256(mm256_cmpeq_epi8(chunk, dash), mm256_cmpeq_epi8(chunk, und)),
                        mm256_or_si256(mm256_cmpeq_epi8(chunk, dot), mm256_cmpeq_epi8(chunk, col))))
-      let notName = mm256_andnot_si256(isName, mm256_set1_epi8(cast[int8](-1)))
-      let bitset = cast[uint32](mm256_movemask_epi8(notName))
+      let isName = mm256_or_si256(isNameAscii,
+        mm256_cmpgt_epi8(mm256_set1_epi8(0), chunk))
+      let bitset = cast[uint32](mm256_movemask_epi8(mm256_andnot_si256(isName, mm256_set1_epi8(cast[int8](-1)))))
       if bitset != 0:
         return i + countTrailingZeroBits(bitset)
       i += 32
@@ -231,17 +252,19 @@ when hasAvx2:
       let isDigit = mm_and_si128(
         mm_cmpgt_epi8(chunk, mm_sub_epi8(d0128, one128)),
         mm_cmplt_epi8(chunk, mm_add_epi8(d9128, one128)))
-      let isName = mm_or_si128(
+      let isNameAscii128 = mm_or_si128(
         mm_or_si128(isAlpha, isDigit),
         mm_or_si128(mm_or_si128(mm_cmpeq_epi8(chunk, dash128), mm_cmpeq_epi8(chunk, und128)),
                      mm_or_si128(mm_cmpeq_epi8(chunk, dot128), mm_cmpeq_epi8(chunk, col128))))
+      let isName = mm_or_si128(isNameAscii128,
+        mm_cmplt_epi8(chunk, mm_set1_epi8(0)))
       let notName = mm_andnot_si128(isName, mm_set1_epi8(cast[int8](-1)))
       let bitset = mm_movemask_epi8(notName)
       if bitset != 0:
         return i + countTrailingZeroBits(cast[uint32](bitset))
       i += 16
     for j in i ..< stop:
-      if buf[j] notin {'a'..'z', 'A'..'Z', '0'..'9', '-', '_', '.', ':'}:
+      if ord(buf[j]) < 128 and buf[j] notin {'a'..'z', 'A'..'Z', '0'..'9', '-', '_', '.', ':'}:
         return j
     -1
 
