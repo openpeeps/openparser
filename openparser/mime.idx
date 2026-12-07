@@ -37,7 +37,7 @@ nim	stringToBytes	openparser/mime.html#stringToBytes,string	proc stringToBytes(s
 nim	splitHeadersBody	openparser/mime.html#splitHeadersBody,string,MimeOptions	proc splitHeadersBody(s: string; opts: MimeOptions = defaultMimeOptions()): tuple[\n    head, body: string]		223
 nim	parseHeaderBlock	openparser/mime.html#parseHeaderBlock,string,MimeOptions	proc parseHeaderBlock(head: string; opts: MimeOptions = defaultMimeOptions()): seq[\n    MimeHeader]		244
 nim	removeComments	openparser/mime.html#removeComments,string,MimeOptions	proc removeComments(s: string; opts: MimeOptions = defaultMimeOptions()): string		299
-nim	splitOutsideQuotes	openparser/mime.html#splitOutsideQuotes,string,char	proc splitOutsideQuotes(s: string; sep: char): seq[string]		344
+nim	splitOutsideQuotes	openparser/mime.html#splitOutsideQuotes.i,string,char	iterator splitOutsideQuotes(s: string; sep: char): string		344
 nim	unquoteParamValue	openparser/mime.html#unquoteParamValue,string	proc unquoteParamValue(s: string): string		368
 nim	parseParams	openparser/mime.html#parseParams,string,MimeOptions	proc parseParams(s: string; opts: MimeOptions = defaultMimeOptions()): seq[MimeParam]		388
 nim	parseContentType	openparser/mime.html#parseContentType,string,MimeOptions	proc parseContentType(s: string; opts: MimeOptions = defaultMimeOptions()): MimeContentType		412
@@ -78,12 +78,12 @@ nim	needsEncoding	openparser/mime.html#needsEncoding,string	proc needsEncoding(s
 nim	encodeWord	openparser/mime.html#encodeWord,string,string	proc encodeWord(s: string; charset = "UTF-8"): string		1424
 nim	foldHeaderValue	openparser/mime.html#foldHeaderValue,string,int	proc foldHeaderValue(value: string; foldAt = 78): string		1428
 nim	emptyPart	openparser/mime.html#emptyPart	proc emptyPart(): MimePart		1430
-nim	chunkEncodedWords	openparser/mime.html#chunkEncodedWords,string,string	proc chunkEncodedWords(s: string; charset = "UTF-8"): seq[string]		1436
-nim	encodeUnstructured	openparser/mime.html#encodeUnstructured,string,MimeOptions	proc encodeUnstructured(s: string; opts: MimeOptions = defaultMimeOptions()): string		1462
-nim	percentDecodeRfc2231	openparser/mime.html#percentDecodeRfc2231,string,MimeOptions	proc percentDecodeRfc2231(s: string; opts: MimeOptions = defaultMimeOptions()): seq[\n    byte]		1548
-nim	decodeRfc2231Params	openparser/mime.html#decodeRfc2231Params,seq[MimeParam],MimeOptions	proc decodeRfc2231Params(params: seq[MimeParam];\n                    opts: MimeOptions = defaultMimeOptions()): seq[MimeParam]		1567
-nim	parseDisposition	openparser/mime.html#parseDisposition,string,MimeOptions	proc parseDisposition(s: string; opts: MimeOptions = defaultMimeOptions()): MimeDisposition		1666
-nim	filenameOf	openparser/mime.html#filenameOf,MimePart	proc filenameOf(part: MimePart): Option[string]		1677
+nim	chunkEncodedWords	openparser/mime.html#chunkEncodedWords.i,string,string	iterator chunkEncodedWords(s: string; charset = "UTF-8"): string		1436
+nim	encodeUnstructured	openparser/mime.html#encodeUnstructured,string,MimeOptions	proc encodeUnstructured(s: string; opts: MimeOptions = defaultMimeOptions()): string		1461
+nim	percentDecodeRfc2231	openparser/mime.html#percentDecodeRfc2231,string,MimeOptions	proc percentDecodeRfc2231(s: string; opts: MimeOptions = defaultMimeOptions()): seq[\n    byte]		1547
+nim	decodeRfc2231Params	openparser/mime.html#decodeRfc2231Params,seq[MimeParam],MimeOptions	proc decodeRfc2231Params(params: seq[MimeParam];\n                    opts: MimeOptions = defaultMimeOptions()): seq[MimeParam]		1566
+nim	parseDisposition	openparser/mime.html#parseDisposition,string,MimeOptions	proc parseDisposition(s: string; opts: MimeOptions = defaultMimeOptions()): MimeDisposition		1665
+nim	filenameOf	openparser/mime.html#filenameOf,MimePart	proc filenameOf(part: MimePart): Option[string]		1676
 nim	splitMultipartBody	openparser/mime.html#splitMultipartBody,string,string,MimeOptions	proc splitMultipartBody(body, boundary: string;\n                   opts: MimeOptions = defaultMimeOptions()): tuple[\n    preamble: string, parts: seq[string], epilogue: string, closed: bool]		1781
 nim	parseEntity	openparser/mime.html#parseEntity,seq[MimeHeader],string,MimeOptions,int,int	proc parseEntity(headers: seq[MimeHeader]; body: string;\n            opts: MimeOptions = defaultMimeOptions(); depth = 0;\n            partCount: var int): MimePart		1838
 nim	buildMessage	openparser/mime.html#buildMessage,seq[MimeHeader],string,MimeOptions,int,int	proc buildMessage(headers: seq[MimeHeader]; body: string;\n             opts: MimeOptions = defaultMimeOptions(); depth = 0;\n             partCount: var int): MimeMessage		1842

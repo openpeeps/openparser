@@ -37,34 +37,34 @@ nim	vcardError	openparser/vcard.html#vcardError,string	proc vcardError(msg: stri
 nim	getParam	openparser/vcard.html#getParam,VCardProp,string	proc getParam(prop: VCardProp; name: string): Option[VCardParam]		211
 nim	hasParam	openparser/vcard.html#hasParam,VCardProp,string	proc hasParam(prop: VCardProp; name: string): bool		217
 nim	paramFirst	openparser/vcard.html#paramFirst,VCardProp,string	proc paramFirst(prop: VCardProp; name: string): Option[string]		220
-nim	paramAll	openparser/vcard.html#paramAll,VCardProp,string	proc paramAll(prop: VCardProp; name: string): seq[string]		225
-nim	unescapeVCardText	openparser/vcard.html#unescapeVCardText,string	proc unescapeVCardText(s: string): string		234
-nim	escapeVCardText	openparser/vcard.html#escapeVCardText,string	proc escapeVCardText(s: string): string		251
-nim	splitUnescaped	openparser/vcard.html#splitUnescaped,string,char	proc splitUnescaped(s: string; sep: char): seq[string]		262
-nim	splitEscapedComma	openparser/vcard.html#splitEscapedComma,string	proc splitEscapedComma(s: string): seq[string]		276
-nim	splitEscapedSemi	openparser/vcard.html#splitEscapedSemi,string	proc splitEscapedSemi(s: string): seq[string]		279
-nim	joinEscapedComma	openparser/vcard.html#joinEscapedComma,seq[string]	proc joinEscapedComma(items: seq[string]): string		282
-nim	joinEscapedSemi	openparser/vcard.html#joinEscapedSemi,seq[string]	proc joinEscapedSemi(items: seq[string]): string		288
-nim	unescapeParamValue	openparser/vcard.html#unescapeParamValue,string	proc unescapeParamValue(s: string): string		296
-nim	escapeParamValue	openparser/vcard.html#escapeParamValue,string	proc escapeParamValue(s: string): string		309
-nim	isVCardDate	openparser/vcard.html#isVCardDate,string	proc isVCardDate(s: string): bool		332
-nim	isVCardTime	openparser/vcard.html#isVCardTime,string	proc isVCardTime(s: string): bool		345
-nim	isVCardDateTime	openparser/vcard.html#isVCardDateTime,string	proc isVCardDateTime(s: string): bool		356
-nim	isVCardTimestamp	openparser/vcard.html#isVCardTimestamp,string	proc isVCardTimestamp(s: string): bool		371
-nim	isVCardUtcOffset	openparser/vcard.html#isVCardUtcOffset,string	proc isVCardUtcOffset(s: string): bool		376
-nim	validateVCardDateProp	openparser/vcard.html#validateVCardDateProp,VCardProp,string	proc validateVCardDateProp(prop: VCardProp; raw: string)		391
-nim	parseContentLine	openparser/vcard.html#parseContentLine,int,string	proc parseContentLine(lineNo: int; text: string): VCardProp		418
-nim	propLine	openparser/vcard.html#propLine,VCardProp	proc propLine(prop: VCardProp): string		507
-nim	unfoldLines	openparser/vcard.html#unfoldLines,string	proc unfoldLines(input: string): seq[LLine]		532
-nim	parseVCardKind	openparser/vcard.html#parseVCardKind,string	proc parseVCardKind(s: string): VCardKindValue		749
-nim	vcardKindStr	openparser/vcard.html#vcardKindStr,VCardKindValue	proc vcardKindStr(k: VCardKindValue): string		762
-nim	findProp	openparser/vcard.html#findProp,seq[VCardProp],string	proc findProp(props: seq[VCardProp]; name: string): Option[VCardProp]		772
-nim	buildVCard	openparser/vcard.html#buildVCard,seq[VCardProp]	proc buildVCard(props: seq[VCardProp]): VCard		780
-nim	parseVCards	openparser/vcard.html#parseVCards,string	proc parseVCards(input: string): seq[VCard]		913
-nim	parseVCard	openparser/vcard.html#parseVCard,string	proc parseVCard(input: string): VCard		952
-nim	parseVCardsFile	openparser/vcard.html#parseVCardsFile,string	proc parseVCardsFile(path: string): seq[VCard]		959
-nim	parseVCardFile	openparser/vcard.html#parseVCardFile,string	proc parseVCardFile(path: string): VCard		962
-nim	toVCards	openparser/vcard.html#toVCards,seq[VCard]	proc toVCards(cards: seq[VCard]; opts = defaultVCardOptions()): string		1162
-nim	toVCard	openparser/vcard.html#toVCard,VCard	proc toVCard(card: VCard; opts = defaultVCardOptions()): string		1169
-nim	`$`	openparser/vcard.html#$,VCard	proc `$`(card: VCard): string		1172
-nim	toQrPayload	openparser/vcard.html#toQrPayload,VCard	proc toQrPayload(c: VCard): string		1176
+nim	paramAll	openparser/vcard.html#paramAll.i,VCardProp,string	iterator paramAll(prop: VCardProp; name: string): string		225
+nim	unescapeVCardText	openparser/vcard.html#unescapeVCardText,string	proc unescapeVCardText(s: string): string		237
+nim	escapeVCardText	openparser/vcard.html#escapeVCardText,string	proc escapeVCardText(s: string): string		254
+nim	splitUnescaped	openparser/vcard.html#splitUnescaped.i,string,char	iterator splitUnescaped(s: string; sep: char): string		265
+nim	splitEscapedComma	openparser/vcard.html#splitEscapedComma.i,string	iterator splitEscapedComma(s: string): string		279
+nim	splitEscapedSemi	openparser/vcard.html#splitEscapedSemi.i,string	iterator splitEscapedSemi(s: string): string		282
+nim	joinEscapedComma	openparser/vcard.html#joinEscapedComma,seq[string]	proc joinEscapedComma(items: seq[string]): string		285
+nim	joinEscapedSemi	openparser/vcard.html#joinEscapedSemi,seq[string]	proc joinEscapedSemi(items: seq[string]): string		291
+nim	unescapeParamValue	openparser/vcard.html#unescapeParamValue,string	proc unescapeParamValue(s: string): string		299
+nim	escapeParamValue	openparser/vcard.html#escapeParamValue,string	proc escapeParamValue(s: string): string		312
+nim	isVCardDate	openparser/vcard.html#isVCardDate,string	proc isVCardDate(s: string): bool		335
+nim	isVCardTime	openparser/vcard.html#isVCardTime,string	proc isVCardTime(s: string): bool		348
+nim	isVCardDateTime	openparser/vcard.html#isVCardDateTime,string	proc isVCardDateTime(s: string): bool		359
+nim	isVCardTimestamp	openparser/vcard.html#isVCardTimestamp,string	proc isVCardTimestamp(s: string): bool		374
+nim	isVCardUtcOffset	openparser/vcard.html#isVCardUtcOffset,string	proc isVCardUtcOffset(s: string): bool		379
+nim	validateVCardDateProp	openparser/vcard.html#validateVCardDateProp,VCardProp,string	proc validateVCardDateProp(prop: VCardProp; raw: string)		394
+nim	parseContentLine	openparser/vcard.html#parseContentLine,int,string	proc parseContentLine(lineNo: int; text: string): VCardProp		421
+nim	propLine	openparser/vcard.html#propLine,VCardProp	proc propLine(prop: VCardProp): string		510
+nim	unfoldLines	openparser/vcard.html#unfoldLines.i,string	iterator unfoldLines(input: string): LLine		535
+nim	parseVCardKind	openparser/vcard.html#parseVCardKind,string	proc parseVCardKind(s: string): VCardKindValue		754
+nim	vcardKindStr	openparser/vcard.html#vcardKindStr,VCardKindValue	proc vcardKindStr(k: VCardKindValue): string		767
+nim	findProp	openparser/vcard.html#findProp,seq[VCardProp],string	proc findProp(props: seq[VCardProp]; name: string): Option[VCardProp]		777
+nim	buildVCard	openparser/vcard.html#buildVCard,seq[VCardProp]	proc buildVCard(props: seq[VCardProp]): VCard		785
+nim	parseVCards	openparser/vcard.html#parseVCards,string	proc parseVCards(input: string): seq[VCard]		918
+nim	parseVCard	openparser/vcard.html#parseVCard,string	proc parseVCard(input: string): VCard		957
+nim	parseVCardsFile	openparser/vcard.html#parseVCardsFile,string	proc parseVCardsFile(path: string): seq[VCard]		964
+nim	parseVCardFile	openparser/vcard.html#parseVCardFile,string	proc parseVCardFile(path: string): VCard		967
+nim	toVCards	openparser/vcard.html#toVCards,seq[VCard]	proc toVCards(cards: seq[VCard]; opts = defaultVCardOptions()): string		1167
+nim	toVCard	openparser/vcard.html#toVCard,VCard	proc toVCard(card: VCard; opts = defaultVCardOptions()): string		1174
+nim	`$`	openparser/vcard.html#$,VCard	proc `$`(card: VCard): string		1177
+nim	toQrPayload	openparser/vcard.html#toQrPayload,VCard	proc toQrPayload(c: VCard): string		1181

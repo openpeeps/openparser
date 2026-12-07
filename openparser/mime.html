@@ -204,10 +204,6 @@
   <li><a class="reference" href="#charsetOf%2CMimeContentType" title="charsetOf(ct: MimeContentType): string">charsetOf(ct: MimeContentType): string</a></li>
 
 </ul>
-<ul class="simple nested-toc-section">chunkEncodedWords
-  <li><a class="reference" href="#chunkEncodedWords%2Cstring%2Cstring" title="chunkEncodedWords(s: string; charset = &quot;UTF-8&quot;): seq[string]">chunkEncodedWords(s: string; charset = &quot;UTF-8&quot;): seq[string]</a></li>
-
-</ul>
 <ul class="simple nested-toc-section">contentTypeParam
   <li><a class="reference" href="#contentTypeParam%2CMimeContentType%2Cstring" title="contentTypeParam(ct: MimeContentType; name: string): Option[string]">contentTypeParam(ct: MimeContentType; name: string): Option[string]</a></li>
 
@@ -482,10 +478,6 @@
     preamble: string, parts: seq[string], epilogue: string, closed: bool]</a></li>
 
 </ul>
-<ul class="simple nested-toc-section">splitOutsideQuotes
-  <li><a class="reference" href="#splitOutsideQuotes%2Cstring%2Cchar" title="splitOutsideQuotes(s: string; sep: char): seq[string]">splitOutsideQuotes(s: string; sep: char): seq[string]</a></li>
-
-</ul>
 <ul class="simple nested-toc-section">stringToBytes
   <li><a class="reference" href="#stringToBytes%2Cstring" title="stringToBytes(s: string): seq[byte]">stringToBytes(s: string): seq[byte]</a></li>
 
@@ -530,6 +522,22 @@
 </ul>
 <ul class="simple nested-toc-section">writePartHeadersOnly
   <li><a class="reference" href="#writePartHeadersOnly%2CMimePart%2CMimeOptions" title="writePartHeadersOnly(part: MimePart; opts: MimeOptions = defaultMimeOptions()): string">writePartHeadersOnly(part: MimePart; opts: MimeOptions = defaultMimeOptions()): string</a></li>
+
+</ul>
+
+    </ul>
+  </details>
+</li>
+<li>
+  <details open>
+    <summary><a class="reference reference-toplevel" href="#15" id="65">Iterators</a></summary>
+    <ul class="simple simple-toc-section">
+      <ul class="simple nested-toc-section">chunkEncodedWords
+  <li><a class="reference" href="#chunkEncodedWords.i%2Cstring%2Cstring" title="chunkEncodedWords(s: string; charset = &quot;UTF-8&quot;): string">chunkEncodedWords(s: string; charset = &quot;UTF-8&quot;): string</a></li>
+
+</ul>
+<ul class="simple nested-toc-section">splitOutsideQuotes
+  <li><a class="reference" href="#splitOutsideQuotes.i%2Cstring%2Cchar" title="splitOutsideQuotes(s: string; sep: char): string">splitOutsideQuotes(s: string; sep: char): string</a></li>
 
 </ul>
 
@@ -847,18 +855,6 @@
   <dd>
     
     Charset parameter, defaulting to us-ascii for text types.
-    
-  </dd>
-</div>
-
-</div>
-<div id="chunkEncodedWords-procs-all">
-  <div id="chunkEncodedWords,string,string">
-  <dt><pre><span class="Keyword">proc</span> <a href="#chunkEncodedWords%2Cstring%2Cstring"><span class="Identifier">chunkEncodedWords</span></a><span class="Other">(</span><span class="Identifier">s</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">;</span> <span class="Identifier">charset</span> <span class="Other">=</span> <span class="StringLit">&quot;UTF-8&quot;</span><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">seq</span><span class="Other">[</span><span class="Identifier">string</span><span class="Other">]</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
-    <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
-  <dd>
-    
-    Split non-ASCII text into encoded words, each at most 75 characters, never splitting a UTF-8 sequence between words.
     
   </dd>
 </div>
@@ -1595,18 +1591,6 @@
 </div>
 
 </div>
-<div id="splitOutsideQuotes-procs-all">
-  <div id="splitOutsideQuotes,string,char">
-  <dt><pre><span class="Keyword">proc</span> <a href="#splitOutsideQuotes%2Cstring%2Cchar"><span class="Identifier">splitOutsideQuotes</span></a><span class="Other">(</span><span class="Identifier">s</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">;</span> <span class="Identifier">sep</span><span class="Other">:</span> <span class="Identifier">char</span><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">seq</span><span class="Other">[</span><span class="Identifier">string</span><span class="Other">]</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
-    <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
-  <dd>
-    
-    Split on <tt class="docutils literal"><span class="pre"><span class="Identifier">sep</span></span></tt> characters that appear outside quoted strings, keeping backslash escapes intact for later unquoting.
-    
-  </dd>
-</div>
-
-</div>
 <div id="stringToBytes-procs-all">
   <div id="stringToBytes,string">
   <dt><pre><span class="Keyword">proc</span> <a href="#stringToBytes%2Cstring"><span class="Identifier">stringToBytes</span></a><span class="Other">(</span><span class="Identifier">s</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">seq</span><span class="Other">[</span><span class="Identifier">byte</span><span class="Other">]</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
@@ -1734,6 +1718,36 @@
 
   </dl>
 </div>
+<div class="section" id="15">
+  <h1><a class="toc-backref" href="#15">Iterators</a></h1>
+  <dl class="item">
+    <div id="chunkEncodedWords-iterators-all">
+  <div id="chunkEncodedWords.i,string,string">
+  <dt><pre><span class="Keyword">iterator</span> <a href="#chunkEncodedWords.i%2Cstring%2Cstring"><span class="Identifier">chunkEncodedWords</span></a><span class="Other">(</span><span class="Identifier">s</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">;</span> <span class="Identifier">charset</span> <span class="Other">=</span> <span class="StringLit">&quot;UTF-8&quot;</span><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">string</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
+    <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    Yield non-ASCII text as encoded words, each at most 75 characters, never splitting a UTF-8 sequence between words.
+    
+  </dd>
+</div>
+
+</div>
+<div id="splitOutsideQuotes-iterators-all">
+  <div id="splitOutsideQuotes.i,string,char">
+  <dt><pre><span class="Keyword">iterator</span> <a href="#splitOutsideQuotes.i%2Cstring%2Cchar"><span class="Identifier">splitOutsideQuotes</span></a><span class="Other">(</span><span class="Identifier">s</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">;</span> <span class="Identifier">sep</span><span class="Other">:</span> <span class="Identifier">char</span><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">string</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
+    <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    Yield runs split on <tt class="docutils literal"><span class="pre"><span class="Identifier">sep</span></span></tt> characters that appear outside quoted strings, keeping backslash escapes intact for later unquoting. <tt class="docutils literal"><span class="pre"><span class="Keyword">for</span> <span class="Identifier">part</span> <span class="Keyword">in</span> <span class="Identifier">splitOutsideQuotes</span><span class="Punctuation">(</span><span class="Identifier">s</span><span class="Punctuation">,</span> <span class="CharLit">';'</span><span class="Punctuation">)</span></span></tt> resolves to this iterator.
+    
+  </dd>
+</div>
+
+</div>
+
+  </dl>
+</div>
 
   </div>
 </div>
@@ -1741,7 +1755,7 @@
       <div class="twelve-columns footer">
         <span class="nim-sprite"></span>
         <br>
-        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-01 20:07:47 UTC</small>
+        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-07 20:39:11 UTC</small>
       </div>
     </div>
   </div>

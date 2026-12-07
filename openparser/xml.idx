@@ -17,101 +17,102 @@ nim	xtkCdata	openparser/xml.html#xtkCdata	XmlTokenKind.xtkCdata		61
 nim	xtkProlog	openparser/xml.html#xtkProlog	XmlTokenKind.xtkProlog		61
 nim	xtkDoctype	openparser/xml.html#xtkDoctype	XmlTokenKind.xtkDoctype		61
 nim	XmlTokenKind	openparser/xml.html#XmlTokenKind	enum XmlTokenKind		61
-nim	XmlToken	openparser/xml.html#XmlToken	type XmlToken		84
-nim	XmlParser	openparser/xml.html#XmlParser	object XmlParser		92
-nim	OpenParserXmlError	openparser/xml.html#OpenParserXmlError	object OpenParserXmlError		100
-nim	xnElement	openparser/xml.html#xnElement	XmlNodeKind.xnElement		102
-nim	xnText	openparser/xml.html#xnText	XmlNodeKind.xnText		102
-nim	xnComment	openparser/xml.html#xnComment	XmlNodeKind.xnComment		102
-nim	xnCdata	openparser/xml.html#xnCdata	XmlNodeKind.xnCdata		102
-nim	xnProlog	openparser/xml.html#xnProlog	XmlNodeKind.xnProlog		102
-nim	xnDoctype	openparser/xml.html#xnDoctype	XmlNodeKind.xnDoctype		102
-nim	XmlNodeKind	openparser/xml.html#XmlNodeKind	enum XmlNodeKind		102
-nim	XmlNode	openparser/xml.html#XmlNode	type XmlNode		111
-nim	XML	openparser/xml.html#XML	type XML		129
-nim	skippable	openparser/xml.html#skippable.t	template skippable()		132
-nim	invalidToken	openparser/xml.html#invalidToken	const invalidToken		135
-nim	errorEndOfFile	openparser/xml.html#errorEndOfFile	const errorEndOfFile		136
-nim	unexpectedToken	openparser/xml.html#unexpectedToken	const unexpectedToken		137
-nim	unexpectedTokenExpected	openparser/xml.html#unexpectedTokenExpected	const unexpectedTokenExpected		138
-nim	unexpectedChar	openparser/xml.html#unexpectedChar	const unexpectedChar		139
-nim	error	openparser/xml.html#error,XmlLexer,string	proc error(l: var XmlLexer; msg: string)		141
-nim	error	openparser/xml.html#error,XmlParser,string	proc error(p: var XmlParser; msg: string)		145
-nim	openReadOnly	openparser/xml.html#openReadOnly,string	proc openReadOnly(filename: string; allowRemap = false; mapFlags = cint(-1)): MemFile		161
-nim	isMapped	openparser/xml.html#isMapped,MemFile	proc isMapped(m: MemFile): bool		166
-nim	newXmlLexer	openparser/xml.html#newXmlLexer,string	proc newXmlLexer(input: string): XmlLexer		170
-nim	newXmlLexer	openparser/xml.html#newXmlLexer,pointer,int	proc newXmlLexer(mem: pointer; size: int): XmlLexer		174
-nim	dumpHook	openparser/xml.html#dumpHook,string,string	proc dumpHook(s: var string; val: string)		179
-nim	dumpHook	openparser/xml.html#dumpHook,string,Integers	proc dumpHook(s: var string; val: Integers)		180
-nim	dumpHook	openparser/xml.html#dumpHook,string,	proc dumpHook(s: var string; val: float32 | float64)		181
-nim	dumpHook	openparser/xml.html#dumpHook,string,bool	proc dumpHook(s: var string; val: bool)		182
-nim	dumpHook	openparser/xml.html#dumpHook,string,_2	proc dumpHook(s: var string; val: tuple)		183
-nim	dumpHook	openparser/xml.html#dumpHook,string,_3	proc dumpHook(s: var string; val: object)		184
-nim	dumpHook	openparser/xml.html#dumpHook,string,ref.T	proc dumpHook[T](s: var string; val: ref T)		185
-nim	dumpHook	openparser/xml.html#dumpHook,string,pointer	proc dumpHook(s: var string; val: pointer)		186
-nim	dumpHook	openparser/xml.html#dumpHook,string,_4	proc dumpHook(s: var string; v: enum)		187
-nim	dumpHook	openparser/xml.html#dumpHook,string,AnyTable[K: string,V]	proc dumpHook[K: string; V](s: var string; val: AnyTable[K, V])		188
-nim	dumpHook	openparser/xml.html#dumpHook,string,set[T]	proc dumpHook[T](s: var string; val: set[T])		189
-nim	dumpHook	openparser/xml.html#dumpHook,string,T	proc dumpHook[T: distinct](s: var string; v: T)		190
-nim	dumpHook	openparser/xml.html#dumpHook,string,XmlNode	proc dumpHook(s: var string; v: XmlNode)		191
-nim	dumpHook	openparser/xml.html#dumpHook,string,char	proc dumpHook(s: var string; v: char)		192
-nim	dumpHook	openparser/xml.html#dumpHook,string,seq[T]	proc dumpHook[T](s: var string; v: seq[T])		193
-nim	dumpHook	openparser/xml.html#dumpHook,string,array[N,T]	proc dumpHook[N, T](s: var string; v: array[N, T])		194
-nim	dumpHook	openparser/xml.html#dumpHook,string,Option[T]	proc dumpHook[T](s: var string; v: Option[T])		195
-nim	dumpHook	openparser/xml.html#dumpHook,string,CritBitTree[T]	proc dumpHook[T](s: var string; v: CritBitTree[T])		196
-nim	advance	openparser/xml.html#advance,XmlParser	proc advance(p: var XmlParser): XmlToken		502
-nim	expectSkip	openparser/xml.html#expectSkip,XmlParser,XmlTokenKind	proc expectSkip(p: var XmlParser; tkind: XmlTokenKind)		508
-nim	ensureComma	openparser/xml.html#ensureComma.t	template ensureComma()		517
-nim	skipValue	openparser/xml.html#skipValue,XmlParser	proc skipValue(p: var XmlParser)		530
-nim	xmlEscape	openparser/xml.html#xmlEscape,string	proc xmlEscape(s: string): string		562
-nim	xmlAttrEscape	openparser/xml.html#xmlAttrEscape,string	proc xmlAttrEscape(s: string): string		572
-nim	dumpHook	openparser/xml.html#dumpHook,string,T,R,string	proc dumpHook[T, R](s: var string; val: T; renameVal: R; tag: string)		621
-nim	parseHook	openparser/xml.html#parseHook,XmlParser,string	proc parseHook(p: var XmlParser; v: var string)		742
-nim	parseHook	openparser/xml.html#parseHook,XmlParser,T	proc parseHook[T: float | float32 | float64](p: var XmlParser; v: var T)		743
-nim	parseHook	openparser/xml.html#parseHook,XmlParser,bool	proc parseHook(p: var XmlParser; v: var bool)		744
-nim	parseHook	openparser/xml.html#parseHook,XmlParser,seq[T]	proc parseHook[T](p: var XmlParser; v: var seq[T])		745
-nim	parseHook	openparser/xml.html#parseHook,XmlParser,T_2	proc parseHook[T: object](p: var XmlParser; v: var T)		746
-nim	parseHook	openparser/xml.html#parseHook,XmlParser,T_3	proc parseHook[T: ref object](p: var XmlParser; v: var T)		747
-nim	parseHook	openparser/xml.html#parseHook,XmlParser,T_4	proc parseHook[T: enum](p: var XmlParser; v: var T)		748
-nim	parseHook	openparser/xml.html#parseHook,XmlParser,AnyTable[K: string,V]	proc parseHook[K: string; V](p: var XmlParser; v: var AnyTable[K, V])		749
-nim	parseHook	openparser/xml.html#parseHook,XmlParser,set[T]	proc parseHook[T](p: var XmlParser; v: var set[T])		750
-nim	parseHook	openparser/xml.html#parseHook,XmlParser,T_5	proc parseHook[T: Integers](p: var XmlParser; v: var T)		751
-nim	parseHook	openparser/xml.html#parseHook,XmlParser,T_6	proc parseHook[T: tuple](p: var XmlParser; v: var T)		752
-nim	parseHook	openparser/xml.html#parseHook,XmlParser,T_7	proc parseHook[T: distinct](p: var XmlParser; v: var T)		876
-nim	parseHook	openparser/xml.html#parseHook,XmlParser,Option[T]	proc parseHook[T](p: var XmlParser; v: var Option[T])		881
-nim	parseHook	openparser/xml.html#parseHook,XmlParser,array[N,T]	proc parseHook[N: static[int]; T](p: var XmlParser; v: var array[N, T])		983
-nim	parseHook	openparser/xml.html#parseHook,XmlParser,CritBitTree[T]	proc parseHook[T](p: var XmlParser; v: var CritBitTree[T])		1094
-nim	parseHook	openparser/xml.html#parseHook,XmlParser,XmlNode	proc parseHook(p: var XmlParser; v: var XmlNode)		1285
-nim	newXmlElement	openparser/xml.html#newXmlElement,string	proc newXmlElement(tag: string): XmlNode		1378
-nim	newXmlText	openparser/xml.html#newXmlText,string	proc newXmlText(text: string): XmlNode		1381
-nim	newXmlComment	openparser/xml.html#newXmlComment,string	proc newXmlComment(comment: string): XmlNode		1384
-nim	newXmlCdata	openparser/xml.html#newXmlCdata,string	proc newXmlCdata(cdata: string): XmlNode		1387
-nim	newXmlProlog	openparser/xml.html#newXmlProlog,string	proc newXmlProlog(prolog: string): XmlNode		1390
-nim	newXmlDoctype	openparser/xml.html#newXmlDoctype,string	proc newXmlDoctype(doctype: string): XmlNode		1393
-nim	addAttr	openparser/xml.html#addAttr,XmlNode,string,string	proc addAttr(elem: XmlNode; key, value: string)		1396
-nim	addChild	openparser/xml.html#addChild,XmlNode,XmlNode	proc addChild(elem: XmlNode; child: XmlNode)		1400
-nim	`[]`	openparser/xml.html#[],XmlNode,string	proc `[]`(elem: XmlNode; tag: string): XmlNode		1404
-nim	`[]`	openparser/xml.html#[],XmlNode,int	proc `[]`(elem: XmlNode; index: int): XmlNode		1411
-nim	len	openparser/xml.html#len,XmlNode	proc len(elem: XmlNode): int		1415
-nim	items	openparser/xml.html#items,XmlNode	proc items(elem: XmlNode): seq[XmlNode]		1419
-nim	getStr	openparser/xml.html#getStr,XmlNode	proc getStr(node: XmlNode): string		1423
-nim	getAttr	openparser/xml.html#getAttr,XmlNode,string	proc getAttr(elem: XmlNode; key: string): string		1428
-nim	`$`	openparser/xml.html#$,XmlNode	proc `$`(node: XmlNode): string		1432
-nim	fromXml	openparser/xml.html#fromXml,string,typedesc[T]	proc fromXml[T](s: string; t: typedesc[T]): T		1507
-nim	fromXml	openparser/xml.html#fromXml,string,XmlOptions	proc fromXml(s: string; opts: XmlOptions = nil): XmlNode		1521
-nim	fromXml	openparser/xml.html#fromXml,MemFile,XmlOptions	proc fromXml(mapped: MemFile; opts: XmlOptions = nil): XmlNode		1532
-nim	fromXml	openparser/xml.html#fromXml,pointer,int,XmlOptions	proc fromXml(buf: pointer; len: int; opts: XmlOptions = nil): XmlNode		1544
-nim	fromXml	openparser/xml.html#fromXml,MemFile,typedesc[T]	proc fromXml[T](mapped: MemFile; t: typedesc[T]): T		1559
-nim	fromXmlFile	openparser/xml.html#fromXmlFile,string,XmlOptions	proc fromXmlFile(filename: string; opts: XmlOptions = nil): XmlNode		1575
-nim	fromXmlFile	openparser/xml.html#fromXmlFile,string,typedesc[T]	proc fromXmlFile[T](filename: string; t: typedesc[T]): T		1581
-nim	toXml	openparser/xml.html#toXml,T,XmlOptions	proc toXml[T](v: T; opts: XmlOptions = nil): string		1587
-nim	toXml	openparser/xml.html#toXml,XmlNode,XmlOptions	proc toXml(v: XmlNode; opts: XmlOptions = nil): string		1594
-nim	toXmlNode	openparser/xml.html#toXmlNode,T	proc toXmlNode[T](v: T): XmlNode		1598
-nimgrp	dumphook	openparser/xml.html#dumpHook-procs-all	proc		179
-nimgrp	toxml	openparser/xml.html#toXml-procs-all	proc		1587
-nimgrp	fromxml	openparser/xml.html#fromXml-procs-all	proc		1507
-nimgrp	newxmllexer	openparser/xml.html#newXmlLexer-procs-all	proc		170
-nimgrp	parsehook	openparser/xml.html#parseHook-procs-all	proc		742
-nimgrp	[]	openparser/xml.html#[]-procs-all	proc		1404
-nimgrp	fromxmlfile	openparser/xml.html#fromXmlFile-procs-all	proc		1575
-nimgrp	error	openparser/xml.html#error-procs-all	proc		141
+nim	XmlToken	openparser/xml.html#XmlToken	type XmlToken		86
+nim	XmlParser	openparser/xml.html#XmlParser	object XmlParser		94
+nim	OpenParserXmlError	openparser/xml.html#OpenParserXmlError	object OpenParserXmlError		102
+nim	xnElement	openparser/xml.html#xnElement	XmlNodeKind.xnElement		104
+nim	xnText	openparser/xml.html#xnText	XmlNodeKind.xnText		104
+nim	xnComment	openparser/xml.html#xnComment	XmlNodeKind.xnComment		104
+nim	xnCdata	openparser/xml.html#xnCdata	XmlNodeKind.xnCdata		104
+nim	xnProlog	openparser/xml.html#xnProlog	XmlNodeKind.xnProlog		104
+nim	xnDoctype	openparser/xml.html#xnDoctype	XmlNodeKind.xnDoctype		104
+nim	XmlNodeKind	openparser/xml.html#XmlNodeKind	enum XmlNodeKind		104
+nim	XmlNode	openparser/xml.html#XmlNode	type XmlNode		113
+nim	XML	openparser/xml.html#XML	type XML		131
+nim	skippable	openparser/xml.html#skippable.t	template skippable()		134
+nim	invalidToken	openparser/xml.html#invalidToken	const invalidToken		137
+nim	errorEndOfFile	openparser/xml.html#errorEndOfFile	const errorEndOfFile		138
+nim	unexpectedToken	openparser/xml.html#unexpectedToken	const unexpectedToken		139
+nim	unexpectedTokenExpected	openparser/xml.html#unexpectedTokenExpected	const unexpectedTokenExpected		140
+nim	unexpectedChar	openparser/xml.html#unexpectedChar	const unexpectedChar		141
+nim	error	openparser/xml.html#error,XmlLexer,string	proc error(l: var XmlLexer; msg: string)		143
+nim	error	openparser/xml.html#error,XmlParser,string	proc error(p: var XmlParser; msg: string)		147
+nim	openReadOnly	openparser/xml.html#openReadOnly,string	proc openReadOnly(filename: string; allowRemap = false; mapFlags = cint(-1)): MemFile		163
+nim	isMapped	openparser/xml.html#isMapped,MemFile	proc isMapped(m: MemFile): bool		168
+nim	newXmlLexer	openparser/xml.html#newXmlLexer,string	proc newXmlLexer(input: string): XmlLexer		172
+nim	newXmlLexer	openparser/xml.html#newXmlLexer,pointer,int	proc newXmlLexer(mem: pointer; size: int): XmlLexer		180
+nim	dumpHook	openparser/xml.html#dumpHook,string,string	proc dumpHook(s: var string; val: string)		189
+nim	dumpHook	openparser/xml.html#dumpHook,string,Integers	proc dumpHook(s: var string; val: Integers)		190
+nim	dumpHook	openparser/xml.html#dumpHook,string,	proc dumpHook(s: var string; val: float32 | float64)		191
+nim	dumpHook	openparser/xml.html#dumpHook,string,bool	proc dumpHook(s: var string; val: bool)		192
+nim	dumpHook	openparser/xml.html#dumpHook,string,_2	proc dumpHook(s: var string; val: tuple)		193
+nim	dumpHook	openparser/xml.html#dumpHook,string,_3	proc dumpHook(s: var string; val: object)		194
+nim	dumpHook	openparser/xml.html#dumpHook,string,ref.T	proc dumpHook[T](s: var string; val: ref T)		195
+nim	dumpHook	openparser/xml.html#dumpHook,string,pointer	proc dumpHook(s: var string; val: pointer)		196
+nim	dumpHook	openparser/xml.html#dumpHook,string,_4	proc dumpHook(s: var string; v: enum)		197
+nim	dumpHook	openparser/xml.html#dumpHook,string,AnyTable[K: string,V]	proc dumpHook[K: string; V](s: var string; val: AnyTable[K, V])		198
+nim	dumpHook	openparser/xml.html#dumpHook,string,set[T]	proc dumpHook[T](s: var string; val: set[T])		199
+nim	dumpHook	openparser/xml.html#dumpHook,string,T	proc dumpHook[T: distinct](s: var string; v: T)		200
+nim	dumpHook	openparser/xml.html#dumpHook,string,XmlNode	proc dumpHook(s: var string; v: XmlNode)		201
+nim	dumpHook	openparser/xml.html#dumpHook,string,char	proc dumpHook(s: var string; v: char)		202
+nim	dumpHook	openparser/xml.html#dumpHook,string,seq[T]	proc dumpHook[T](s: var string; v: seq[T])		203
+nim	dumpHook	openparser/xml.html#dumpHook,string,array[N,T]	proc dumpHook[N, T](s: var string; v: array[N, T])		204
+nim	dumpHook	openparser/xml.html#dumpHook,string,Option[T]	proc dumpHook[T](s: var string; v: Option[T])		205
+nim	dumpHook	openparser/xml.html#dumpHook,string,CritBitTree[T]	proc dumpHook[T](s: var string; v: CritBitTree[T])		206
+nim	advance	openparser/xml.html#advance,XmlParser	proc advance(p: var XmlParser): XmlToken		634
+nim	expectSkip	openparser/xml.html#expectSkip,XmlParser,XmlTokenKind	proc expectSkip(p: var XmlParser; tkind: XmlTokenKind)		640
+nim	ensureComma	openparser/xml.html#ensureComma.t	template ensureComma()		649
+nim	skipValue	openparser/xml.html#skipValue,XmlParser	proc skipValue(p: var XmlParser)		806
+nim	xmlEscape	openparser/xml.html#xmlEscape,string	proc xmlEscape(s: string): string		838
+nim	xmlAttrEscape	openparser/xml.html#xmlAttrEscape,string	proc xmlAttrEscape(s: string): string		849
+nim	dumpHook	openparser/xml.html#dumpHook,string,T,R,string	proc dumpHook[T, R](s: var string; val: T; renameVal: R; tag: string)		903
+nim	parseHook	openparser/xml.html#parseHook,XmlParser,string	proc parseHook(p: var XmlParser; v: var string)		1024
+nim	parseHook	openparser/xml.html#parseHook,XmlParser,T	proc parseHook[T: float | float32 | float64](p: var XmlParser; v: var T)		1025
+nim	parseHook	openparser/xml.html#parseHook,XmlParser,bool	proc parseHook(p: var XmlParser; v: var bool)		1026
+nim	parseHook	openparser/xml.html#parseHook,XmlParser,seq[T]	proc parseHook[T](p: var XmlParser; v: var seq[T])		1027
+nim	parseHook	openparser/xml.html#parseHook,XmlParser,T_2	proc parseHook[T: object](p: var XmlParser; v: var T)		1028
+nim	parseHook	openparser/xml.html#parseHook,XmlParser,T_3	proc parseHook[T: ref object](p: var XmlParser; v: var T)		1029
+nim	parseHook	openparser/xml.html#parseHook,XmlParser,T_4	proc parseHook[T: enum](p: var XmlParser; v: var T)		1030
+nim	parseHook	openparser/xml.html#parseHook,XmlParser,AnyTable[K: string,V]	proc parseHook[K: string; V](p: var XmlParser; v: var AnyTable[K, V])		1031
+nim	parseHook	openparser/xml.html#parseHook,XmlParser,set[T]	proc parseHook[T](p: var XmlParser; v: var set[T])		1032
+nim	parseHook	openparser/xml.html#parseHook,XmlParser,T_5	proc parseHook[T: Integers](p: var XmlParser; v: var T)		1033
+nim	parseHook	openparser/xml.html#parseHook,XmlParser,T_6	proc parseHook[T: tuple](p: var XmlParser; v: var T)		1034
+nim	parseHook	openparser/xml.html#parseHook,XmlParser,T_7	proc parseHook[T: distinct](p: var XmlParser; v: var T)		1215
+nim	parseHook	openparser/xml.html#parseHook,XmlParser,Option[T]	proc parseHook[T](p: var XmlParser; v: var Option[T])		1220
+nim	parseHook	openparser/xml.html#parseHook,XmlParser,array[N,T]	proc parseHook[N: static[int]; T](p: var XmlParser; v: var array[N, T])		1318
+nim	parseHook	openparser/xml.html#parseHook,XmlParser,CritBitTree[T]	proc parseHook[T](p: var XmlParser; v: var CritBitTree[T])		1429
+nim	parseHook	openparser/xml.html#parseHook,XmlParser,XmlNode	proc parseHook(p: var XmlParser; v: var XmlNode)		1638
+nim	newXmlElement	openparser/xml.html#newXmlElement,string	proc newXmlElement(tag: string): XmlNode		1732
+nim	newXmlText	openparser/xml.html#newXmlText,string	proc newXmlText(text: string): XmlNode		1735
+nim	newXmlComment	openparser/xml.html#newXmlComment,string	proc newXmlComment(comment: string): XmlNode		1738
+nim	newXmlCdata	openparser/xml.html#newXmlCdata,string	proc newXmlCdata(cdata: string): XmlNode		1741
+nim	newXmlProlog	openparser/xml.html#newXmlProlog,string	proc newXmlProlog(prolog: string): XmlNode		1744
+nim	newXmlDoctype	openparser/xml.html#newXmlDoctype,string	proc newXmlDoctype(doctype: string): XmlNode		1747
+nim	addAttr	openparser/xml.html#addAttr,XmlNode,string,string	proc addAttr(elem: XmlNode; key, value: string)		1750
+nim	addChild	openparser/xml.html#addChild,XmlNode,XmlNode	proc addChild(elem: XmlNode; child: XmlNode)		1754
+nim	`[]`	openparser/xml.html#[],XmlNode,string	proc `[]`(elem: XmlNode; tag: string): XmlNode		1758
+nim	`[]`	openparser/xml.html#[],XmlNode,int	proc `[]`(elem: XmlNode; index: int): XmlNode		1765
+nim	len	openparser/xml.html#len,XmlNode	proc len(elem: XmlNode): int		1769
+nim	items	openparser/xml.html#items.i,XmlNode	iterator items(elem: XmlNode): XmlNode		1773
+nim	pairs	openparser/xml.html#pairs.i,XmlNode	iterator pairs(elem: XmlNode): (int, XmlNode)		1779
+nim	getStr	openparser/xml.html#getStr,XmlNode	proc getStr(node: XmlNode): string		1785
+nim	getAttr	openparser/xml.html#getAttr,XmlNode,string	proc getAttr(elem: XmlNode; key: string): string		1790
+nim	`$`	openparser/xml.html#$,XmlNode	proc `$`(node: XmlNode): string		1794
+nim	fromXml	openparser/xml.html#fromXml,string,typedesc[T]	proc fromXml[T](s: string; t: typedesc[T]): T		1861
+nim	fromXml	openparser/xml.html#fromXml,string,XmlOptions	proc fromXml(s: string; opts: XmlOptions = nil): XmlNode		1873
+nim	fromXml	openparser/xml.html#fromXml,MemFile,XmlOptions	proc fromXml(mapped: MemFile; opts: XmlOptions = nil): XmlNode		1882
+nim	fromXml	openparser/xml.html#fromXml,pointer,int,XmlOptions	proc fromXml(buf: pointer; len: int; opts: XmlOptions = nil): XmlNode		1892
+nim	fromXml	openparser/xml.html#fromXml,MemFile,typedesc[T]	proc fromXml[T](mapped: MemFile; t: typedesc[T]): T		1905
+nim	fromXmlFile	openparser/xml.html#fromXmlFile,string,XmlOptions	proc fromXmlFile(filename: string; opts: XmlOptions = nil): XmlNode		1921
+nim	fromXmlFile	openparser/xml.html#fromXmlFile,string,typedesc[T]	proc fromXmlFile[T](filename: string; t: typedesc[T]): T		1927
+nim	toXml	openparser/xml.html#toXml,T,XmlOptions	proc toXml[T](v: T; opts: XmlOptions = nil): string		1933
+nim	toXml	openparser/xml.html#toXml,XmlNode,XmlOptions	proc toXml(v: XmlNode; opts: XmlOptions = nil): string		1940
+nim	toXmlNode	openparser/xml.html#toXmlNode,T	proc toXmlNode[T](v: T): XmlNode		1944
+nimgrp	dumphook	openparser/xml.html#dumpHook-procs-all	proc		189
+nimgrp	toxml	openparser/xml.html#toXml-procs-all	proc		1933
+nimgrp	fromxml	openparser/xml.html#fromXml-procs-all	proc		1861
+nimgrp	newxmllexer	openparser/xml.html#newXmlLexer-procs-all	proc		172
+nimgrp	parsehook	openparser/xml.html#parseHook-procs-all	proc		1024
+nimgrp	[]	openparser/xml.html#[]-procs-all	proc		1758
+nimgrp	fromxmlfile	openparser/xml.html#fromXmlFile-procs-all	proc		1921
+nimgrp	error	openparser/xml.html#error-procs-all	proc		143

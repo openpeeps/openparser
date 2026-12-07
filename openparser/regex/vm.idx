@@ -8,17 +8,20 @@ nim	initRegexVM	openparser/regex/vm.html#initRegexVM,Program	proc initRegexVM(pr
 nim	closeRegexVM	openparser/regex/vm.html#closeRegexVM,RegexVM	proc closeRegexVM(vm: var RegexVM)		115
 nim	match	openparser/regex/vm.html#match,RegexVM,string	proc match(vm: var RegexVM; input: string): MatchResult		648
 nim	find	openparser/regex/vm.html#find,RegexVM,string	proc find(vm: var RegexVM; input: string): MatchResult		719
-nim	findAll	openparser/regex/vm.html#findAll,RegexVM,string	proc findAll(vm: var RegexVM; input: string): seq[MatchResult]		830
-nim	groupCount	openparser/regex/vm.html#groupCount,MatchResult	proc groupCount(m: MatchResult): int		995
-nim	group	openparser/regex/vm.html#group,MatchResult,int	proc group(m: MatchResult; idx: int): CaptureGroup		999
-nim	str	openparser/regex/vm.html#str,CaptureGroup,string	proc str(g: CaptureGroup; input: string): string		1018
-nim	groupStr	openparser/regex/vm.html#groupStr,MatchResult,string,int	proc groupStr(m: MatchResult; input: string; idx: int): string		1023
-nim	groups	openparser/regex/vm.html#groups,MatchResult,string	proc groups(m: MatchResult; input: string): seq[string]		1028
-nim	allGroups	openparser/regex/vm.html#allGroups,MatchResult,string	proc allGroups(m: MatchResult; input: string): seq[CaptureGroup]		1036
-nim	eachGroup	openparser/regex/vm.html#eachGroup.i,MatchResult,string	iterator eachGroup(m: MatchResult; input: string): (int, string)		1043
-nim	match	openparser/regex/vm.html#match,string,string	proc match(pattern, input: string): MatchResult		1052
-nim	find	openparser/regex/vm.html#find,string,string	proc find(pattern, input: string): MatchResult		1057
-nim	findAll	openparser/regex/vm.html#findAll,string,string	proc findAll(pattern, input: string): seq[MatchResult]		1062
-nimgrp	findall	openparser/regex/vm.html#findAll-procs-all	proc		830
+nim	matches	openparser/regex/vm.html#matches.i,RegexVM,string	iterator matches(vm: var RegexVM; input: string): MatchResult		830
+nim	findAll	openparser/regex/vm.html#findAll,RegexVM,string	proc findAll(vm: var RegexVM; input: string): seq[MatchResult]		993
+nim	groupCount	openparser/regex/vm.html#groupCount,MatchResult	proc groupCount(m: MatchResult): int		997
+nim	group	openparser/regex/vm.html#group,MatchResult,int	proc group(m: MatchResult; idx: int): CaptureGroup		1001
+nim	str	openparser/regex/vm.html#str,CaptureGroup,string	proc str(g: CaptureGroup; input: string): string		1020
+nim	groupStr	openparser/regex/vm.html#groupStr,MatchResult,string,int	proc groupStr(m: MatchResult; input: string; idx: int): string		1025
+nim	groups	openparser/regex/vm.html#groups,MatchResult,string	proc groups(m: MatchResult; input: string): seq[string]		1030
+nim	allGroups	openparser/regex/vm.html#allGroups,MatchResult,string	proc allGroups(m: MatchResult; input: string): seq[CaptureGroup]		1038
+nim	eachGroup	openparser/regex/vm.html#eachGroup.i,MatchResult,string	iterator eachGroup(m: MatchResult; input: string): (int, string)		1045
+nim	match	openparser/regex/vm.html#match,string,string	proc match(pattern, input: string): MatchResult		1054
+nim	find	openparser/regex/vm.html#find,string,string	proc find(pattern, input: string): MatchResult		1059
+nim	matches	openparser/regex/vm.html#matches.i,string,string	iterator matches(pattern, input: string): MatchResult		1064
+nim	findAll	openparser/regex/vm.html#findAll,string,string	proc findAll(pattern, input: string): seq[MatchResult]		1072
+nimgrp	findall	openparser/regex/vm.html#findAll-procs-all	proc		993
 nimgrp	match	openparser/regex/vm.html#match-procs-all	proc		648
 nimgrp	find	openparser/regex/vm.html#find-procs-all	proc		719
+nimgrp	matches	openparser/regex/vm.html#matches-iterators-all	iterator		830

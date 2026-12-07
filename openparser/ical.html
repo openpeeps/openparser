@@ -317,10 +317,6 @@
   <li><a class="reference" href="#propLine%2CIcalProp" title="propLine(prop: IcalProp): string">propLine(prop: IcalProp): string</a></li>
 
 </ul>
-<ul class="simple nested-toc-section">splitEscapedComma
-  <li><a class="reference" href="#splitEscapedComma%2Cstring" title="splitEscapedComma(s: string): seq[string]">splitEscapedComma(s: string): seq[string]</a></li>
-
-</ul>
 <ul class="simple nested-toc-section">toIcal
   <li><a class="reference" href="#toIcal%2CIcalCalendar" title="toIcal(cal: IcalCalendar): string">toIcal(cal: IcalCalendar): string</a></li>
 
@@ -333,12 +329,24 @@
   <li><a class="reference" href="#unescapeIcalText%2Cstring" title="unescapeIcalText(s: string): string">unescapeIcalText(s: string): string</a></li>
 
 </ul>
-<ul class="simple nested-toc-section">unfoldLines
-  <li><a class="reference" href="#unfoldLines%2Cstring" title="unfoldLines(input: string): seq[LLine]">unfoldLines(input: string): seq[LLine]</a></li>
-
-</ul>
 <ul class="simple nested-toc-section">writeIcalDt
   <li><a class="reference" href="#writeIcalDt%2CIcalDt" title="writeIcalDt(d: IcalDt): string">writeIcalDt(d: IcalDt): string</a></li>
+
+</ul>
+
+    </ul>
+  </details>
+</li>
+<li>
+  <details open>
+    <summary><a class="reference reference-toplevel" href="#15" id="65">Iterators</a></summary>
+    <ul class="simple simple-toc-section">
+      <ul class="simple nested-toc-section">splitEscapedComma
+  <li><a class="reference" href="#splitEscapedComma.i%2Cstring" title="splitEscapedComma(s: string): string">splitEscapedComma(s: string): string</a></li>
+
+</ul>
+<ul class="simple nested-toc-section">unfoldLines
+  <li><a class="reference" href="#unfoldLines.i%2Cstring" title="unfoldLines(input: string): LLine">unfoldLines(input: string): LLine</a></li>
 
 </ul>
 
@@ -950,18 +958,6 @@
 </div>
 
 </div>
-<div id="splitEscapedComma-procs-all">
-  <div id="splitEscapedComma,string">
-  <dt><pre><span class="Keyword">proc</span> <a href="#splitEscapedComma%2Cstring"><span class="Identifier">splitEscapedComma</span></a><span class="Other">(</span><span class="Identifier">s</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">seq</span><span class="Other">[</span><span class="Identifier">string</span><span class="Other">]</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
-    <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
-  <dd>
-    
-    Split on unescaped ',' then unescape each part.
-    
-  </dd>
-</div>
-
-</div>
 <div id="toIcal-procs-all">
   <div id="toIcal,IcalCalendar">
   <dt><pre><span class="Keyword">proc</span> <a href="#toIcal%2CIcalCalendar"><span class="Identifier">toIcal</span></a><span class="Other">(</span><span class="Identifier">cal</span><span class="Other">:</span> <a href="#IcalCalendar"><span class="Identifier">IcalCalendar</span></a><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">string</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
@@ -995,23 +991,41 @@
 </div>
 
 </div>
-<div id="unfoldLines-procs-all">
-  <div id="unfoldLines,string">
-  <dt><pre><span class="Keyword">proc</span> <a href="#unfoldLines%2Cstring"><span class="Identifier">unfoldLines</span></a><span class="Other">(</span><span class="Identifier">input</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">seq</span><span class="Other">[</span><span class="Identifier">LLine</span><span class="Other">]</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
-  <dd>
-    
-    RFC 5545 3.1: long lines folded as CRLF + single WSP. Accept CRLF or LF input. Continuation leading WSP is removed, lines are rejoined.
-    
-  </dd>
-</div>
-
-</div>
 <div id="writeIcalDt-procs-all">
   <div id="writeIcalDt,IcalDt">
   <dt><pre><span class="Keyword">proc</span> <a href="#writeIcalDt%2CIcalDt"><span class="Identifier">writeIcalDt</span></a><span class="Other">(</span><span class="Identifier">d</span><span class="Other">:</span> <a href="#IcalDt"><span class="Identifier">IcalDt</span></a><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">string</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
   <dd>
     
     
+    
+  </dd>
+</div>
+
+</div>
+
+  </dl>
+</div>
+<div class="section" id="15">
+  <h1><a class="toc-backref" href="#15">Iterators</a></h1>
+  <dl class="item">
+    <div id="splitEscapedComma-iterators-all">
+  <div id="splitEscapedComma.i,string">
+  <dt><pre><span class="Keyword">iterator</span> <a href="#splitEscapedComma.i%2Cstring"><span class="Identifier">splitEscapedComma</span></a><span class="Other">(</span><span class="Identifier">s</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">string</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
+    <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    Yield runs split on unescaped ',' then unescape each part. <tt class="docutils literal"><span class="pre"><span class="Keyword">for</span> <span class="Identifier">part</span> <span class="Keyword">in</span> <span class="Identifier">splitEscapedComma</span><span class="Punctuation">(</span><span class="Identifier">s</span><span class="Punctuation">)</span></span></tt> resolves to this iterator.
+    
+  </dd>
+</div>
+
+</div>
+<div id="unfoldLines-iterators-all">
+  <div id="unfoldLines.i,string">
+  <dt><pre><span class="Keyword">iterator</span> <a href="#unfoldLines.i%2Cstring"><span class="Identifier">unfoldLines</span></a><span class="Other">(</span><span class="Identifier">input</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">LLine</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    RFC 5545 3.1: long lines folded as CRLF + single WSP. Accept CRLF or LF input. Continuation leading WSP is removed, lines are rejoined. <tt class="docutils literal"><span class="pre"><span class="Keyword">for</span> <span class="Identifier">ll</span> <span class="Keyword">in</span> <span class="Identifier">unfoldLines</span><span class="Punctuation">(</span><span class="Identifier">input</span><span class="Punctuation">)</span></span></tt> resolves to this iterator.
     
   </dd>
 </div>
@@ -1027,7 +1041,7 @@
       <div class="twelve-columns footer">
         <span class="nim-sprite"></span>
         <br>
-        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-01 20:07:46 UTC</small>
+        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-07 20:39:10 UTC</small>
       </div>
     </div>
   </div>

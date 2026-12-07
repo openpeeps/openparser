@@ -20,13 +20,15 @@ nim	NifModule	openparser/nif/ast.html#NifModule	type NifModule		108
 nim	NifIndexEntry	openparser/nif/ast.html#NifIndexEntry	object NifIndexEntry		111
 nim	defaultNifOptions	openparser/nif/ast.html#defaultNifOptions	proc defaultNifOptions(): NifOptions		117
 nim	isDirectiveTag	openparser/nif/ast.html#isDirectiveTag,string	proc isDirectiveTag(tag: string): bool		126
-nim	newNifEmpty	openparser/nif/ast.html#newNifEmpty	proc newNifEmpty(suffix = NifSuffix()): NifNode		129
-nim	newNifIdent	openparser/nif/ast.html#newNifIdent,string,string	proc newNifIdent(ident, raw: string; suffix = NifSuffix()): NifNode		135
-nim	newNifSymbol	openparser/nif/ast.html#newNifSymbol,string,string	proc newNifSymbol(sym, raw: string; suffix = NifSuffix()): NifNode		140
-nim	newNifSymbolDef	openparser/nif/ast.html#newNifSymbolDef,string,string	proc newNifSymbolDef(sym, raw: string; suffix = NifSuffix()): NifNode		145
-nim	newNifCompound	openparser/nif/ast.html#newNifCompound,string,string,seq[NifNode],Option[NifLineInfo],Option[string]	proc newNifCompound(tag, rawTag: string; children: seq[NifNode] = @[];\n               tagLI: Option[NifLineInfo] = none(NifLineInfo);\n               tagCmt: Option[string] = none(string)): NifNode		150
-nim	`$`	openparser/nif/ast.html#$,NifNode	proc `$`(n: NifNode): string		160
-nim	isNifDirective	openparser/nif/ast.html#isNifDirective,NifNode	proc isNifDirective(n: NifNode): bool		206
-nim	directiveName	openparser/nif/ast.html#directiveName,NifNode	proc directiveName(n: NifNode): string		209
-nim	getStrVal	openparser/nif/ast.html#getStrVal,NifNode	proc getStrVal(n: NifNode): string		212
-nim	getIdentVal	openparser/nif/ast.html#getIdentVal,NifNode	proc getIdentVal(n: NifNode): string		215
+nim	items	openparser/nif/ast.html#items.i,NifNode	iterator items(node: NifNode): NifNode		129
+nim	pairs	openparser/nif/ast.html#pairs.i,NifNode	iterator pairs(node: NifNode): (int, NifNode)		136
+nim	newNifEmpty	openparser/nif/ast.html#newNifEmpty	proc newNifEmpty(suffix = NifSuffix()): NifNode		143
+nim	newNifIdent	openparser/nif/ast.html#newNifIdent,string,string	proc newNifIdent(ident, raw: string; suffix = NifSuffix()): NifNode		149
+nim	newNifSymbol	openparser/nif/ast.html#newNifSymbol,string,string	proc newNifSymbol(sym, raw: string; suffix = NifSuffix()): NifNode		154
+nim	newNifSymbolDef	openparser/nif/ast.html#newNifSymbolDef,string,string	proc newNifSymbolDef(sym, raw: string; suffix = NifSuffix()): NifNode		159
+nim	newNifCompound	openparser/nif/ast.html#newNifCompound,string,string,seq[NifNode],Option[NifLineInfo],Option[string]	proc newNifCompound(tag, rawTag: string; children: seq[NifNode] = @[];\n               tagLI: Option[NifLineInfo] = none(NifLineInfo);\n               tagCmt: Option[string] = none(string)): NifNode		164
+nim	`$`	openparser/nif/ast.html#$,NifNode	proc `$`(n: NifNode): string		174
+nim	isNifDirective	openparser/nif/ast.html#isNifDirective,NifNode	proc isNifDirective(n: NifNode): bool		220
+nim	directiveName	openparser/nif/ast.html#directiveName,NifNode	proc directiveName(n: NifNode): string		223
+nim	getStrVal	openparser/nif/ast.html#getStrVal,NifNode	proc getStrVal(n: NifNode): string		226
+nim	getIdentVal	openparser/nif/ast.html#getIdentVal,NifNode	proc getIdentVal(n: NifNode): string		229

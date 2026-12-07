@@ -35,7 +35,7 @@ nim	hasParam	openparser/ical.html#hasParam,IcalProp,string	proc hasParam(prop: I
 nim	paramFirst	openparser/ical.html#paramFirst,IcalProp,string	proc paramFirst(prop: IcalProp; name: string): Option[string]		201
 nim	unescapeIcalText	openparser/ical.html#unescapeIcalText,string	proc unescapeIcalText(s: string): string		208
 nim	escapeIcalText	openparser/ical.html#escapeIcalText,string	proc escapeIcalText(s: string): string		222
-nim	splitEscapedComma	openparser/ical.html#splitEscapedComma,string	proc splitEscapedComma(s: string): seq[string]		233
+nim	splitEscapedComma	openparser/ical.html#splitEscapedComma.i,string	iterator splitEscapedComma(s: string): string		233
 nim	joinEscapedComma	openparser/ical.html#joinEscapedComma,seq[string]	proc joinEscapedComma(items: seq[string]): string		250
 nim	parseIcalDateTime	openparser/ical.html#parseIcalDateTime,string	proc parseIcalDateTime(s: string): IcalDateTime		258
 nim	formatIcalDateTime	openparser/ical.html#formatIcalDateTime,IcalDateTime	proc formatIcalDateTime(dt: IcalDateTime): string		295
@@ -49,11 +49,11 @@ nim	parseIcalPerson	openparser/ical.html#parseIcalPerson,IcalProp	proc parseIcal
 nim	formatPersonProp	openparser/ical.html#formatPersonProp,string,IcalPerson	proc formatPersonProp(name: string; p: IcalPerson): IcalProp		401
 nim	parseContentLine	openparser/ical.html#parseContentLine,int,string	proc parseContentLine(lineNo: int; text: string): IcalProp		419
 nim	propLine	openparser/ical.html#propLine,IcalProp	proc propLine(prop: IcalProp): string		514
-nim	unfoldLines	openparser/ical.html#unfoldLines,string	proc unfoldLines(input: string): seq[LLine]		534
-nim	findProp	openparser/ical.html#findProp,seq[IcalProp],string	proc findProp(props: seq[IcalProp]; name: string): Option[IcalProp]		655
-nim	buildCalendar	openparser/ical.html#buildCalendar,CompTree	proc buildCalendar(tree: CompTree): IcalCalendar		861
-nim	parseIcal	openparser/ical.html#parseIcal,string	proc parseIcal(input: string): IcalCalendar		879
-nim	parseIcalFile	openparser/ical.html#parseIcalFile,string	proc parseIcalFile(path: string): IcalCalendar		901
-nim	writeIcalDt	openparser/ical.html#writeIcalDt,IcalDt	proc writeIcalDt(d: IcalDt): string		907
-nim	toIcal	openparser/ical.html#toIcal,IcalCalendar	proc toIcal(cal: IcalCalendar): string		1090
-nim	`$`	openparser/ical.html#$,IcalCalendar	proc `$`(cal: IcalCalendar): string		1113
+nim	unfoldLines	openparser/ical.html#unfoldLines.i,string	iterator unfoldLines(input: string): LLine		534
+nim	findProp	openparser/ical.html#findProp,seq[IcalProp],string	proc findProp(props: seq[IcalProp]; name: string): Option[IcalProp]		657
+nim	buildCalendar	openparser/ical.html#buildCalendar,CompTree	proc buildCalendar(tree: CompTree): IcalCalendar		863
+nim	parseIcal	openparser/ical.html#parseIcal,string	proc parseIcal(input: string): IcalCalendar		881
+nim	parseIcalFile	openparser/ical.html#parseIcalFile,string	proc parseIcalFile(path: string): IcalCalendar		903
+nim	writeIcalDt	openparser/ical.html#writeIcalDt,IcalDt	proc writeIcalDt(d: IcalDt): string		909
+nim	toIcal	openparser/ical.html#toIcal,IcalCalendar	proc toIcal(cal: IcalCalendar): string		1092
+nim	`$`	openparser/ical.html#$,IcalCalendar	proc `$`(cal: IcalCalendar): string		1115

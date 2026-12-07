@@ -99,4 +99,6 @@ nim	`[]`	openparser/svg/ast.html#[],SvgNode,int	proc `[]`(node: SvgNode; idx: in
 nim	len	openparser/svg/ast.html#len,SvgNode	proc len(node: SvgNode): int		189
 nim	addChild	openparser/svg/ast.html#addChild,SvgNode,SvgNode	proc addChild(parent, child: SvgNode)		191
 nim	findChild	openparser/svg/ast.html#findChild,SvgNode,SvgTag	proc findChild(parent: SvgNode; tag: SvgTag): SvgNode		195
-nim	findAll	openparser/svg/ast.html#findAll,SvgNode,SvgTag	proc findAll(parent: SvgNode; tag: SvgTag): seq[SvgNode]		201
+nim	items	openparser/svg/ast.html#items.i,SvgNode	iterator items(parent: SvgNode): SvgNode		201
+nim	pairs	openparser/svg/ast.html#pairs.i,SvgNode	iterator pairs(parent: SvgNode): (int, SvgNode)		208
+nim	findAll	openparser/svg/ast.html#findAll.i,SvgNode,SvgTag	iterator findAll(parent: SvgNode; tag: SvgTag): SvgNode		215

@@ -389,7 +389,7 @@
           </ul></dd>
 <dt><a name="chunkEncodedWords" href="#chunkEncodedWords"><span>chunkEncodedWords:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
-          data-doc-search-tag="mime: proc chunkEncodedWords(s: string; charset = &quot;UTF-8&quot;): seq[string]" href="openparser/mime.html#chunkEncodedWords%2Cstring%2Cstring">mime: proc chunkEncodedWords(s: string; charset = &quot;UTF-8&quot;): seq[string]</a></li>
+          data-doc-search-tag="mime: iterator chunkEncodedWords(s: string; charset = &quot;UTF-8&quot;): string" href="openparser/mime.html#chunkEncodedWords.i%2Cstring%2Cstring">mime: iterator chunkEncodedWords(s: string; charset = &quot;UTF-8&quot;): string</a></li>
           </ul></dd>
 <dt><a name="clamp" href="#clamp"><span>clamp:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
@@ -1433,7 +1433,7 @@
           <li><a class="reference external"
           data-doc-search-tag="vm: proc findAll(pattern, input: string): seq[MatchResult]" href="openparser/regex/vm.html#findAll%2Cstring%2Cstring">vm: proc findAll(pattern, input: string): seq[MatchResult]</a></li>
           <li><a class="reference external"
-          data-doc-search-tag="ast: proc findAll(parent: SvgNode; tag: SvgTag): seq[SvgNode]" href="openparser/svg/ast.html#findAll%2CSvgNode%2CSvgTag">ast: proc findAll(parent: SvgNode; tag: SvgTag): seq[SvgNode]</a></li>
+          data-doc-search-tag="ast: iterator findAll(parent: SvgNode; tag: SvgTag): SvgNode" href="openparser/svg/ast.html#findAll.i%2CSvgNode%2CSvgTag">ast: iterator findAll(parent: SvgNode; tag: SvgTag): SvgNode</a></li>
           </ul></dd>
 <dt><a name="findByte" href="#findByte"><span>findByte:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
@@ -2175,7 +2175,11 @@
           </ul></dd>
 <dt><a name="items" href="#items"><span>items:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
-          data-doc-search-tag="xml: proc items(elem: XmlNode): seq[XmlNode]" href="openparser/xml.html#items%2CXmlNode">xml: proc items(elem: XmlNode): seq[XmlNode]</a></li>
+          data-doc-search-tag="ast: iterator items(node: NifNode): NifNode" href="openparser/nif/ast.html#items.i%2CNifNode">ast: iterator items(node: NifNode): NifNode</a></li>
+          <li><a class="reference external"
+          data-doc-search-tag="ast: iterator items(parent: SvgNode): SvgNode" href="openparser/svg/ast.html#items.i%2CSvgNode">ast: iterator items(parent: SvgNode): SvgNode</a></li>
+          <li><a class="reference external"
+          data-doc-search-tag="xml: iterator items(elem: XmlNode): XmlNode" href="openparser/xml.html#items.i%2CXmlNode">xml: iterator items(elem: XmlNode): XmlNode</a></li>
           </ul></dd>
 <dt><a name="jitCaptures" href="#jitCaptures"><span>jitCaptures:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
@@ -2456,6 +2460,12 @@
           data-doc-search-tag="vm: proc match(vm: var RegexVM; input: string): MatchResult" href="openparser/regex/vm.html#match%2CRegexVM%2Cstring">vm: proc match(vm: var RegexVM; input: string): MatchResult</a></li>
           <li><a class="reference external"
           data-doc-search-tag="vm: proc match(pattern, input: string): MatchResult" href="openparser/regex/vm.html#match%2Cstring%2Cstring">vm: proc match(pattern, input: string): MatchResult</a></li>
+          </ul></dd>
+<dt><a name="matches" href="#matches"><span>matches:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="vm: iterator matches(vm: var RegexVM; input: string): MatchResult" href="openparser/regex/vm.html#matches.i%2CRegexVM%2Cstring">vm: iterator matches(vm: var RegexVM; input: string): MatchResult</a></li>
+          <li><a class="reference external"
+          data-doc-search-tag="vm: iterator matches(pattern, input: string): MatchResult" href="openparser/regex/vm.html#matches.i%2Cstring%2Cstring">vm: iterator matches(pattern, input: string): MatchResult</a></li>
           </ul></dd>
 <dt><a name="MatchResult" href="#MatchResult"><span>MatchResult:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
@@ -3211,9 +3221,17 @@
 <li><a class="reference external"
           data-doc-search-tag="compiler: OpCode.opWordBoundary" href="openparser/regex/compiler.html#opWordBoundary">compiler: OpCode.opWordBoundary</a></li>
           </ul></dd>
+<dt><a name="pairs" href="#pairs"><span>pairs:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="ast: iterator pairs(node: NifNode): (int, NifNode)" href="openparser/nif/ast.html#pairs.i%2CNifNode">ast: iterator pairs(node: NifNode): (int, NifNode)</a></li>
+          <li><a class="reference external"
+          data-doc-search-tag="ast: iterator pairs(parent: SvgNode): (int, SvgNode)" href="openparser/svg/ast.html#pairs.i%2CSvgNode">ast: iterator pairs(parent: SvgNode): (int, SvgNode)</a></li>
+          <li><a class="reference external"
+          data-doc-search-tag="xml: iterator pairs(elem: XmlNode): (int, XmlNode)" href="openparser/xml.html#pairs.i%2CXmlNode">xml: iterator pairs(elem: XmlNode): (int, XmlNode)</a></li>
+          </ul></dd>
 <dt><a name="paramAll" href="#paramAll"><span>paramAll:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
-          data-doc-search-tag="vcard: proc paramAll(prop: VCardProp; name: string): seq[string]" href="openparser/vcard.html#paramAll%2CVCardProp%2Cstring">vcard: proc paramAll(prop: VCardProp; name: string): seq[string]</a></li>
+          data-doc-search-tag="vcard: iterator paramAll(prop: VCardProp; name: string): string" href="openparser/vcard.html#paramAll.i%2CVCardProp%2Cstring">vcard: iterator paramAll(prop: VCardProp; name: string): string</a></li>
           </ul></dd>
 <dt><a name="paramFirst" href="#paramFirst"><span>paramFirst:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
@@ -4869,13 +4887,13 @@
           </ul></dd>
 <dt><a name="splitEscapedComma" href="#splitEscapedComma"><span>splitEscapedComma:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
-          data-doc-search-tag="ical: proc splitEscapedComma(s: string): seq[string]" href="openparser/ical.html#splitEscapedComma%2Cstring">ical: proc splitEscapedComma(s: string): seq[string]</a></li>
+          data-doc-search-tag="ical: iterator splitEscapedComma(s: string): string" href="openparser/ical.html#splitEscapedComma.i%2Cstring">ical: iterator splitEscapedComma(s: string): string</a></li>
           <li><a class="reference external"
-          data-doc-search-tag="vcard: proc splitEscapedComma(s: string): seq[string]" href="openparser/vcard.html#splitEscapedComma%2Cstring">vcard: proc splitEscapedComma(s: string): seq[string]</a></li>
+          data-doc-search-tag="vcard: iterator splitEscapedComma(s: string): string" href="openparser/vcard.html#splitEscapedComma.i%2Cstring">vcard: iterator splitEscapedComma(s: string): string</a></li>
           </ul></dd>
 <dt><a name="splitEscapedSemi" href="#splitEscapedSemi"><span>splitEscapedSemi:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
-          data-doc-search-tag="vcard: proc splitEscapedSemi(s: string): seq[string]" href="openparser/vcard.html#splitEscapedSemi%2Cstring">vcard: proc splitEscapedSemi(s: string): seq[string]</a></li>
+          data-doc-search-tag="vcard: iterator splitEscapedSemi(s: string): string" href="openparser/vcard.html#splitEscapedSemi.i%2Cstring">vcard: iterator splitEscapedSemi(s: string): string</a></li>
           </ul></dd>
 <dt><a name="splitFrontmatter" href="#splitFrontmatter"><span>splitFrontmatter:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
@@ -4897,11 +4915,11 @@
           </ul></dd>
 <dt><a name="splitOutsideQuotes" href="#splitOutsideQuotes"><span>splitOutsideQuotes:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
-          data-doc-search-tag="mime: proc splitOutsideQuotes(s: string; sep: char): seq[string]" href="openparser/mime.html#splitOutsideQuotes%2Cstring%2Cchar">mime: proc splitOutsideQuotes(s: string; sep: char): seq[string]</a></li>
+          data-doc-search-tag="mime: iterator splitOutsideQuotes(s: string; sep: char): string" href="openparser/mime.html#splitOutsideQuotes.i%2Cstring%2Cchar">mime: iterator splitOutsideQuotes(s: string; sep: char): string</a></li>
           </ul></dd>
 <dt><a name="splitUnescaped" href="#splitUnescaped"><span>splitUnescaped:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
-          data-doc-search-tag="vcard: proc splitUnescaped(s: string; sep: char): seq[string]" href="openparser/vcard.html#splitUnescaped%2Cstring%2Cchar">vcard: proc splitUnescaped(s: string; sep: char): seq[string]</a></li>
+          data-doc-search-tag="vcard: iterator splitUnescaped(s: string; sep: char): string" href="openparser/vcard.html#splitUnescaped.i%2Cstring%2Cchar">vcard: iterator splitUnescaped(s: string; sep: char): string</a></li>
           </ul></dd>
 <dt><a name="SRgbToXyz" href="#SRgbToXyz"><span>SRgbToXyz:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
@@ -6123,9 +6141,9 @@
           </ul></dd>
 <dt><a name="unfoldLines" href="#unfoldLines"><span>unfoldLines:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
-          data-doc-search-tag="ical: proc unfoldLines(input: string): seq[LLine]" href="openparser/ical.html#unfoldLines%2Cstring">ical: proc unfoldLines(input: string): seq[LLine]</a></li>
+          data-doc-search-tag="ical: iterator unfoldLines(input: string): LLine" href="openparser/ical.html#unfoldLines.i%2Cstring">ical: iterator unfoldLines(input: string): LLine</a></li>
           <li><a class="reference external"
-          data-doc-search-tag="vcard: proc unfoldLines(input: string): seq[LLine]" href="openparser/vcard.html#unfoldLines%2Cstring">vcard: proc unfoldLines(input: string): seq[LLine]</a></li>
+          data-doc-search-tag="vcard: iterator unfoldLines(input: string): LLine" href="openparser/vcard.html#unfoldLines.i%2Cstring">vcard: iterator unfoldLines(input: string): LLine</a></li>
           </ul></dd>
 <dt><a name="uniqueAnchors" href="#uniqueAnchors"><span>uniqueAnchors:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
@@ -6851,7 +6869,7 @@
       <div class="twelve-columns footer">
         <span class="nim-sprite"></span>
         <br>
-        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-01 20:07:47 UTC</small>
+        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-07 20:39:11 UTC</small>
       </div>
     </div>
   </div>

@@ -213,6 +213,22 @@
     </ul>
   </details>
 </li>
+<li>
+  <details open>
+    <summary><a class="reference reference-toplevel" href="#15" id="65">Iterators</a></summary>
+    <ul class="simple simple-toc-section">
+      <ul class="simple nested-toc-section">items
+  <li><a class="reference" href="#items.i%2CNifNode" title="items(node: NifNode): NifNode">items(node: NifNode): NifNode</a></li>
+
+</ul>
+<ul class="simple nested-toc-section">pairs
+  <li><a class="reference" href="#pairs.i%2CNifNode" title="pairs(node: NifNode): (int, NifNode)">pairs(node: NifNode): (int, NifNode)</a></li>
+
+</ul>
+
+    </ul>
+  </details>
+</li>
 
 </ul>
 
@@ -514,6 +530,35 @@
 
   </dl>
 </div>
+<div class="section" id="15">
+  <h1><a class="toc-backref" href="#15">Iterators</a></h1>
+  <dl class="item">
+    <div id="items-iterators-all">
+  <div id="items.i,NifNode">
+  <dt><pre><span class="Keyword">iterator</span> <a href="#items.i%2CNifNode"><span class="Identifier">items</span></a><span class="Other">(</span><span class="Identifier">node</span><span class="Other">:</span> <a href="#NifNode"><span class="Identifier">NifNode</span></a><span class="Other">)</span><span class="Other">:</span> <a href="#NifNode"><span class="Identifier">NifNode</span></a> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    Yield each child of a compound or directive node. <tt class="docutils literal"><span class="pre"><span class="Keyword">for</span> <span class="Identifier">child</span> <span class="Keyword">in</span> <span class="Identifier">node</span></span></tt> resolves to this iterator.
+    
+  </dd>
+</div>
+
+</div>
+<div id="pairs-iterators-all">
+  <div id="pairs.i,NifNode">
+  <dt><pre><span class="Keyword">iterator</span> <a href="#pairs.i%2CNifNode"><span class="Identifier">pairs</span></a><span class="Other">(</span><span class="Identifier">node</span><span class="Other">:</span> <a href="#NifNode"><span class="Identifier">NifNode</span></a><span class="Other">)</span><span class="Other">:</span> <span class="Other">(</span><span class="Identifier">int</span><span class="Other">,</span> <a href="#NifNode"><span class="Identifier">NifNode</span></a><span class="Other">)</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
+    <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    Yield <tt class="docutils literal"><span class="pre"><span class="Punctuation">(</span><span class="Identifier">index</span><span class="Punctuation">,</span> <span class="Identifier">child</span><span class="Punctuation">)</span></span></tt> for each child of a compound or directive node. <tt class="docutils literal"><span class="pre"><span class="Keyword">for</span> <span class="Identifier">i</span><span class="Punctuation">,</span> <span class="Identifier">child</span> <span class="Keyword">in</span> <span class="Identifier">node</span></span></tt> resolves to this iterator.
+    
+  </dd>
+</div>
+
+</div>
+
+  </dl>
+</div>
 
   </div>
 </div>
@@ -521,7 +566,7 @@
       <div class="twelve-columns footer">
         <span class="nim-sprite"></span>
         <br>
-        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-01 20:07:46 UTC</small>
+        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-07 20:39:10 UTC</small>
       </div>
     </div>
   </div>

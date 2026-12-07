@@ -29,8 +29,8 @@ nim	error	openparser/nif/lexer.html#error,NifLexer,string	proc error(l: var NifL
 nim	nextNifToken	openparser/nif/lexer.html#nextNifToken,NifLexer	proc nextNifToken(l: var NifLexer): NifToken		329
 nim	reset	openparser/nif/lexer.html#reset,NifLexer	proc reset(l: var NifLexer)		357
 nim	detectLineBased	openparser/nif/lexer.html#detectLineBased,NifLexer	proc detectLineBased(l: NifLexer): bool		364
-nim	tokenize	openparser/nif/lexer.html#tokenize,string	proc tokenize(input: string): seq[NifToken]		831
-nim	tokenize	openparser/nif/lexer.html#tokenize,MemFile	proc tokenize(mf: MemFile): seq[NifToken]		839
-nim	tokens	openparser/nif/lexer.html#tokens.i,NifLexer	iterator tokens(l: var NifLexer): NifToken		847
+nim	tokens	openparser/nif/lexer.html#tokens.i,NifLexer	iterator tokens(l: var NifLexer): NifToken		831
+nim	tokenize	openparser/nif/lexer.html#tokenize,string	proc tokenize(input: string): seq[NifToken]		837
+nim	tokenize	openparser/nif/lexer.html#tokenize,MemFile	proc tokenize(mf: MemFile): seq[NifToken]		842
 nimgrp	newniflexer	openparser/nif/lexer.html#newNifLexer-procs-all	proc		58
-nimgrp	tokenize	openparser/nif/lexer.html#tokenize-procs-all	proc		831
+nimgrp	tokenize	openparser/nif/lexer.html#tokenize-procs-all	proc		837

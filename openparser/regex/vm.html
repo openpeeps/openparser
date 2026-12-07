@@ -150,6 +150,11 @@
   <li><a class="reference" href="#eachGroup.i%2CMatchResult%2Cstring" title="eachGroup(m: MatchResult; input: string): (int, string)">eachGroup(m: MatchResult; input: string): (int, string)</a></li>
 
 </ul>
+<ul class="simple nested-toc-section">matches
+  <li><a class="reference" href="#matches.i%2Cstring%2Cstring" title="matches(pattern, input: string): MatchResult">matches(pattern, input: string): MatchResult</a></li>
+<li><a class="reference" href="#matches.i%2CRegexVM%2Cstring" title="matches(vm: var RegexVM; input: string): MatchResult">matches(vm: var RegexVM; input: string): MatchResult</a></li>
+
+</ul>
 
     </ul>
   </details>
@@ -282,7 +287,7 @@
     <span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">Exception</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">RootEffect</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
   <dd>
     
-    Find all non-overlapping matches in input, using SIMD prefilter/shape checks to skip positions and JIT native code (when compiled) to verify the survivors.
+    Find all non-overlapping matches in input. Collects <tt class="docutils literal"><span class="pre"><span class="Identifier">matches</span></span></tt>.
     
   </dd>
 </div>
@@ -410,6 +415,28 @@
 </div>
 
 </div>
+<div id="matches-iterators-all">
+  <div id="matches.i,string,string">
+  <dt><pre><span class="Keyword">iterator</span> <a href="#matches.i%2Cstring%2Cstring"><span class="Identifier">matches</span></a><span class="Other">(</span><span class="Identifier">pattern</span><span class="Other">,</span> <span class="Identifier">input</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">)</span><span class="Other">:</span> <a href="#MatchResult"><span class="Identifier">MatchResult</span></a> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">IOError</span><span class="Other">,</span>
+    <span class="Identifier">DynasmError</span><span class="Other">,</span> <span class="Identifier">ValueError</span><span class="Other">,</span> <span class="Identifier">KeyError</span><span class="Other">,</span> <span class="Identifier">OpenParserRegexError</span><span class="Other">,</span> <span class="Identifier">Exception</span><span class="Other">]</span><span class="Other">,</span>
+    <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">RootEffect</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    Yield all non-overlapping matches of <tt class="docutils literal"><span class="pre"><span class="Identifier">pattern</span></span></tt> in <tt class="docutils literal"><span class="pre"><span class="Identifier">input</span></span></tt>. <tt class="docutils literal"><span class="pre"><span class="Identifier">findAll</span></span></tt> collects this iterator.
+    
+  </dd>
+</div>
+<div id="matches.i,RegexVM,string">
+  <dt><pre><span class="Keyword">iterator</span> <a href="#matches.i%2CRegexVM%2Cstring"><span class="Identifier">matches</span></a><span class="Other">(</span><span class="Identifier">vm</span><span class="Other">:</span> <span class="Keyword">var</span> <a href="#RegexVM"><span class="Identifier">RegexVM</span></a><span class="Other">;</span> <span class="Identifier">input</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">)</span><span class="Other">:</span> <a href="#MatchResult"><span class="Identifier">MatchResult</span></a> {.
+    <span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">Exception</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">RootEffect</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    Yield all non-overlapping matches in input, using SIMD prefilter/shape checks to skip positions and JIT native code (when compiled) to verify the survivors. <tt class="docutils literal"><span class="pre"><span class="Identifier">findAll</span></span></tt> collects this iterator.
+    
+  </dd>
+</div>
+
+</div>
 
   </dl>
 </div>
@@ -426,7 +453,7 @@
       <div class="twelve-columns footer">
         <span class="nim-sprite"></span>
         <br>
-        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-01 20:07:47 UTC</small>
+        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-07 20:39:11 UTC</small>
       </div>
     </div>
   </div>
