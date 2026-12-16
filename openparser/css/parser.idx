@@ -46,4 +46,4 @@ nim	isAtRuleAllowed	openparser/css/parser.html#isAtRuleAllowed,CssPolicy,string	
 nim	isFunctionAllowed	openparser/css/parser.html#isFunctionAllowed,CssPolicy,string	proc isFunctionAllowed(policy: CssPolicy; name: string): bool		148
 nim	validateValue	openparser/css/parser.html#validateValue,CssValue,CssPolicy	proc validateValue(val: CssValue; policy: CssPolicy): bool		155
 nim	nextToken	openparser/css/parser.html#nextToken,CssLexer	proc nextToken(l: var CssLexer): CssToken		269
-nim	parseCss	openparser/css/parser.html#parseCss,string,CssPolicy	proc parseCss(input: string; policy: CssPolicy = defaultPolicy()): CssStyleSheet		957
+nim	parseCss	openparser/css/parser.html#parseCss,string,CssPolicy	proc parseCss(input: string; policy: CssPolicy = defaultPolicy()): CssStyleSheet		967
