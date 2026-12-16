@@ -1,4 +1,4 @@
-import std/[strutils, sequtils]
+import std/[unittest, strutils, sequtils]
 import openparser/css/[parser, ast, syntax, syntaxdata, validator]
 
 let data = loadCssData()
@@ -29,3 +29,31 @@ for node in style.nodes:
         echo "  Valid: ", result.valid
         if not result.valid and result.errors.len > 0:
           echo "  Reason: ", result.errors[0].message
+
+suite "CSS selectors":
+
+  proc selParts(css: string): seq[string] =
+    let style = parseCss(css)
+    for node in style.nodes:
+      if node.kind == cssRuleSet:
+        for sel in node.selectors:
+          result.add(sel.parts.join(""))
+
+  test "class names keep underscores":
+    # Regression: the class lexer stopped at '_', splitting
+    # `.post-ref__body` into a class plus a type selector.
+    check selParts(".post-ref__body { color: red; }") == @[".post-ref__body"]
+    check selParts("._leading { color: red; }") == @["._leading"]
+    check selParts(".a-b_c-d_e { color: red; }") == @[".a-b_c-d_e"]
+
+  test "descendant combinator still recorded":
+    check selParts(".parent .child_name { color: red; }") == @[".parent .child_name"]
+
+  test "round-trips underscore classes in both modes":
+    let style = parseCss(".post-ref__body { color: red; }")
+    check toString(style.nodes[0], 0, CSSOpts(minify: true)) == ".post-ref__body{color:red;}"
+    check ".post-ref__body {" in toString(style.nodes[0], 0, CSSOpts(minify: false))
+
+  test "pseudo-class functions are not duplicated":
+    check selParts(".a:not(.b_c) { color: red; }") == @[".a:not(.b_c)"]
+    check selParts(".a:is(.post-ref__body) { color: red; }") == @[".a:is(.post-ref__body)"]

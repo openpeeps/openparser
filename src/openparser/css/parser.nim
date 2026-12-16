@@ -379,7 +379,17 @@ proc nextToken*(l: var CssLexer): CssToken =
     else:
       l.advance()
       let s = l.pos
-      while l.current.isAlphaNumeric() or l.current == '-': l.advance()
+      # A class name is a CSS identifier: letters, digits, '-' and '_'
+      # (isIdentChar), plus escapes kept raw (e.g. `.md\:flex`). Stopping
+      # at '_' split `.post-ref__body` into a class plus a type selector,
+      # which serialization then rendered as `.post-ref __body`.
+      while true:
+        if l.current.isIdentChar():
+          l.advance()
+        elif l.current == '\\' and l.charAt(l.pos + 1) != '\n':
+          l.advance(); l.advance()
+        else:
+          break
       return tok(tkClass, l.input[s ..< l.pos])
   of '~':
     if l.charAt(l.pos + 1) == '=':
@@ -705,9 +715,9 @@ proc parseSelectors(p: var CssParser): seq[CssNode] =
         if p.next.kind notin {tkIdent, tkFunction}:
           p.error("Expected identifier or function after ::", p.next)
         if p.next.kind == tkFunction:
-          let funcName = p.next.value
+          # serializeComponentValue already emits the function name.
           let funcNode = p.consumeComponentValue()
-          parts.add("::" & funcName & serializeComponentValue(funcNode))
+          parts.add("::" & serializeComponentValue(funcNode))
           kinds.add(selectorPseudoElement)
         else:
           parts.add("::" & p.next.value)
@@ -717,9 +727,9 @@ proc parseSelectors(p: var CssParser): seq[CssNode] =
         if p.next.kind notin {tkIdent, tkFunction}:
           p.error("Expected identifier or function after :", p.next)
         if p.next.kind == tkFunction:
-          let funcName = p.next.value
+          # serializeComponentValue already emits the function name.
           let funcNode = p.consumeComponentValue()
-          parts.add(":" & funcName & serializeComponentValue(funcNode))
+          parts.add(":" & serializeComponentValue(funcNode))
           kinds.add(selectorPseudo)
         else:
           parts.add(":" & p.next.value)
