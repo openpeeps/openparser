@@ -593,6 +593,8 @@ echo isMatch(r"world", "hello world")        # true
 
 **Features:** SSE2/AVX2/NEON acceleration with an optional native JIT, character classes (including nested classes and POSIX `[:alpha:]` classes), greedy and lazy quantifiers, alternation, capture groups (including `(?P<name>...)`), word boundaries, anchoring, lookahead assertions `(?=...)`/`(?!...)` and fixed-width lookbehind `(?<=...)`/`(?<!...)` (captures inside a positive assertion are retained), atomic groups `(?>...)` and possessive quantifiers (`a++`, `a*+`, `a{2,3}+`), backreferences (`\1`, `(?P=name)`; these run on the backtracking interpreter), and `i`/`m`/`s`/`x` flags as options or inline groups.
 
+**Encoding note:** the engine is byte-oriented by design. Literal UTF-8 in patterns and inputs works bytewise (so literal text matches), and `\xHH`/`\uHHHH` escapes denote codepoints that are encoded to UTF-8 bytes. But `.` matches one byte, `\w`/`\s`/`\d`/`\b` are ASCII-only, and character classes are byte sets — patterns that use `.` or classes over multibyte text can therefore split UTF-8 sequences. A full rune mode would be a separate engine variant; it is not currently offered.
+
 ---
 
 ## Fuzzy Search

@@ -1505,3 +1505,12 @@ suite "Backreferences – \\1 and (?P=name)":
 
   test "backreference patterns with replace":
     check replaceAll(r"(\w+)@\1", "a@a b@b", "X") == "X X"
+
+suite "Prefilter regressions":
+  test "\\s finds every whitespace byte, not just space/tab":
+    check find(r"\s", "a\nb", defaultRegexOptions()).matched
+    check find(r"\s", "\n", defaultRegexOptions()).matched
+    check find(r"\s", "a\rb", defaultRegexOptions()).matched
+    check find(r"\s", "a\fb", defaultRegexOptions()).matched
+    check find(r"\s", "a\vb", defaultRegexOptions()).matched
+    check findAll(r"\s", "a\nb c").len == 2

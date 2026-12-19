@@ -620,7 +620,9 @@ proc extractPrefilterInner(prog: Program): Prefilter =
     case char(arg1)
     of 'd': return Prefilter(kind: pfByteRange, lo: '0', hi: '9', shape: shape)
     of 'w': return make(pfWordChar)
-    of 's': return Prefilter(kind: pfAnyOf2, alt1: ' ', alt2: '\t', shape: shape)
+    of 's': return Prefilter(kind: pfAnyOfN,
+                             alts: @[' ', '\t', '\n', '\r', '\f', '\v'],
+                             shape: shape)
     else:   return make(pfNone)
   else:
     return make(pfNone)
