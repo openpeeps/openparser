@@ -312,11 +312,29 @@ proc parseCharClass(p: var RegexParser): RegexNode =
     p.advance()
 
   var firstItem = true
+  var segments: seq[seq[CharClassItem]] = @[]   # && intersection operands
   while not p.atEnd():
     # ']' as the very first class character (after optional '^') is a
     # literal, per PCRE: []] and [^]] contain ']'.
     if p.check(tkRBracket) and not firstItem:
       break
+    if p.current.kind == tkChar and p.current.lexeme == "&" and
+       (result.items.len > 0 or segments.len > 0):
+      # Speculatively consume a second '&': '&&' is the PCRE class
+      # intersection operator; a lone '&' stays a literal item.
+      let savedLexer = p.lexer
+      let savedCurrent = p.current
+      let savedPrev = p.prev
+      p.advance()
+      if p.current.kind == tkChar and p.current.lexeme == "&":
+        p.advance()
+        segments.add(result.items)
+        result.items = @[]
+        firstItem = false
+        continue
+      p.lexer = savedLexer
+      p.current = savedCurrent
+      p.prev = savedPrev
     if p.current.kind == tkLBracket:
       # Nested class [...] or POSIX class [:name:]
       if p.tryParsePosixClass(result):
@@ -431,6 +449,18 @@ proc parseCharClass(p: var RegexParser): RegexNode =
           result.items.add(CharClassItem(isRange: false, ch: c))
     else:
       result.items.add(CharClassItem(isRange: false, ch: loChar))
+
+  if segments.len > 0:
+    # Intersect all && operands as byte sets (left-associative);
+    # outer negation still applies afterwards via result.negated.
+    segments.add(result.items)
+    var s = itemsToSet(segments[0])
+    for i in 1 ..< segments.len:
+      let s2 = itemsToSet(segments[i])
+      for b in 0 .. 255:
+        s[b] = s[b] and s2[b]
+    result.items = @[]
+    addSetItems(result.items, s)
 
   p.inCharClass = false   # restore extended-mode skipping after ']'
   p.lexer.octalEscapes = false

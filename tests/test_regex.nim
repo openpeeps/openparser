@@ -619,7 +619,7 @@ suite "VM – complex regex syntax":
     var vm = initRegexVM(compile(r"\.\*\+\?\|\(\)\[\]\{\}\\"))
     check vm.match(".*+?|()[]{}\\").matched
 
-  test "character class intersection (should treat as union)":
+  test "hex class ranges":
     var vm = initRegexVM(compile(r"[a-fA-F0-9]"))
     check vm.match("A").matched
     check vm.match("5").matched
@@ -1548,3 +1548,29 @@ suite "Character classes – octal escapes":
   test "digit escapes outside classes are still backreferences":
     check match(r"(a)\1", "aa").matched
     expect(OpenParserRegexError): discard compile(r"\8")
+
+suite "Character classes – && intersection":
+  test "intersection of ranges and nested classes":
+    check match(r"[a-z&&[^e]]", "f").matched
+    check match(r"[a-z&&[^e]]", "d").matched
+    check not match(r"[a-z&&[^e]]", "e").matched
+    check not match(r"[a-z&&[^e]]", "1").matched
+    check match(r"[[a-z]&&[^e]]", "f").matched
+
+  test "intersection with a single-char segment":
+    check match(r"[a-z&&b]", "b").matched
+    check not match(r"[a-z&&b]", "a").matched
+
+  test "chained intersections with escapes":
+    check match(r"[\w&&[^\d]]", "a").matched
+    check match(r"[\w&&[^\d]]", "_").matched
+    check not match(r"[\w&&[^\d]]", "5").matched
+
+  test "single & remains literal":
+    check match(r"[a&b]", "&").matched
+    check match(r"[&&a]", "&").matched
+    check match(r"[&&a]", "a").matched
+
+  test "outer negation applies after intersection":
+    check match(r"[^a-z&&[^e]]", "e").matched
+    check not match(r"[^a-z&&[^e]]", "b").matched
