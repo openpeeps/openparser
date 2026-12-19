@@ -1328,3 +1328,52 @@ suite "Lookahead – (?=...) and (?!...)":
 
   test "atomic groups still rejected":
     expect(OpenParserRegexError): discard compile(r"(?>a)")
+
+suite "Character classes – POSIX and nested":
+  test "POSIX classes":
+    check match(r"[[:alpha:]]+", "abcXYZ").matched
+    check not match(r"[[:alpha:]]+", "abc1").matched
+    check match(r"[[:digit:]]", "7").matched
+    check match(r"[[:space:]]", "\t").matched
+    check match(r"[[:punct:]]", "!").matched
+    check not match(r"[[:punct:]]", "a").matched
+    check match(r"[[:cntrl:]]", "\x01").matched
+    check match(r"[[:blank:]]", " ").matched
+    check match(r"[[:word:]]+", "a_9").matched
+    check match(r"[[:xdigit:]]+", "aF9").matched
+    check match(r"[[:upper:]]", "A").matched
+    check match(r"[[:lower:]]", "a").matched
+    check match(r"[[:alnum:]]+", "a1").matched
+    check not match(r"[[:graph:]]", " ").matched
+    check match(r"[[:print:]]", " ").matched
+
+  test "negated POSIX classes":
+    check match(r"[[:^digit:]]+", "abc").matched
+    check not match(r"[[:^digit:]]", "5").matched
+    check match(r"[^[:digit:]]", "x").matched
+    check not match(r"[^[:digit:]]", "5").matched
+
+  test "POSIX class errors on unknown names":
+    expect(OpenParserRegexError): discard compile(r"[[:foo:]]")
+    expect(OpenParserRegexError): discard compile(r"[[:alpha]")
+
+  test "nested classes flatten as union":
+    check match(r"[a-f[0-9]]+", "a9f3").matched
+    check not match(r"[a-f[0-9]]", "g").matched
+    check match(r"[[abc]]", "b").matched
+    check match(r"[[[a]]]", "a").matched
+    check match(r"[^b[c]]", "a").matched
+    check not match(r"[^b[c]]", "c").matched
+    check not match(r"[^b[c]]", "b").matched
+
+  test "negated nested class contributes complement":
+    check match(r"[a[^b]]", "c").matched
+    check match(r"[a[^b]]", "a").matched
+    check not match(r"[a[^b]]", "b").matched
+
+  test "posix and nested classes with flags and quantifiers":
+    check match(r"[[:alpha:]]+", "AbC").matched
+    check match(r"(?i)[[:upper:]]+", "abc").matched
+    var rvm = initRegexVM(compile(r"[[:digit:]]+"))
+    check rvm.find("ab12cd").stop == 4
+    rvm.closeRegexVM()

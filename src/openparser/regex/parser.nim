@@ -146,8 +146,153 @@ proc node(kind: RegexNodeKind, tok: RegexToken, flags: RegexOptions): RegexNode 
 proc parseAlternation(p: var RegexParser): RegexNode
 
 #
-# Character class  [abc]  [^a-z0-9]
+# Character class  [abc]  [^a-z0-9]  — with nested classes and POSIX
+# classes ([:alpha:], [:^digit:], ...). Nested/POSIX sets are flattened
+# into CharClassItems; a negated nested class contributes the
+# complement set (expanded to byte ranges), which composes correctly
+# under an outer negation because the bitmap is built before negation.
 #
+
+proc markRange(s: var array[256, bool], lo, hi: int) =
+  for b in lo .. hi:
+    if b >= 0 and b < 256: s[b] = true
+
+proc posixSet(name: string): array[256, bool] =
+  ## Byte set for a POSIX class name (ASCII definitions).
+  case name
+  of "alnum":
+    markRange(result, '0'.ord, '9'.ord)
+    markRange(result, 'a'.ord, 'z'.ord)
+    markRange(result, 'A'.ord, 'Z'.ord)
+  of "alpha":
+    markRange(result, 'a'.ord, 'z'.ord)
+    markRange(result, 'A'.ord, 'Z'.ord)
+  of "blank":
+    result[' '.ord] = true
+    result['\t'.ord] = true
+  of "cntrl":
+    markRange(result, 0, 31)
+    result[127] = true
+  of "digit":
+    markRange(result, '0'.ord, '9'.ord)
+  of "graph":
+    markRange(result, 33, 126)
+  of "lower":
+    markRange(result, 'a'.ord, 'z'.ord)
+  of "print":
+    markRange(result, 32, 126)
+  of "punct":
+    markRange(result, 33, 47)
+    markRange(result, 58, 64)
+    markRange(result, 91, 96)
+    markRange(result, 123, 126)
+  of "space":
+    markRange(result, 9, 13)
+    result[32] = true
+  of "upper":
+    markRange(result, 'A'.ord, 'Z'.ord)
+  of "word":
+    markRange(result, '0'.ord, '9'.ord)
+    markRange(result, 'a'.ord, 'z'.ord)
+    markRange(result, 'A'.ord, 'Z'.ord)
+    result['_'.ord] = true
+  of "xdigit":
+    markRange(result, '0'.ord, '9'.ord)
+    markRange(result, 'a'.ord, 'f'.ord)
+    markRange(result, 'A'.ord, 'F'.ord)
+  else:
+    discard
+
+const PosixClassNames = ["alnum", "alpha", "blank", "cntrl", "digit",
+  "graph", "lower", "print", "punct", "space", "upper", "word", "xdigit"]
+
+proc itemsToSet(items: seq[CharClassItem]): array[256, bool] =
+  for it in items:
+    if it.isEscape:
+      case it.escapeChar
+      of 'd': markRange(result, '0'.ord, '9'.ord)
+      of 'D':
+        markRange(result, 0, 255)
+        for b in '0'.ord .. '9'.ord: result[b] = false
+      of 'w':
+        markRange(result, '0'.ord, '9'.ord)
+        markRange(result, 'a'.ord, 'z'.ord)
+        markRange(result, 'A'.ord, 'Z'.ord)
+        result['_'.ord] = true
+      of 'W':
+        markRange(result, 0, 255)
+        markRange(result, '0'.ord, '9'.ord)
+        markRange(result, 'a'.ord, 'z'.ord)
+        markRange(result, 'A'.ord, 'Z'.ord)
+        result['_'.ord] = false
+      of 's':
+        for b in [9, 10, 11, 12, 13, 32]: result[b] = true
+      of 'S':
+        markRange(result, 0, 255)
+        for b in [9, 10, 11, 12, 13, 32]: result[b] = false
+      else: discard
+    elif it.isRange:
+      markRange(result, it.lo.ord, it.hi.ord)
+    else:
+      result[it.ch.ord] = true
+
+proc addSetItems(items: var seq[CharClassItem],
+                 s: array[256, bool]) =
+  ## Append a byte set as coalesced range/single items.
+  var i = 0
+  while i < 256:
+    if not s[i]:
+      inc i
+      continue
+    var j = i
+    while j + 1 < 256 and s[j + 1]: inc j
+    if j > i:
+      items.add(CharClassItem(isRange: true, lo: char(i), hi: char(j)))
+    else:
+      items.add(CharClassItem(isRange: false, ch: char(i)))
+    i = j + 1
+
+proc tryParsePosixClass(p: var RegexParser,
+                        cls: RegexNode): bool =
+  ## Speculatively parse `[:name:]` / `[:^name:]` at the current '['.
+  ## On any shape mismatch the parser state is restored and false is
+  ## returned (the '[' is then a nested-class opener). A well-formed
+  ## but unknown name is an error, matching PCRE.
+  let savedLexer = p.lexer
+  let savedCurrent = p.current
+  let savedPrev = p.prev
+  template restore() =
+    p.lexer = savedLexer
+    p.current = savedCurrent
+    p.prev = savedPrev
+  p.advance()   # consume '['; current must be ':'
+  if not (p.current.kind == tkChar and p.current.lexeme == ":"):
+    restore(); return false
+  p.advance()
+  var negated = false
+  if p.current.kind == tkCaret:
+    negated = true
+    p.advance()
+  var name = ""
+  while p.current.kind == tkChar and p.current.lexeme.len == 1 and
+        p.current.lexeme[0] in {'a'..'z', 'A'..'Z'}:
+    name.add(p.current.lexeme[0])
+    p.advance()
+  if name.len == 0 or
+     not (p.current.kind == tkChar and p.current.lexeme == ":"):
+    restore(); return false
+  p.advance()
+  if p.current.kind != tkRBracket:
+    restore(); return false
+  if name notin PosixClassNames:
+    p.lexer.error("Unknown POSIX character class '[:" & name & ":]'")
+  p.advance()   # consume ']'
+  var s = posixSet(name)
+  if negated:
+    for b in 0 .. 255: s[b] = not s[b]
+  addSetItems(cls.items, s)
+  true
+
 proc parseCharClass(p: var RegexParser): RegexNode =
   let startTok = p.prev           # already consumed '['
   result = node(rnCharClass, startTok, p.flags)
@@ -157,6 +302,22 @@ proc parseCharClass(p: var RegexParser): RegexNode =
     p.advance()
 
   while not p.check(tkRBracket) and not p.atEnd():
+    if p.current.kind == tkLBracket:
+      # Nested class [...] or POSIX class [:name:]
+      if p.tryParsePosixClass(result):
+        continue
+      p.inCharClass = true
+      p.advance()   # consume inner '['
+      let inner = p.parseCharClass()
+      if inner.negated:
+        var s = itemsToSet(inner.items)
+        for b in 0 .. 255: s[b] = not s[b]
+        addSetItems(result.items, s)
+      else:
+        for it in inner.items:
+          result.items.add(it)
+      p.inCharClass = true   # parseCharClass clears it at its ']'
+      continue
     let loTok = p.current
     var loChar: char
 
