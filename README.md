@@ -591,7 +591,7 @@ echo regexSplit(r"\s+", "a  b c")            # @["a", "b", "c"]
 echo isMatch(r"world", "hello world")        # true
 ```
 
-**Features:** SSE2/AVX2/NEON acceleration with an optional native JIT, character classes (including nested classes and POSIX `[:alpha:]` classes), greedy and lazy quantifiers, alternation, capture groups (including `(?P<name>...)`), word boundaries, anchoring, lookahead assertions `(?=...)`/`(?!...)` and fixed-width lookbehind `(?<=...)`/`(?<!...)` (captures inside a positive assertion are retained), and `i`/`m`/`s`/`x` flags as options or inline groups.
+**Features:** SSE2/AVX2/NEON acceleration with an optional native JIT, character classes (including nested classes and POSIX `[:alpha:]` classes), greedy and lazy quantifiers, alternation, capture groups (including `(?P<name>...)`), word boundaries, anchoring, lookahead assertions `(?=...)`/`(?!...)` and fixed-width lookbehind `(?<=...)`/`(?<!...)` (captures inside a positive assertion are retained), atomic groups `(?>...)` and possessive quantifiers (`a++`, `a*+`, `a{2,3}+`), and `i`/`m`/`s`/`x` flags as options or inline groups.
 
 ---
 

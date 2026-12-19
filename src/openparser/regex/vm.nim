@@ -31,6 +31,18 @@ type
     pc:   int
     caps: Captures
 
+  BacktrackKind = enum btAlt, btCut
+
+  BacktrackEntry = object
+    ## One stack frame of the backtracking interpreter: either a split
+    ## alternative to retry (btAlt, with the thread state at push time)
+    ## or an atomic-group cut marker (btCut).
+    kind: BacktrackKind
+    pc:   int
+    pos:  int
+    caps: Captures
+    seen: seq[bool]
+
   #
   # Compact bitset over program counters — zero-allocation NFA fast path
   #
@@ -167,6 +179,9 @@ proc evalAssertion(owner: Program, idx, width: int, neg, behind: bool,
                    input: string, pos: int): tuple[passed: bool,
                                                     r: MatchResult]
 
+proc execBacktrackProg(prog: Program, input: string, startPos,
+                       startPc: int): MatchResult
+
 proc assertClosure(prog: Program, queue: var seq[RThread], t: RThread,
                    inputPos, inputLen: int, input: string,
                    visited: var seq[uint32], gen: uint32) =
@@ -224,6 +239,8 @@ proc execAssertProg(prog: Program, input: string,
   ## Run `prog` anchored at `startPos` (prefix match: any end position
   ## counts). Mirrors execFull's priority rules so captures inside a
   ## lookahead obey greedy/lazy ordering.
+  if prog.hasAtomic:
+    return execBacktrackProg(prog, input, startPos, 0)
   let inputLen = input.len
   var visited = newSeq[uint32](prog.instrs.len + 1)
   var gen: uint32 = 1
@@ -604,18 +621,156 @@ proc execFull(vm: var RegexVM, input: string, startPos: int,
     inc sp
 
 #
+# Backtracking interpreter (atomic groups / possessive quantifiers)
+#
+# The Pike VM explores all threads in parallel and cannot express
+# "commit to this alternative". Programs using (?>...) or possessive
+# quantifiers therefore run here: a classic priority-ordered DFS over
+# an explicit stack. opAtomicBegin pushes a cut marker; opAtomicEnd
+# discards every alternative pushed since the marker. Epsilon cycles
+# are cut by a per-segment visited set (`seen`, snapshotted with each
+# alternative and reset whenever input is consumed). Worst case is
+# still exponential for pathological non-atomic sub-patterns, exactly
+# like the JIT this replaces semantics for.
+#
+proc execBacktrackProg(prog: Program, input: string, startPos,
+                       startPc: int): MatchResult =
+  let inputLen = input.len
+  let nInstr = prog.instrs.len
+  var pc = startPc
+  var pos = startPos
+  var caps = newSeqWith(prog.numCaptures * 2, -1)
+  var seen = newSeq[bool](nInstr)
+  var stack: seq[BacktrackEntry] = @[]
+
+  template backtrack() =
+    var restored = false
+    while stack.len > 0 and not restored:
+      let e = stack.pop()
+      if e.kind == btAlt:
+        pc = e.pc
+        pos = e.pos
+        caps = e.caps
+        seen = e.seen
+        restored = true
+    if not restored:
+      return noMatch()
+
+  while true:
+    if pc < 0 or pc >= nInstr:
+      backtrack()
+      continue
+    let ins = prog.instrs[pc]
+    case ins.op
+    of opChar:
+      if pos < inputLen and ord(input[pos]) == ins.arg1:
+        inc pc; inc pos; seen = newSeq[bool](nInstr)
+      else:
+        backtrack()
+    of opAnyChar:
+      if pos < inputLen and input[pos] != '\n':
+        inc pc; inc pos; seen = newSeq[bool](nInstr)
+      else:
+        backtrack()
+    of opAnyCharAll:
+      if pos < inputLen:
+        inc pc; inc pos; seen = newSeq[bool](nInstr)
+      else:
+        backtrack()
+    of opEscapeClass:
+      if pos < inputLen and
+         matchEscapeClass(char(ins.arg1), input[pos]):
+        inc pc; inc pos; seen = newSeq[bool](nInstr)
+      else:
+        backtrack()
+    of opCharClass:
+      if pos < inputLen and ins.arg1 >= 0 and
+         ins.arg1 < prog.classes.len and
+         matchCharClass(prog.classes[ins.arg1], input[pos]):
+        inc pc; inc pos; seen = newSeq[bool](nInstr)
+      else:
+        backtrack()
+    of opMatch:
+      return MatchResult(matched: true, start: startPos, stop: pos,
+                         captures: caps)
+    else:
+      # Epsilon ops: guard against zero-width cycles on this path.
+      if seen[pc]:
+        backtrack()
+      else:
+        seen[pc] = true
+        case ins.op
+        of opJmp:
+          pc = ins.arg1
+        of opSplit:
+          stack.add(BacktrackEntry(kind: btAlt, pc: ins.arg2, pos: pos,
+                                   caps: caps, seen: seen))
+          pc = ins.arg1
+        of opSplitLazy:
+          stack.add(BacktrackEntry(kind: btAlt, pc: ins.arg1, pos: pos,
+                                   caps: caps, seen: seen))
+          pc = ins.arg2
+        of opSave:
+          if ins.arg1 >= 0 and ins.arg1 < caps.len:
+            caps[ins.arg1] = pos
+          inc pc
+        of opProgress:
+          inc pc
+        of opAnchorStart:
+          if anchorStartAt(input, pos, ins.neg): inc pc
+          else: backtrack()
+        of opAnchorEnd:
+          if anchorEndAt(input, pos, inputLen, ins.neg): inc pc
+          else: backtrack()
+        of opWordBoundary:
+          if wordBoundaryAt(input, pos, inputLen) != ins.neg: inc pc
+          else: backtrack()
+        of opLookahead, opLookbehind:
+          if ins.arg1 >= 0 and ins.arg1 < prog.asserts.len:
+            let (passed, r) = evalAssertion(prog, ins.arg1, ins.arg2,
+                                            ins.neg,
+                                            ins.op == opLookbehind,
+                                            input, pos)
+            if passed:
+              if r.matched:
+                let n = min(caps.len, r.captures.len)
+                for i in 0 ..< n:
+                  if r.captures[i] >= 0: caps[i] = r.captures[i]
+              inc pc
+            else:
+              backtrack()
+          else:
+            backtrack()
+        of opAtomicBegin:
+          stack.add(BacktrackEntry(kind: btCut))
+          inc pc
+        of opAtomicEnd:
+          # Discard every alternative pushed since the matching begin.
+          var found = false
+          while stack.len > 0 and not found:
+            let e = stack.pop()
+            if e.kind == btCut: found = true
+          inc pc
+        else:
+          backtrack()
+
+#
 # Main execution loop
 #
 proc exec(vm: var RegexVM, input: string, startPos: int): MatchResult {.inline.} =
-  if vm.prog.numCaptures == 0 and not vm.prog.hasLazy:
-    execFast(vm, input, startPos)
+  if vm.prog.hasAtomic:
+    result = execBacktrackProg(vm.prog, input, startPos, 0)
+  elif vm.prog.numCaptures == 0 and not vm.prog.hasLazy:
+    result = execFast(vm, input, startPos)
   else:
-    execFull(vm, input, startPos)
+    result = execFull(vm, input, startPos)
 
 proc execFrom(vm: var RegexVM, input: string, startPos, startPc: int): MatchResult {.inline.} =
   ## Execute NFA starting from a specific PC (for literal advance optimization).
   ## Only works for the fast path (no captures, no lazy).
-  if vm.prog.numCaptures == 0 and not vm.prog.hasLazy:
+  if vm.prog.hasAtomic:
+    result = execBacktrackProg(vm.prog, input, startPos, startPc)
+  elif vm.prog.numCaptures == 0 and not vm.prog.hasLazy:
     # execFast variant that starts from startPc instead of pc=0
     let prog = addr vm.prog
     let inputLen = input.len

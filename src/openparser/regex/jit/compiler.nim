@@ -1211,6 +1211,8 @@ else:
         if ins.neg: supported = false   # (?m)^ / (?m)$ — interpreter only
       of opLookahead, opLookbehind:
         supported = false               # (?=...) / (?<=...) — interpreter only
+      of opAtomicBegin, opAtomicEnd:
+        supported = false               # (?>...) / possessive — backtracking VM only
       else: discard
 
     # Reject programs containing epsilon-only cycles: a backtracking
@@ -1354,8 +1356,8 @@ else:
       of opEscapeClass:
         emitEscapeClass(a, char(ins.arg1), failEntry, tblAddr)
 
-      of opLookahead, opLookbehind:
-        # Unreachable: validation rejects assertion programs wholesale.
+      of opLookahead, opLookbehind, opAtomicBegin, opAtomicEnd:
+        # Unreachable: validation rejects these programs wholesale.
         emitJmp(a, failEntry)
 
       of opAnchorStart:

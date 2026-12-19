@@ -1324,8 +1324,8 @@ suite "Lookahead – (?=...) and (?!...)":
     rvm.closeRegexVM()
     check regexSplit(r"\d+(?=px)", "100px") == @["", "px"]
 
-  test "atomic groups still rejected":
-    expect(OpenParserRegexError): discard compile(r"(?>a)")
+  test "atomic groups are supported (see Atomic suite)":
+    check match(r"(?>a)", "a").matched
 
 suite "Character classes – POSIX and nested":
   test "POSIX classes":
@@ -1428,3 +1428,42 @@ suite "Lookbehind – (?<=...) and (?<!...) fixed width":
     expect(OpenParserRegexError): discard compile(r"(?<=a+)b")
     expect(OpenParserRegexError): discard compile(r"(?<=a|bc)b")
     expect(OpenParserRegexError): discard compile(r"(?<=a+b)c")
+
+suite "Atomic groups and possessive quantifiers":
+  test "atomic group commits to its first match":
+    check not match(r"(?>a+)a", "aaa").matched
+    check match(r"(?>a+)b", "aaab").matched
+    check not find(r"(?>a|ab)c", "abc", defaultRegexOptions()).matched
+    check find(r"(?>ab|a)c", "abc", defaultRegexOptions()).matched
+    check not match(r"(?>(?>a+)a)", "aaa").matched
+
+  test "possessive quantifiers do not backtrack":
+    check not match(r"a++a", "aaa").matched
+    check not match(r"a++a", "aa").matched
+    check match(r"a+a", "aaa").matched
+    check not match(r"a?+a", "a").matched
+    check match(r"a?+a", "aa").matched
+    check not match(r"a{2,3}+a", "aaa").matched
+    check match(r"a{2,3}+a", "aaaa").matched
+    check match(r"a*+b", "aaab").matched
+
+  test "captures inside atomic groups survive":
+    let m = find(r"(?>(a+))$", "aaa", defaultRegexOptions())
+    check m.matched
+    check m.groupStr("aaa", 1) == "aaa"
+
+  test "atomic inside lookahead and findAll":
+    check find(r"(?=(?>a+))a", "aaa", defaultRegexOptions()).matched
+    let all = findAll(r"\w++", "ab cd")
+    check all.len == 2
+    check all[0].start == 0 and all[1].start == 3
+
+  test "atomic prevents catastrophic backtracking":
+    check not match(r"(?>a+)+$", "a".repeat(30) & "b").matched
+    check match(r"(?>a+)+$", "a".repeat(30)).matched
+
+  test "non-atomic parts still backtrack around atomics":
+    check match(r"(?>a+)b", "aaab").matched
+    check match(r"a(?>b+)c", "abbc").matched
+    check match(r"a(?>b+)c", "abc").matched
+    check match(r"(a+)(?>b+)", "aabb").matched

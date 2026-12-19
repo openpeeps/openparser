@@ -56,6 +56,7 @@ type
       capture*: bool
       index*: int             # capture group index (0 = non-capturing)
       groupName*: string
+      atomic*: bool           # (?>...) atomic group: no backtracking into it
       child*: RegexNode
     of rnCharClass:
       negated*: bool
@@ -65,6 +66,7 @@ type
       min*: int
       max*: int               # -1 = infinity
       lazy*: bool
+      possessive*: bool       # *+ ++ ?+ {n,m}+ : quantifier is atomic
       operand*: RegexNode
     of rnLookahead:
       negative*: bool         # true for (?!...) / (?<!...)
@@ -470,6 +472,11 @@ proc parseQuantifier(p: var RegexParser, operand: RegexNode): RegexNode =
     result.lazy = true
     p.advance()
 
+  # possessive modifier: *+ ++ ?+ {n,m}+ (mutually exclusive with lazy)
+  if not result.lazy and p.current.kind == tkPlus:
+    result.possessive = true
+    p.advance()
+
 #
 # Lookbehind helpers
 #
@@ -624,7 +631,19 @@ proc parseAtom(p: var RegexParser): RegexNode =
         result.negative = negated
         result.body = inner
       elif p.current.kind == tkChar and p.current.lexeme == ">":
-        p.lexer.error("Atomic group '(?>...)' is not supported")
+        # Atomic group (?>...): once it matches, alternatives inside
+        # are never retried (compile to opAtomicBegin/End; executed by
+        # the backtracking VM path).
+        p.advance()
+        let savedFlags = p.flags
+        let inner = parseAlternation(p)
+        p.flags = savedFlags
+        eat(p, tkRParen)
+        result = node(rnGroup, tok, p.flags)
+        result.capture = false
+        result.index = 0
+        result.atomic = true
+        result.child = inner
       elif p.current.kind == tkChar and p.current.lexeme == "#":
         # Comment group (?#...) — skip to ')', matches empty
         while not p.atEnd() and p.current.kind != tkRParen:
@@ -872,7 +891,8 @@ proc `$`*(n: RegexNode, indent = 0): string =
   of rnQuantifier:
     let maxStr = if n.max == -1: "∞" else: $n.max
     pad & "Quantifier(" & $n.qkind & " " & $n.min & ".." & maxStr &
-    (if n.lazy: " lazy" else: "") & ")\n" & `$`(n.operand, indent + 1)
+    (if n.lazy: " lazy" else: "") &
+    (if n.possessive: " possessive" else: "") & ")\n" & `$`(n.operand, indent + 1)
 
 proc captureCount*(p: RegexParser): lent int =
   p.captureCount

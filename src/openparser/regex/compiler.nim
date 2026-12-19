@@ -32,6 +32,9 @@ type
                     ## current position; captures inside merge on success
     opLookbehind    ## like opLookahead, but the sub-program must end at
                     ## the current position; arg2 = its fixed byte width
+    opAtomicBegin   ## cut point: alternatives pushed after this are
+                    ## discarded when the matching opAtomicEnd passes
+    opAtomicEnd     ## discard backtrack alternatives since the begin
 
   Instr* = object
     op*:     OpCode
@@ -81,6 +84,9 @@ type
                              ## index from opLookahead instructions;
                              ## compiled with the same capture-slot layout
                              ## as the enclosing program so captures merge
+    hasAtomic*: bool         ## program uses (?>...) or possessive
+                             ## quantifiers: runs on the backtracking
+                             ## interpreter, shapes/prefilter off
 
   Regex* = Program
 
@@ -217,7 +223,7 @@ proc progCanBeEmpty*(prog: Program): bool =
       stack.add(prog.instrs[pc].arg1)
       stack.add(prog.instrs[pc].arg2)
     of opSave, opProgress, opAnchorStart, opAnchorEnd, opWordBoundary,
-       opLookahead, opLookbehind:
+       opLookahead, opLookbehind, opAtomicBegin, opAtomicEnd:
       stack.add(pc + 1)  # zero-width: no input consumed
     else:
       discard  # consuming op: this path needs input
@@ -317,11 +323,16 @@ proc hasLazyNode(n: RegexNode): bool =
 #
 proc compileNode(c: var RegexCompiler, n: RegexNode)
 proc astHasSpecialFlags(n: RegexNode): bool
+proc astHasAtomic(n: RegexNode): bool
 
 proc compileQuantifier(c: var RegexCompiler, n: RegexNode) =
   let minRep = n.min
   let maxRep = n.max
   let lazy   = n.lazy
+  if n.possessive:
+    # Possessive quantifier = atomic quantifier: wrap the whole
+    # expansion in a cut region.
+    c.emit(Instr(op: opAtomicBegin))
 
   for _ in 0 ..< minRep:
     compileNode(c, n.operand)
@@ -368,6 +379,9 @@ proc compileQuantifier(c: var RegexCompiler, n: RegexNode) =
     let exitPos = c.here()
     for si in splitIdxs:
       patch2(c, si, exitPos)   # arg2 = exit for both greedy and lazy
+
+  if n.possessive:
+    c.emit(Instr(op: opAtomicEnd))
 
 proc compileNode(c: var RegexCompiler, n: RegexNode) =
   case n.kind
@@ -444,11 +458,15 @@ proc compileNode(c: var RegexCompiler, n: RegexNode) =
   of rnGroup:
     let openSlot  = n.index * 2
     let closeSlot = openSlot + 1
+    if n.atomic:
+      c.emit(Instr(op: opAtomicBegin))
     if n.capture:
       c.emit(Instr(op: opSave, arg1: openSlot))
     compileNode(c, n.child)
     if n.capture:
       c.emit(Instr(op: opSave, arg1: closeSlot))
+    if n.atomic:
+      c.emit(Instr(op: opAtomicEnd))
   of rnQuantifier:
     compileQuantifier(c, n)
 
@@ -459,6 +477,7 @@ proc compileNode(c: var RegexCompiler, n: RegexNode) =
     var sub = RegexCompiler()
     sub.prog.numCaptures = c.prog.numCaptures
     sub.prog.specialFlags = astHasSpecialFlags(n.body)
+    sub.prog.hasAtomic = astHasAtomic(n.body)
     sub.compileNode(n.body)
     sub.emit(Instr(op: opMatch))
     let idx = c.prog.asserts.len
@@ -708,6 +727,23 @@ proc groupName*(prog: Program, name: string): int =
     if n.len > 0 and n == name: return i + 1
   -1
 
+proc astHasAtomic(n: RegexNode): bool =
+  ## True when the AST contains an atomic group or a possessive
+  ## quantifier anywhere (including inside assertions).
+  case n.kind
+  of rnGroup:
+    n.atomic or astHasAtomic(n.child)
+  of rnQuantifier:
+    n.possessive or astHasAtomic(n.operand)
+  of rnLookahead:
+    astHasAtomic(n.body)
+  of rnConcat, rnAlternation:
+    for child in n.children:
+      if astHasAtomic(child): return true
+    false
+  else:
+    false
+
 proc compile*(ast: RegexNode, numCaptures: int): Program =
   ## Compile from AST. numCaptures is needed to allocate capture slots, but
   ## is not stored in the Program itself (since it can be derived from the Save instructions)
@@ -715,7 +751,8 @@ proc compile*(ast: RegexNode, numCaptures: int): Program =
   c.prog.numCaptures = numCaptures
   c.prog.groupNames = newSeq[string](numCaptures)
   collectGroupNames(ast, c.prog.groupNames)
-  c.prog.specialFlags = astHasSpecialFlags(ast)
+  c.prog.hasAtomic = astHasAtomic(ast)
+  c.prog.specialFlags = astHasSpecialFlags(ast) or c.prog.hasAtomic
   c.prog.shape       = if c.prog.specialFlags: psNone
                        else: detectProgramShape(ast)
   c.prog.hasLazy     = hasLazyNode(ast)
@@ -801,6 +838,8 @@ proc disassemble*(prog: Program): string =
       of opLookbehind:
         if ins.neg: "LOOKBEHIND_NEG #" & $ins.arg1 & " w=" & $ins.arg2
         else: "LOOKBEHIND #" & $ins.arg1 & " w=" & $ins.arg2
+      of opAtomicBegin:   "ATOMIC_BEGIN"
+      of opAtomicEnd:     "ATOMIC_END"
     lines.add(prefix & s)
   result = lines.join("\n")
 
