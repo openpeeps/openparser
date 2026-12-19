@@ -163,6 +163,10 @@ proc hasJit(vm: RegexVM): bool {.inline.} =
 proc execAssertProg(prog: Program, input: string,
                     startPos: int): MatchResult
 
+proc evalAssertion(owner: Program, idx, width: int, neg, behind: bool,
+                   input: string, pos: int): tuple[passed: bool,
+                                                    r: MatchResult]
+
 proc assertClosure(prog: Program, queue: var seq[RThread], t: RThread,
                    inputPos, inputLen: int, input: string,
                    visited: var seq[uint32], gen: uint32) =
@@ -197,10 +201,12 @@ proc assertClosure(prog: Program, queue: var seq[RThread], t: RThread,
   of opWordBoundary:
     if wordBoundaryAt(input, inputPos, inputLen) != ins.neg:
       next(t.pc + 1)
-  of opLookahead:
+  of opLookahead, opLookbehind:
     if ins.arg1 >= 0 and ins.arg1 < prog.asserts.len:
-      let r = execAssertProg(prog.asserts[ins.arg1], input, inputPos)
-      if r.matched != ins.neg:
+      let (passed, r) = evalAssertion(prog, ins.arg1, ins.arg2, ins.neg,
+                                      ins.op == opLookbehind, input,
+                                      inputPos)
+      if passed:
         var t2 = t
         if r.matched:
           # Merge captures recorded inside the assertion (same slot
@@ -277,6 +283,22 @@ proc execAssertProg(prog: Program, input: string,
     cur = nxt
     inc sp
 
+proc evalAssertion(owner: Program, idx, width: int, neg, behind: bool,
+                     input: string, pos: int): tuple[passed: bool,
+                                                      r: MatchResult] =
+  ## Evaluate one opLookahead/opLookbehind against `owner.asserts[idx]`.
+  ## Returns whether the assertion passes at `pos`, plus the sub-run
+  ## result (for capture merging on positive success).
+  if behind:
+    if pos < width:
+      return (neg, noMatch())
+    let r = execAssertProg(owner.asserts[idx], input, pos - width)
+    let matchedExact = r.matched and r.stop == pos
+    (matchedExact != neg, r)
+  else:
+    let r = execAssertProg(owner.asserts[idx], input, pos)
+    (r.matched != neg, r)
+
 proc addEpsilon(vm: var RegexVM, nxt: var PcSet,
                 pc, inputPos, inputLen: int; input: string) =
   # Follow all epsilon transitions from `pc`, parking consuming PCs into `nxt`.
@@ -307,11 +329,13 @@ proc addEpsilon(vm: var RegexVM, nxt: var PcSet,
     let isBnd = wordBoundaryAt(input, inputPos, inputLen)
     if isBnd != ins.neg:
       addEpsilon(vm, nxt, pc + 1, inputPos, inputLen, input)
-  of opLookahead:
+  of opLookahead, opLookbehind:
     # Fast path (no captures anywhere): boolean check only.
     if ins.arg1 >= 0 and ins.arg1 < vm.prog.asserts.len:
-      let r = execAssertProg(vm.prog.asserts[ins.arg1], input, inputPos)
-      if r.matched != ins.neg:
+      let (passed, _) = evalAssertion(vm.prog, ins.arg1, ins.arg2,
+                                      ins.neg, ins.op == opLookbehind,
+                                      input, inputPos)
+      if passed:
         addEpsilon(vm, nxt, pc + 1, inputPos, inputLen, input)
   else:
     nxt.inclPc(pc)   ## consuming instruction — park for character step
@@ -445,10 +469,12 @@ proc addRThread(vm: var RegexVM, queue: var seq[RThread],
     let isBnd = wordBoundaryAt(input, inputPos, inputLen)
     if isBnd != ins.neg:
       next(t.pc + 1)
-  of opLookahead:
+  of opLookahead, opLookbehind:
     if ins.arg1 >= 0 and ins.arg1 < vm.prog.asserts.len:
-      let r = execAssertProg(vm.prog.asserts[ins.arg1], input, inputPos)
-      if r.matched != ins.neg:
+      let (passed, r) = evalAssertion(vm.prog, ins.arg1, ins.arg2,
+                                      ins.neg, ins.op == opLookbehind,
+                                      input, inputPos)
+      if passed:
         var t2 = t
         if r.matched:
           let n = min(t2.caps.len, r.captures.len)

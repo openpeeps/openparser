@@ -30,6 +30,8 @@ type
     opLookahead     ## zero-width assertion: sub-program in `asserts[arg1]`
                     ## must (neg=false) or must not (neg=true) match at the
                     ## current position; captures inside merge on success
+    opLookbehind    ## like opLookahead, but the sub-program must end at
+                    ## the current position; arg2 = its fixed byte width
 
   Instr* = object
     op*:     OpCode
@@ -215,7 +217,7 @@ proc progCanBeEmpty*(prog: Program): bool =
       stack.add(prog.instrs[pc].arg1)
       stack.add(prog.instrs[pc].arg2)
     of opSave, opProgress, opAnchorStart, opAnchorEnd, opWordBoundary,
-       opLookahead:
+       opLookahead, opLookbehind:
       stack.add(pc + 1)  # zero-width: no input consumed
     else:
       discard  # consuming op: this path needs input
@@ -461,7 +463,15 @@ proc compileNode(c: var RegexCompiler, n: RegexNode) =
     sub.emit(Instr(op: opMatch))
     let idx = c.prog.asserts.len
     c.prog.asserts.add(sub.prog)
-    c.emit(Instr(op: opLookahead, arg1: idx, neg: n.negative))
+    if n.behind:
+      let w = lookbehindWidth(n.body)
+      if not w.ok:
+        raise newException(OpenParserRegexError,
+          "Lookbehind body must have a fixed width")
+      c.emit(Instr(op: opLookbehind, arg1: idx, arg2: w.width,
+                   neg: n.negative))
+    else:
+      c.emit(Instr(op: opLookahead, arg1: idx, neg: n.negative))
 
   of rnEmpty:
     discard   # empty branch/group body emits no instructions
@@ -788,6 +798,9 @@ proc disassemble*(prog: Program): string =
         if ins.neg: "WORD_BOUNDARY \\B" else: "WORD_BOUNDARY \\b"
       of opLookahead:
         if ins.neg: "LOOKAHEAD_NEG #" & $ins.arg1 else: "LOOKAHEAD #" & $ins.arg1
+      of opLookbehind:
+        if ins.neg: "LOOKBEHIND_NEG #" & $ins.arg1 & " w=" & $ins.arg2
+        else: "LOOKBEHIND #" & $ins.arg1 & " w=" & $ins.arg2
     lines.add(prefix & s)
   result = lines.join("\n")
 

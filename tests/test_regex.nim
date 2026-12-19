@@ -1146,8 +1146,6 @@ suite "Flags – RegexOptions and inline (?flags)":
     expect(OpenParserRegexError): discard compile(r"(?=a")
     # (?!...) and (?=...) are supported lookahead (see Lookahead suite);
     # atomic groups (?>...) remain an error:
-    expect(OpenParserRegexError): discard compile(r"(?<=a)b")
-    expect(OpenParserRegexError): discard compile(r"(?<!a)b")
     expect(OpenParserRegexError): discard compile(r"(?P=name)")
     expect(OpenParserRegexError): discard compile(r"(?i--m)a")
 
@@ -1396,3 +1394,37 @@ suite "Anchors – $ before trailing newline":
 
   test "multiline $ still matches before any newline":
     check find(r"(?m)a$", "a\n\nb", defaultRegexOptions()).matched
+
+suite "Lookbehind – (?<=...) and (?<!...) fixed width":
+  test "positive lookbehind":
+    let m = find(r"(?<=a)b", "ab", defaultRegexOptions())
+    check m.matched and m.start == 1 and m.stop == 2
+    check not find(r"(?<=a)b", "cb", defaultRegexOptions()).matched
+    check not find(r"(?<=a)b", "b", defaultRegexOptions()).matched
+    check find(r"(?<=ab)c", "abc", defaultRegexOptions()).matched
+    check not find(r"(?<=ab)c", "axc", defaultRegexOptions()).matched
+
+  test "negative lookbehind":
+    check not find(r"(?<!a)b", "ab", defaultRegexOptions()).matched
+    check find(r"(?<!a)b", "cb", defaultRegexOptions()).matched
+    check find(r"(?<!a)b", "b", defaultRegexOptions()).matched
+
+  test "captures inside lookbehind persist":
+    let m = find(r"(?<=((a)(a)))b", "aab", defaultRegexOptions())
+    check m.matched
+    check m.groupStr("aab", 1) == "aa"
+    check m.groupStr("aab", 2) == "a"
+
+  test "fixed-width alternation and exact quantifiers":
+    check find(r"(?<=a|b)c", "bc", defaultRegexOptions()).matched
+    check find(r"(?<=a{2})b", "aab", defaultRegexOptions()).matched
+    check not find(r"(?<=a{2})b", "ab", defaultRegexOptions()).matched
+
+  test "assertions compose inside lookbehind":
+    check find(r"(?<=(?=a)ab)c", "abc", defaultRegexOptions()).matched
+    check find(r"(?<=\ba)b", "ab", defaultRegexOptions()).matched
+
+  test "variable-width lookbehind is an error":
+    expect(OpenParserRegexError): discard compile(r"(?<=a+)b")
+    expect(OpenParserRegexError): discard compile(r"(?<=a|bc)b")
+    expect(OpenParserRegexError): discard compile(r"(?<=a+b)c")

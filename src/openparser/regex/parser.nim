@@ -67,7 +67,8 @@ type
       lazy*: bool
       operand*: RegexNode
     of rnLookahead:
-      negative*: bool         # true for (?!...), false for (?=...)
+      negative*: bool         # true for (?!...) / (?<!...)
+      behind*: bool           # true for lookbehind (?<=...) / (?<!...)
       body*: RegexNode
 
   CharClassItem* {.acyclic.} = object
@@ -470,6 +471,70 @@ proc parseQuantifier(p: var RegexParser, operand: RegexNode): RegexNode =
     p.advance()
 
 #
+# Lookbehind helpers
+#
+
+proc consumeLookbehindPrefix(p: var RegexParser): int =
+  ## Current token is '<' (just after '(?'). If the next token is '='
+  ## or '!', consume the lookbehind prefix and return 1 (positive) or
+  ## 2 (negative); otherwise restore the parser state and return 0
+  ## (the '<' belongs to a named capture group).
+  let savedLexer = p.lexer
+  let savedCurrent = p.current
+  let savedPrev = p.prev
+  p.advance()   # consume '<'
+  if p.current.kind == tkChar and p.current.lexeme == "=":
+    p.advance()
+    return 1
+  if p.current.kind == tkChar and p.current.lexeme == "!":
+    p.advance()
+    return 2
+  p.lexer = savedLexer
+  p.current = savedCurrent
+  p.prev = savedPrev
+  0
+
+proc lookbehindWidth*(n: RegexNode): tuple[ok: bool, width: int] =
+  ## Fixed byte width of a lookbehind body, when it has one. Variable-
+  ## width bodies (unbounded/ranged quantifiers, alternations whose
+  ## branches differ) are rejected: the VM evaluates lookbehind by
+  ## running the body anchored at `pos - width`.
+  case n.kind
+  of rnChar, rnDot, rnCharClass:
+    result = (true, 1)
+  of rnEscaped:
+    result = (true, if n.escape in {'b', 'B'}: 0 else: 1)
+  of rnAnchorStart, rnAnchorEnd, rnEmpty, rnLookahead:
+    result = (true, 0)
+  of rnConcat:
+    result = (true, 0)
+    for c in n.children:
+      let r = lookbehindWidth(c)
+      if not r.ok: return (false, 0)
+      result.width += r.width
+  of rnAlternation:
+    var w = -1
+    for c in n.children:
+      let r = lookbehindWidth(c)
+      if not r.ok: return (false, 0)
+      if w < 0: w = r.width
+      elif r.width != w: return (false, 0)
+    result = (true, if w < 0: 0 else: w)
+  of rnGroup:
+    result = lookbehindWidth(n.child)
+  of rnQuantifier:
+    if n.min == n.max:
+      let r = lookbehindWidth(n.operand)
+      if r.ok:
+        result = (true, n.min * r.width)
+      else:
+        result = (false, 0)
+    else:
+      result = (false, 0)
+  else:
+    result = (false, 0)
+
+#
 # Atom: the smallest unit
 #
 proc parseAtom(p: var RegexParser): RegexNode =
@@ -531,7 +596,22 @@ proc parseAtom(p: var RegexParser): RegexNode =
     p.advance()
     if p.current.kind == tkQuestion:
       p.advance()
-      if p.current.kind == tkChar and p.current.lexeme in ["=", "!"]:
+      var lbKind = 0
+      if p.current.kind == tkChar and p.current.lexeme == "<":
+        lbKind = p.consumeLookbehindPrefix()
+      if lbKind != 0:
+        # Lookbehind assertion (?<=...) / (?<!...), fixed width only.
+        let savedFlags = p.flags
+        let inner = parseAlternation(p)
+        p.flags = savedFlags
+        if not lookbehindWidth(inner).ok:
+          p.lexer.error("Lookbehind body must have a fixed width")
+        eat(p, tkRParen)
+        result = node(rnLookahead, tok, p.flags)
+        result.behind = true
+        result.negative = lbKind == 2
+        result.body = inner
+      elif p.current.kind == tkChar and p.current.lexeme in ["=", "!"]:
         # Lookahead assertion (?=...) / (?!...): zero-width, captures
         # inside a positive lookahead are retained (PCRE semantics).
         let negated = p.current.lexeme == "!"

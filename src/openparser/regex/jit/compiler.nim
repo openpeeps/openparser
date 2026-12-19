@@ -1209,8 +1209,8 @@ else:
         discard             # (?s). has a native emitter below
       of opAnchorStart, opAnchorEnd:
         if ins.neg: supported = false   # (?m)^ / (?m)$ — interpreter only
-      of opLookahead:
-        supported = false               # (?=...) — interpreter only
+      of opLookahead, opLookbehind:
+        supported = false               # (?=...) / (?<=...) — interpreter only
       else: discard
 
     # Reject programs containing epsilon-only cycles: a backtracking
@@ -1354,8 +1354,8 @@ else:
       of opEscapeClass:
         emitEscapeClass(a, char(ins.arg1), failEntry, tblAddr)
 
-      of opLookahead:
-        # Unreachable: validation rejects lookahead programs wholesale.
+      of opLookahead, opLookbehind:
+        # Unreachable: validation rejects assertion programs wholesale.
         emitJmp(a, failEntry)
 
       of opAnchorStart:
