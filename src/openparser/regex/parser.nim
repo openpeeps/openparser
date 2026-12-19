@@ -7,6 +7,10 @@
 import std/strutils
 import ./lexer
 
+const MaxRepeatCount* = 100_000
+  ## Maximum allowed repetition count in {n}, {n,} and {n,m}; guards
+  ## against quantifier-expansion blowups at compile time.
+
 type
   RegexNodeKind* = enum
     rnChar          # literal character: 'a'
@@ -19,6 +23,7 @@ type
     rnGroup         # (A)
     rnCharClass     # [abc] [^a-z]
     rnQuantifier    # A{n,m}  A*  A+  A?
+    rnEmpty         # empty branch/group body: a|  (|x)  ()
 
   RegexQuantifierKind* = enum
     rqStar          # *  → {0, ∞}
@@ -33,7 +38,7 @@ type
       ch*: char
     of rnEscaped:
       escape*: char           # raw char after backslash
-    of rnDot, rnAnchorStart, rnAnchorEnd:
+    of rnDot, rnAnchorStart, rnAnchorEnd, rnEmpty:
       discard
     of rnConcat, rnAlternation:
       children*: seq[RegexNode]
@@ -113,7 +118,11 @@ proc parseCharClass(p: var RegexParser): RegexNode =
 
     case loTok.kind
     of tkChar:
-      loChar = loTok.lexeme[0]
+      # A decoded escape (\x.. etc.) may carry several bytes; all but the
+      # last are plain singles, the last may still open a range.
+      for i in 0 ..< loTok.lexeme.len - 1:
+        result.items.add(CharClassItem(isRange: false, ch: loTok.lexeme[i]))
+      loChar = loTok.lexeme[^1]
       p.advance()
     of tkNumber:
       # A number token may be multi-digit (e.g. "123" in [abc123]).
@@ -131,13 +140,17 @@ proc parseCharClass(p: var RegexParser): RegexNode =
       if ec in {'d', 'D', 'w', 'W', 's', 'S'}:
         result.items.add(CharClassItem(isEscape: true, escapeChar: ec))
         continue
-      # All other escapes resolve to a literal char
+      # All other escapes resolve to a literal char; \b inside a class
+      # is the backspace character, per PCRE.
       loChar = case ec
         of 'n': '\n'
         of 't': '\t'
         of 'r': '\r'
         of 'f': '\f'
         of 'v': '\v'
+        of 'a': '\a'
+        of 'e': '\e'
+        of 'b': '\b'
         else:   ec
     of tkDot:
       loChar = '.'
@@ -158,6 +171,8 @@ proc parseCharClass(p: var RegexParser): RegexNode =
         case hiTok.kind
         of tkChar:
           hiChar = hiTok.lexeme[0]
+          if hiTok.lexeme.len > 1:
+            hiRest = hiTok.lexeme[1 .. ^1]
           p.advance()
         of tkNumber:
           # Multi-digit hi side (e.g. "34" in [2-34]): the first char
@@ -173,6 +188,9 @@ proc parseCharClass(p: var RegexParser): RegexNode =
             of 'r': '\r'
             of 'f': '\f'
             of 'v': '\v'
+            of 'a': '\a'
+            of 'e': '\e'
+            of 'b': '\b'
             else:   hiTok.lexeme[0]
           p.advance()
         else:
@@ -192,6 +210,18 @@ proc parseCharClass(p: var RegexParser): RegexNode =
 #
 # Quantifier suffix:  *  +  ?  {n}  {n,}  {n,m}
 #
+proc parseRepeatCount(p: var RegexParser, lexeme: string): int =
+  ## Parse a {n,m} count, reporting overflow and over-cap values as
+  ## regex errors instead of leaking ValueError/OverflowError.
+  try:
+    result = parseInt(lexeme)
+  except ValueError:
+    # parseInt raises ValueError both for malformed and out-of-range input
+    p.lexer.error("Repetition count too large: " & lexeme)
+  if result > MaxRepeatCount:
+    p.lexer.error("Repetition count exceeds maximum (" &
+      $MaxRepeatCount & "): " & lexeme)
+
 proc parseQuantifier(p: var RegexParser, operand: RegexNode): RegexNode =
   let tok = p.current
   result = node(rnQuantifier, tok)
@@ -211,17 +241,20 @@ proc parseQuantifier(p: var RegexParser, operand: RegexNode): RegexNode =
     p.advance()
     result.qkind = rqRange
     let minTok = eat(p, tkNumber)
-    result.min = parseInt(minTok.lexeme)
+    result.min = parseRepeatCount(p, minTok.lexeme)
     if p.check(tkComma):
       p.advance()
       if p.check(tkNumber):
-        result.max = parseInt(p.current.lexeme)
+        result.max = parseRepeatCount(p, p.current.lexeme)
         p.advance()
       else:
         result.max = -1         # {n,} = n or more
     else:
       result.max = result.min   # {n} = exactly n
     eat(p, tkRBrace)
+    if result.max >= 0 and result.max < result.min:
+      p.lexer.error("Repetition range {" & $result.min & "," & $result.max &
+        "} has minimum greater than maximum")
   else:
     return operand              # no quantifier – return operand unchanged
 
@@ -239,8 +272,19 @@ proc parseAtom(p: var RegexParser): RegexNode =
   case tok.kind
   of tkChar:
     p.advance()
-    result = node(rnChar, tok)
-    result.ch = tok.lexeme[0]
+    if tok.lexeme.len == 1:
+      result = node(rnChar, tok)
+      result.ch = tok.lexeme[0]
+    else:
+      # Decoded \x/\u escapes may carry several UTF-8 bytes; expand each
+      # byte into its own rnChar (same as multi-digit numbers below).
+      var parts: seq[RegexNode]
+      for byteCh in tok.lexeme:
+        let n = node(rnChar, tok)
+        n.ch = byteCh
+        parts.add(n)
+      result = RegexNode(kind: rnConcat, line: tok.line,
+                         col: tok.col, pos: tok.pos, children: parts)
 
   of tkNumber:
     p.advance()
@@ -362,7 +406,11 @@ proc parseConcat(p: var RegexParser): RegexNode =
     parts.add(a)
 
   case parts.len
-  of 0: p.lexer.error("Empty expression")
+  of 0:
+    # Empty alternation branch or group body: `a|`, `|a`, `()`.
+    # The wholly empty pattern is rejected in `parse` instead.
+    result = RegexNode(kind: rnEmpty, line: p.current.line,
+                       col: p.current.col, pos: p.current.pos)
   of 1: return parts[0]
   else:
     result = RegexNode(kind: rnConcat)
@@ -400,6 +448,8 @@ proc initRegexParser*(mf: MemFile): RegexParser =
 proc parse*(p: var RegexParser): RegexNode =
   # Parse a single regex expression.
   result = parseAlternation(p)
+  if result.kind == rnEmpty:
+    p.lexer.error("Empty pattern")
   if not p.atEnd():
     p.lexer.error("Unexpected token after expression: '" & p.current.lexeme & "'")
 
@@ -417,6 +467,7 @@ proc `$`*(n: RegexNode, indent = 0): string =
   of rnDot:         pad & "Dot"
   of rnAnchorStart: pad & "AnchorStart(^)"
   of rnAnchorEnd:   pad & "AnchorEnd($)"
+  of rnEmpty:       pad & "Empty"
   of rnConcat:
     var s = pad & "Concat\n"
     for c in n.children: s.add(`$`(c, indent + 1) & "\n")

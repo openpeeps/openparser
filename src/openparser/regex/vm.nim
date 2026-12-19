@@ -74,6 +74,11 @@ proc anyPc(s: PcSet): bool {.inline.} =
 proc noMatch*(): MatchResult {.inline.} =
   MatchResult(matched: false, start: -1, stop: -1)
 
+proc advanceAfterMatch(start, stop: int): int {.inline.} =
+  ## Next search position after yielding a match: empty matches must
+  ## advance by one so `matches` cannot yield the same span forever.
+  if stop > start: stop else: stop + 1
+
 proc matchEscapeClass(cls: char, ch: char): bool {.inline.} =
   case cls
   of 'd': ch in {'0'..'9'}
@@ -859,7 +864,7 @@ iterator matches*(vm: var RegexVM, input: string): MatchResult =
             let rc = execShape(pf, input, p, inputLen)
             if rc.matched and rc.stop > anchorPos:
               yield rc
-              pos = rc.stop
+              pos = advanceAfterMatch(rc.start, rc.stop)
               hit = true
               break
           inc p
@@ -877,11 +882,12 @@ iterator matches*(vm: var RegexVM, input: string): MatchResult =
       let r = execShape(pf, input, shapeStart, inputLen)
       if r.matched and (anchorPos < 0 or r.stop > anchorPos):
         # For literal-prefix shapes, correct the start position
-        if pf.kind == pfLiteral and pf.shape in {psLitSpaceWordPlus, psLitWordSpaceWord, psLitWordSpaceWordPlus}:
-          yield MatchResult(matched: true, start: pos, stop: r.stop, captures: r.captures)
-        else:
-          yield r
-        pos = r.stop
+        let m = if pf.kind == pfLiteral and pf.shape in {psLitSpaceWordPlus, psLitWordSpaceWord, psLitWordSpaceWordPlus}:
+                  MatchResult(matched: true, start: pos, stop: r.stop, captures: r.captures)
+                else:
+                  r
+        yield m
+        pos = advanceAfterMatch(m.start, m.stop)
       elif anchorPos >= 0:
         pos = anchorPos + 1
       else:
@@ -904,7 +910,7 @@ iterator matches*(vm: var RegexVM, input: string): MatchResult =
           let ra = vm.verifyAt(input, startA)
           if ra.matched:
             yield ra
-            pos = ra.stop
+            pos = advanceAfterMatch(ra.start, ra.stop)
             i = r + 1
             continue
         let startB = max(0, r - pf.offset2)
@@ -912,7 +918,7 @@ iterator matches*(vm: var RegexVM, input: string): MatchResult =
           let rb = vm.verifyAt(input, startB)
           if rb.matched:
             yield rb
-            pos = rb.stop
+            pos = advanceAfterMatch(rb.start, rb.stop)
             i = r + 1
             continue
       i = r + 1
@@ -940,8 +946,8 @@ iterator matches*(vm: var RegexVM, input: string): MatchResult =
           let ra = vm.verifyAt(input, p)
           if ra.matched and ra.stop > r:
             yield ra
-            pos = ra.stop
-            i = ra.stop
+            pos = advanceAfterMatch(ra.start, ra.stop)
+            i = pos
             hit = true
             break
         inc p
@@ -970,7 +976,7 @@ iterator matches*(vm: var RegexVM, input: string): MatchResult =
                   # Correct the start position to include the literal prefix
                   yield MatchResult(matched: true, start: pos,
                                     stop: r.stop, captures: r.captures)
-                  pos = r.stop
+                  pos = advanceAfterMatch(pos, r.stop)
                 else:
                   inc pos
                 continue
@@ -979,14 +985,14 @@ iterator matches*(vm: var RegexVM, input: string): MatchResult =
               # Correct the start position to include the literal prefix
               yield MatchResult(matched: true, start: pos,
                                 stop: r.stop, captures: r.captures)
-              pos = r.stop
+              pos = advanceAfterMatch(pos, r.stop)
               continue
         inc pos
       else:
         let r = vm.verifyAt(input, pos)
         if r.matched:
           yield r
-          pos = r.stop
+          pos = advanceAfterMatch(r.start, r.stop)
         else:
           inc pos
 

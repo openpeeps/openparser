@@ -6,6 +6,7 @@
 
 import std/[strutils, strformat]
 import ./parser
+import ./lexer
 
 #
 # Instruction set
@@ -207,8 +208,16 @@ proc progCanBeEmpty*(prog: Program): bool =
 # Helpers
 #
 
+const MaxProgramInstrs* = 1_000_000
+  ## Maximum compiled program size; guards against quantifier-expansion
+  ## blowups (e.g. `(a{1000}){1000}`) exhausting memory at compile time.
+
 proc emit(c: var RegexCompiler, instr: Instr): int {.inline, discardable.} =
   ## Append instruction, return its index.
+  if c.prog.instrs.len >= MaxProgramInstrs:
+    raise newException(OpenParserRegexError,
+      "Compiled regex exceeds maximum program size (" &
+      $MaxProgramInstrs & " instructions)")
   result = c.prog.instrs.len
   c.prog.instrs.add(instr)
 
@@ -354,6 +363,10 @@ proc compileNode(c: var RegexCompiler, n: RegexNode) =
     of 'n': c.emit(Instr(op: opChar, arg1: ord('\n')))
     of 'r': c.emit(Instr(op: opChar, arg1: ord('\r')))
     of 't': c.emit(Instr(op: opChar, arg1: ord('\t')))
+    of 'a': c.emit(Instr(op: opChar, arg1: ord('\a')))
+    of 'e': c.emit(Instr(op: opChar, arg1: ord('\e')))
+    of 'f': c.emit(Instr(op: opChar, arg1: ord('\f')))
+    of 'v': c.emit(Instr(op: opChar, arg1: ord('\v')))
     else:
       c.emit(Instr(op: opChar, arg1: ord(n.escape)))
 
@@ -396,6 +409,9 @@ proc compileNode(c: var RegexCompiler, n: RegexNode) =
       c.emit(Instr(op: opSave, arg1: closeSlot))
   of rnQuantifier:
     compileQuantifier(c, n)
+
+  of rnEmpty:
+    discard   # empty branch/group body emits no instructions
 
 proc detectProgramShape(ast: RegexNode): PatternShape =
   ## Detect shape from the root AST node.

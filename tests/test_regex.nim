@@ -84,11 +84,16 @@ suite "Lexer – edge cases":
 
 suite "Parser – edge cases":
   test "alternation with empty right branch still parses":
-    # a| — right branch is empty; parser may error or produce a node
-    # Just confirm it doesn't crash and returns something
-    var p = initRegexParser("a|b")
-    let ast = p.parse()
-    check ast != nil
+    # a| — the empty right branch matches the empty string
+    var vm = initRegexVM(compile("a|"))
+    check vm.match("a").matched
+    check vm.match("").matched
+    check not vm.match("b").matched
+    vm.closeRegexVM()
+    var vm2 = initRegexVM(compile("|a"))
+    check vm2.match("a").matched
+    check vm2.match("").matched
+    vm2.closeRegexVM()
 
   test "quantifier on char class":
     var p = initRegexParser("[0-9]+")
@@ -655,11 +660,11 @@ suite "VM – complex regex syntax":
     check vm.match("car").matched
     check not vm.match("ca").matched
 
-  test "escaped \\u treated as literal 'u' + digits":
-    ## \u is not a recognised class literal 'u'; 1234 expands to 4 digit chars
+  test "escaped \\u is a Unicode codepoint escape":
+    ## \u1234 is U+1234 (UTF-8 E1 88 B4), not literal 'u' + digits
     var vm = initRegexVM(compile(r"\u1234"))
-    check vm.match("u1234").matched
-    check not vm.match("u123").matched
+    check vm.match("\u1234").matched
+    check not vm.match("u1234").matched
     check not vm.match("1234").matched
 
   test "long pattern with many branches":
@@ -1000,3 +1005,77 @@ suite "Match Iteration":
     for m in matches(r"\d+", "1 22 333"):
       inc n
     check n == 3
+
+suite "P0 conformance – escapes and quantifiers":
+  test "hex escapes":
+    check match(r"\x41", "A").matched
+    check not match(r"\x41", "x41").matched
+    check match(r"\x41\x42", "AB").matched
+    check match(r"[\x41-\x43]", "B").matched
+    check not match(r"[\x41-\x43]", "D").matched
+    check match(r"\x{263A}", "☺").matched
+    check match(r"\x00", "\0").matched
+
+  test "unicode escapes":
+    check match(r"\u0041", "A").matched
+    check match(r"\u{41}", "A").matched
+    check match(r"\U00000041", "A").matched
+    check match(r"\U{1F600}", "😀").matched
+    check match(r"\u00E9", "é").matched
+
+  test "control escapes":
+    check match(r"\a", "\a").matched
+    check match(r"\e", "\e").matched
+    check match(r"\f", "\f").matched
+    check match(r"\v", "\v").matched
+    check match(r"\0", "\0").matched
+    check match(r"\012", "\n").matched
+    check match(r"[\b]", "\b").matched
+    check not match(r"[\b]", "b").matched
+
+  test "unsupported escapes are errors, not literals":
+    expect(OpenParserRegexError): discard compile(r"\q")
+    expect(OpenParserRegexError): discard compile(r"\A")
+    expect(OpenParserRegexError): discard compile(r"\z")
+    expect(OpenParserRegexError): discard compile(r"\p{L}")
+    expect(OpenParserRegexError): discard compile(r"\1")
+    expect(OpenParserRegexError): discard compile(r"\x4")
+    expect(OpenParserRegexError): discard compile(r"\xZZ")
+    expect(OpenParserRegexError): discard compile(r"\x{}")
+    expect(OpenParserRegexError): discard compile(r"\x{110000}")
+    expect(OpenParserRegexError): discard compile(r"\uD800")
+    expect(OpenParserRegexError): discard compile(r"\u12")
+
+  test "escaped punctuation still matches literally":
+    check match(r"a\.b", "a.b").matched
+    check match(r"\(x\)", "(x)").matched
+    check match(r"a\/b", "a/b").matched
+    check match(r"\*", "*").matched
+
+  test "quantifier bounds are validated":
+    expect(OpenParserRegexError): discard compile(r"a{2,1}")
+    expect(OpenParserRegexError): discard compile(r"a{100001}")
+    expect(OpenParserRegexError): discard compile(r"a{0,100001}")
+    expect(OpenParserRegexError): discard compile(r"a{99999999999999999999}")
+    expect(OpenParserRegexError): discard compile(r"(a{1000}){1000}")
+    check match(r"a{3}", "aaa").matched
+    check match(r"a{100000}", "a".repeat(100000)).matched
+
+  test "empty branches and groups":
+    check match(r"a|", "").matched
+    check match(r"|a", "").matched
+    check match(r"()", "").matched
+    check match(r"(a|)", "").matched
+    check match(r"x(|y)z", "xz").matched
+    check match(r"x(|y)z", "xyz").matched
+    expect(OpenParserRegexError): discard compile("")
+
+  test "findAll terminates and advances on empty matches":
+    proc spans(pat, input: string): seq[tuple[start, stop: int]] =
+      for m in findAll(pat, input):
+        result.add((m.start, m.stop))
+    check spans(r"a*", "baab") == @[(0, 0), (1, 3), (3, 3), (4, 4)]
+    check spans(r"x*", "") == @[(0, 0)]
+    check spans(r"\d*", "ab") == @[(0, 0), (1, 1), (2, 2)]
+    check spans(r"a*?", "bb") == @[(0, 0), (1, 1), (2, 2)]
+    check spans(r"a|", "ba") == @[(0, 0), (1, 2), (2, 2)]

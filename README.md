@@ -551,34 +551,35 @@ SIMD-accelerated regex engine with a full parser, compiler, and VM.
 ```nim
 import openparser/regex
 
-# Simple match
-let result = match("hello world", "hello")
+# Simple match — args are (pattern, input); match() is anchored at both
+# ends, so the pattern must consume the whole input string
+let result = match(r"hello", "hello")
 echo result.matched  # true
 echo result.start    # 0
 echo result.stop     # 5
 
-# Find in string
-let found = find("hello world", r"world")
+# Find first match anywhere in the string
+let found = find(r"world", "hello world")
 echo found.matched   # true
 echo found.start     # 6
 
-# Find all occurrences
-let all = findAll("aabbcc", r"[a-c]+")
+# Find all non-overlapping occurrences
+let all = findAll(r"[a-c]+", "aa bb cc")
 echo all.len         # 3
 
 # Capture groups
-let m = match("2024-01-15", r"(\d{4})-(\d{2})-(\d{2})")
+let m = match(r"(\d{4})-(\d{2})-(\d{2})", "2024-01-15")
 if m.matched:
   echo m.groupStr("2024-01-15", 1)  # "2024"
   echo m.groupStr("2024-01-15", 2)  # "01"
   echo m.groupStr("2024-01-15", 3)  # "15"
 
 # Character classes and quantifiers
-let email = match("user@example.com", r"[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}")
+let email = match(r"[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}", "user@example.com")
 echo email.matched  # true
 ```
 
-**Features:** SSE2/AVX2 acceleration, character classes, quantifiers, alternation, capture groups, anchoring.
+**Features:** SSE2/AVX2/NEON acceleration with an optional native JIT, character classes, greedy and lazy quantifiers, alternation, capture groups (including `(?P<name>...)`), word boundaries, anchoring.
 
 ---
 

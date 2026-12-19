@@ -118,6 +118,71 @@ proc error*(l: var RegexLexer, msg: string) =
   let context = getContext(l)
   raise newException(OpenParserRegexError, ("\n" & context & "\n" & "Error ($1:$2) " % [$l.line, $l.col]) & msg)
 
+proc hexDigitValue(c: char): int {.inline.} =
+  case c
+  of '0'..'9': ord(c) - ord('0')
+  of 'a'..'f': ord(c) - ord('a') + 10
+  of 'A'..'F': ord(c) - ord('A') + 10
+  else: -1
+
+proc readHexEscape(l: var RegexLexer, kind: char): int =
+  ## Read the codepoint of a \xHH, \x{...}, \uHHHH, \UHHHHHHHH escape.
+  ## The escape letter (x/u/U) has already been consumed.
+  if l.current() == '{':
+    discard l.advance()
+    var n = 0
+    while true:
+      let c = l.current()
+      if c == '\0':
+        l.error("Unterminated \\" & kind & "{...} escape")
+      if c == '}': break
+      let d = hexDigitValue(c)
+      if d < 0:
+        l.error("Invalid hex digit '" & c & "' in \\" & kind & "{...} escape")
+      if n >= 6:
+        l.error("Codepoint too large in \\" & kind & "{...} escape")
+      result = result * 16 + d
+      inc n
+      discard l.advance()
+    discard l.advance() # consume '}'
+    if n == 0:
+      l.error("Empty \\" & kind & "{} escape")
+  else:
+    let maxDigits = case kind
+      of 'x': 2
+      of 'u': 4
+      else: 8
+    let minDigits = maxDigits
+    var n = 0
+    while n < maxDigits:
+      let d = hexDigitValue(l.current())
+      if d < 0: break
+      result = result * 16 + d
+      inc n
+      discard l.advance()
+    if n < minDigits:
+      l.error("Expected " & $minDigits & " hex digit(s) after \\" & kind)
+  if result > 0x10FFFF or result in 0xD800 .. 0xDFFF:
+    l.error("Invalid Unicode codepoint in \\" & kind & " escape: " & $result)
+
+proc encodeUtf8(cp: int): string =
+  ## Encode a codepoint as UTF-8 bytes. Hex/unicode escapes denote
+  ## codepoints, so \u00E9 matches the two bytes of "é" in the input.
+  if cp < 0x80:
+    result = $char(cp)
+  elif cp < 0x800:
+    result.add(char(0xC0 or (cp shr 6)))
+    result.add(char(0x80 or (cp and 0x3F)))
+  elif cp < 0x10000:
+    result.add(char(0xE0 or (cp shr 12)))
+    result.add(char(0x80 or ((cp shr 6) and 0x3F)))
+    result.add(char(0x80 or (cp and 0x3F)))
+  else:
+    result.add(char(0xF0 or (cp shr 18)))
+    result.add(char(0x80 or ((cp shr 12) and 0x3F)))
+    result.add(char(0x80 or ((cp shr 6) and 0x3F)))
+    result.add(char(0x80 or (cp and 0x3F)))
+
 proc getToken*(l: var RegexLexer): RegexToken =
   while true:
     let startLine = l.line
@@ -161,7 +226,36 @@ proc getToken*(l: var RegexLexer): RegexToken =
       if esc == '\0':
         l.error("Unterminated escape sequence")
       discard l.advance()
-      return makeToken(tkEscaped, startLine, startCol, startPos, $esc)
+      case esc
+      of 'x', 'u', 'U':
+        # Hex/unicode escape: denotes a codepoint, carried as UTF-8 bytes
+        # in a tkChar token (multi-byte lexemes expand in the parser).
+        let cp = l.readHexEscape(esc)
+        return makeToken(tkChar, startLine, startCol, startPos, encodeUtf8(cp))
+      of '0':
+        # \0 is NUL; accept up to two more octal digits (\012 == '\n').
+        var val = 0
+        var n = 0
+        while n < 3 and l.current() in {'0'..'7'}:
+          val = val * 8 + (ord(l.current()) - ord('0'))
+          inc n
+          discard l.advance()
+        return makeToken(tkChar, startLine, startCol, startPos, $char(val))
+      of '1'..'9':
+        l.error("Backreference \\" & esc & " is not supported")
+        return makeToken(tkEof, startLine, startCol, startPos)
+      of 'a', 'b', 'B', 'd', 'D', 'e', 'f', 'n', 'r', 's', 'S', 't', 'v', 'w', 'W':
+        return makeToken(tkEscaped, startLine, startCol, startPos, $esc)
+      else:
+        if esc in {'a'..'z', 'A'..'Z'}:
+          l.error("Unsupported escape sequence \\" & esc &
+            " (supported escapes: \\d \\D \\w \\W \\s \\S \\b \\B \\n \\r \\t " &
+            "\\a \\e \\f \\v \\0 \\xHH \\x{..} \\uHHHH \\UHHHHHHHH, " &
+            "or escaped punctuation)")
+          return makeToken(tkEof, startLine, startCol, startPos)
+        # Escaped punctuation/symbol (or a non-ASCII byte): literal char,
+        # resolved by the compiler's escaped-char fallback.
+        return makeToken(tkEscaped, startLine, startCol, startPos, $esc)
     of '0'..'9':
       var s = $c
       while l.current() in {'0'..'9'}:
