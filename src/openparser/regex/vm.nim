@@ -141,17 +141,16 @@ proc anchorStartAt(input: string, pos: int, multiLine: bool): bool {.inline.} =
 proc anchorEndAt(input: string, pos, inputLen: int,
                  multiLine: bool): bool {.inline.} =
   ## '$' assertion: end of input, or (multiline) just before a '\n'.
-  ## Non-multiline follows PCRE: also matches just before a trailing
-  ## newline at the very end ('\n', or '\r\n'). The JIT emits the same
-  ## three cases in emitAnchorEnd.
+  ## Non-multiline follows PCRE/Python LF semantics: also matches just
+  ## before a trailing '\n' at the very end. '\r\n' is '\r' plus the
+  ## terminator, and a lone trailing '\r' never counts. The JIT emits
+  ## the same two cases in emitAnchorEnd.
   if pos == inputLen: return true
   if pos > inputLen: return false
   if multiLine:
     input[pos] == '\n'
   elif input[pos] == '\n':
     pos == inputLen - 1
-  elif input[pos] == '\r' and pos + 1 < inputLen:
-    input[pos + 1] == '\n' and pos + 2 == inputLen
   else:
     false
 

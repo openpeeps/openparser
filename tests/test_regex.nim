@@ -1380,7 +1380,8 @@ suite "Anchors – $ before trailing newline":
   test "non-multiline $ matches before a final newline":
     let m1 = find(r"a$", "a\n", defaultRegexOptions())
     check m1.matched and m1.start == 0 and m1.stop == 1
-    check find(r"a$", "a\r\n", defaultRegexOptions()).matched
+    check not find(r"a$", "a\r\n", defaultRegexOptions()).matched
+    check find(r"\r$", "a\r\n", defaultRegexOptions()).matched
     check find(r"world$", "hello world\n",
                defaultRegexOptions()).stop == 11
     check match(r"a$", "a").matched
