@@ -631,6 +631,12 @@ proc extractPrefilter*(prog: Program): Prefilter =
   ## a start anchor still filters soundly, and shape fast paths are off.
   ## (Skipping is only unsound for emptiness; the verifiers themselves
   ## handle empty matches correctly.)
+  ##
+  ## Programs using (?i)/(?m)/(?s) semantics get no prefilter at all:
+  ## candidate generation is byte-exact (literal scans, first-byte
+  ## hints), which is unsound once case folding or line anchors apply.
+  if prog.specialFlags:
+    return Prefilter(kind: pfNone, shape: psNone)
   let pf = extractPrefilterInner(prog)
   if progCanBeEmpty(prog):
     if pf.kind == pfAnchorStart:

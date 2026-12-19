@@ -555,6 +555,21 @@ else:
         je dyn(fail)
         inc r13
 
+  # Consume any character, including '\n' ((?s).).
+  proc emitAnyCharAll(a: var Assembler, fail: DynamicLabel) =
+    when defined(arm64):
+      dynasm a:
+        arch aarch64
+        cmp x2, x1
+        b.hs dyn(fail)
+        add x2, x2, 1
+    else:
+      dynasm a:
+        arch x64
+        cmp r13, rsi
+        jge dyn(fail)
+        inc r13
+
   # Consume one char via 256-bit class bitmap. The address is
   # materialized with movz/movk on AArch64 (movabs on x64). The bit
   # index must be masked: AArch64 shifts take the count in a register
@@ -1139,6 +1154,10 @@ else:
           supported = false
       of opWordBoundary:
         wbLabels[i] = (a.newDynamicLabel(), a.newDynamicLabel())
+      of opAnyCharAll:
+        discard             # (?s). has a native emitter below
+      of opAnchorStart, opAnchorEnd:
+        if ins.neg: supported = false   # (?m)^ / (?m)$ — interpreter only
       else: discard
 
     # Reject programs containing epsilon-only cycles: a backtracking
@@ -1263,6 +1282,9 @@ else:
 
       of opAnyChar:
         emitAnyChar(a, failEntry)
+
+      of opAnyCharAll:
+        emitAnyCharAll(a, failEntry)
 
       of opCharClass:
         # Bounds were validated in Pass 1, but re-check defensively: an

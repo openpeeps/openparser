@@ -12,6 +12,14 @@ const MaxRepeatCount* = 100_000
   ## against quantifier-expansion blowups at compile time.
 
 type
+  RegexOptions* = object
+    ## Compile-time flags. Also settable inline with `(?i)`, `(?m)`,
+    ## `(?s)`, `(?x)`, scoped forms `(?i:...)`, and negations `(?-i)`.
+    caseInsensitive*: bool  ## 'i': fold case for literals and classes
+    multiLine*: bool        ## 'm': ^/$ match at line boundaries
+    dotAll*: bool           ## 's': '.' also matches '\n'
+    extended*: bool         ## 'x': ignore whitespace and #-comments outside classes
+
   RegexNodeKind* = enum
     rnChar          # literal character: 'a'
     rnEscaped       # escape sequence: \d \w \s \D etc.
@@ -33,6 +41,7 @@ type
 
   RegexNode* {.acyclic.} = ref object
     line*, col*, pos*: int
+    rxFlags*: RegexOptions  ## flags in effect where this node was parsed
     case kind*: RegexNodeKind
     of rnChar:
       ch*: char
@@ -71,14 +80,44 @@ type
     current*: RegexToken
     prev*: RegexToken
     captureCount: int
+    flags*: RegexOptions    ## flags currently in effect (mutated by (?flags))
+    inCharClass: bool       ## extended-mode skipping is off inside [...]
+
+proc defaultRegexOptions*(): RegexOptions =
+  ## All flags off: case-sensitive, single-line, '.' excludes '\n',
+  ## whitespace in the pattern is literal.
+  RegexOptions()
 
 #
 # Helpers
 #
 
-proc advance(p: var RegexParser) {.inline.} =
+proc advanceRaw(p: var RegexParser) {.inline.} =
   p.prev = p.current
   p.current = p.lexer.getToken()
+
+proc isSkippable(p: RegexParser): bool {.inline.} =
+  ## Extended-mode ignorable token: whitespace or '#' outside classes.
+  p.flags.extended and not p.inCharClass and p.current.kind == tkChar and
+    p.current.lexeme.len == 1 and
+    p.current.lexeme[0] in {' ', '\t', '\f', '\v', '#'}
+
+proc skipIgnored(p: var RegexParser) =
+  ## Drop ignorable tokens (extended mode). A '#' comment runs to the
+  ## end of its physical line; the lexer silently consumes newlines, so
+  ## the comment ends when the token line number changes.
+  while p.isSkippable():
+    if p.current.lexeme == "#":
+      let line = p.current.line
+      while p.current.kind != tkEof and p.current.line == line:
+        p.advanceRaw()
+    else:
+      p.advanceRaw()
+
+proc advance(p: var RegexParser) {.inline.} =
+  p.advanceRaw()
+  if p.flags.extended and not p.inCharClass:
+    p.skipIgnored()
 
 proc check(p: RegexParser, kind: RegexTokenKind): bool {.inline.} =
   p.current.kind == kind
@@ -93,8 +132,9 @@ proc eat(p: var RegexParser, kind: RegexTokenKind): RegexToken {.discardable.} =
 proc atEnd(p: RegexParser): bool {.inline.} =
   p.current.kind in {tkEof, tkNewline}
 
-proc node(kind: RegexNodeKind, tok: RegexToken): RegexNode {.inline.} =
-  RegexNode(kind: kind, line: tok.line, col: tok.col, pos: tok.pos)
+proc node(kind: RegexNodeKind, tok: RegexToken, flags: RegexOptions): RegexNode {.inline.} =
+  RegexNode(kind: kind, line: tok.line, col: tok.col, pos: tok.pos,
+            rxFlags: flags)
 
 #
 # Forward declaration
@@ -106,7 +146,7 @@ proc parseAlternation(p: var RegexParser): RegexNode
 #
 proc parseCharClass(p: var RegexParser): RegexNode =
   let startTok = p.prev           # already consumed '['
-  result = node(rnCharClass, startTok)
+  result = node(rnCharClass, startTok, p.flags)
 
   if p.check(tkCaret):
     result.negated = true
@@ -205,6 +245,7 @@ proc parseCharClass(p: var RegexParser): RegexNode =
     else:
       result.items.add(CharClassItem(isRange: false, ch: loChar))
 
+  p.inCharClass = false   # restore extended-mode skipping after ']'
   eat(p, tkRBracket)
 
 #
@@ -224,7 +265,7 @@ proc parseRepeatCount(p: var RegexParser, lexeme: string): int =
 
 proc parseQuantifier(p: var RegexParser, operand: RegexNode): RegexNode =
   let tok = p.current
-  result = node(rnQuantifier, tok)
+  result = node(rnQuantifier, tok, p.flags)
   result.operand = operand
 
   case tok.kind
@@ -273,74 +314,93 @@ proc parseAtom(p: var RegexParser): RegexNode =
   of tkChar:
     p.advance()
     if tok.lexeme.len == 1:
-      result = node(rnChar, tok)
+      result = node(rnChar, tok, p.flags)
       result.ch = tok.lexeme[0]
     else:
       # Decoded \x/\u escapes may carry several UTF-8 bytes; expand each
       # byte into its own rnChar (same as multi-digit numbers below).
       var parts: seq[RegexNode]
       for byteCh in tok.lexeme:
-        let n = node(rnChar, tok)
+        let n = node(rnChar, tok, p.flags)
         n.ch = byteCh
         parts.add(n)
       result = RegexNode(kind: rnConcat, line: tok.line,
-                         col: tok.col, pos: tok.pos, children: parts)
+                         col: tok.col, pos: tok.pos, rxFlags: p.flags,
+                         children: parts)
 
   of tkNumber:
     p.advance()
     # A number token may be multi-digit (e.g. "1234") outside a quantifier.
     # Expand each digit into a separate rnChar; wrap multi-char in rnConcat.
     if tok.lexeme.len == 1:
-      result = node(rnChar, tok)
+      result = node(rnChar, tok, p.flags)
       result.ch = tok.lexeme[0]
     else:
       var parts: seq[RegexNode]
       for ch in tok.lexeme:
-        let n = node(rnChar, tok)
+        let n = node(rnChar, tok, p.flags)
         n.ch = ch
         parts.add(n)
       result = RegexNode(kind: rnConcat, line: tok.line,
-                         col: tok.col, pos: tok.pos, children: parts)
+                         col: tok.col, pos: tok.pos, rxFlags: p.flags,
+                         children: parts)
 
   of tkEscaped:
     p.advance()
-    result = node(rnEscaped, tok)
+    result = node(rnEscaped, tok, p.flags)
     result.escape = tok.lexeme[0]
 
   of tkDot:
     p.advance()
-    result = node(rnDot, tok)
+    result = node(rnDot, tok, p.flags)
 
   of tkCaret:
     p.advance()
-    result = node(rnAnchorStart, tok)
+    result = node(rnAnchorStart, tok, p.flags)
 
   of tkDollar:
     p.advance()
-    result = node(rnAnchorEnd, tok)
+    result = node(rnAnchorEnd, tok, p.flags)
 
   of tkLParen:
     p.advance()
     if p.current.kind == tkQuestion:
       p.advance()
-      if p.current.kind == tkChar and p.current.lexeme == ":":
+      if p.current.kind == tkChar and p.current.lexeme in ["=", "!", ">"]:
+        p.lexer.error("Group syntax '(?" & p.current.lexeme &
+          "...' (lookaround/atomic group) is not supported")
+      elif p.current.kind == tkChar and p.current.lexeme == "#":
+        # Comment group (?#...) — skip to ')', matches empty
+        while not p.atEnd() and p.current.kind != tkRParen:
+          p.advance()
+        eat(p, tkRParen)
+        result = node(rnEmpty, tok, p.flags)
+      elif p.current.kind == tkChar and p.current.lexeme == ":":
         # Non-capturing group (?:...)
         p.advance()
+        let savedFlags = p.flags
         let inner = parseAlternation(p)
+        p.flags = savedFlags
         eat(p, tkRParen)
-        result = node(rnGroup, tok)
+        result = node(rnGroup, tok, p.flags)
         result.capture = false
         result.index   = 0
         result.child   = inner
-      elif p.current.kind == tkChar and p.current.lexeme == "P" or
-           p.current.kind == tkChar and p.current.lexeme == "<":
-        # Named capture group (?P<name>...) or (?<name>...)
+      elif p.current.kind == tkChar and p.current.lexeme in ["P", "<"]:
+        # Named capture group (?P<name>...) or (?<name>...).
+        # (?P=name) backrefs and (?<= / (?<! lookbehind are rejected.
         if p.current.lexeme == "P":
           p.advance()   # consume 'P'
-        # expect '<'
-        if not (p.current.kind == tkChar and p.current.lexeme == "<"):
-          p.lexer.error("Expected '<' for named capture group, got '" & p.current.lexeme & "'")
-        p.advance()   # consume '<'
+          if p.current.kind == tkChar and p.current.lexeme == "=":
+            p.lexer.error("Named backreference '(?P=name)' is not supported")
+          if not (p.current.kind == tkChar and p.current.lexeme == "<"):
+            p.lexer.error("Expected '<' for named capture group, got '" & p.current.lexeme & "'")
+          p.advance()   # consume '<'
+        else:
+          p.advance()   # consume '<'; first name token is now current
+          if p.current.kind == tkChar and p.current.lexeme in ["=", "!"]:
+            p.lexer.error("Lookbehind group '(?<" & p.current.lexeme &
+              "...' is not supported")
         # collect name until '>'
         var groupName = ""
         while not p.atEnd() and
@@ -352,34 +412,85 @@ proc parseAtom(p: var RegexParser): RegexNode =
         p.advance()   # consume '>'
         let captureIdx = p.captureCount
         inc p.captureCount
+        let savedFlags = p.flags
         let inner = parseAlternation(p)
+        p.flags = savedFlags
         eat(p, tkRParen)
-        result = node(rnGroup, tok)
+        result = node(rnGroup, tok, p.flags)
         result.capture   = true
         result.index     = captureIdx
         result.groupName = groupName
         result.child     = inner
+      elif (p.current.kind == tkChar and p.current.lexeme.len == 1 and
+            p.current.lexeme[0] in {'i', 'm', 's', 'x'}) or
+           p.current.kind == tkHyphen:
+        # Flag group: (?flags) applies to the rest of the enclosing
+        # group; (?flags:...) is a scoped non-capturing group. Letters
+        # after '-' are turned off: (?i-m:...).
+        var newFlags = p.flags
+        var negating = false
+        var seenDash = false
+        while (p.current.kind == tkChar and p.current.lexeme.len == 1 and
+               p.current.lexeme[0] in {'i', 'm', 's', 'x'}) or
+              p.current.kind == tkHyphen:
+          let fc = if p.current.kind == tkHyphen: '-' else: p.current.lexeme[0]
+          p.advance()
+          if fc == '-':
+            if seenDash:
+              p.lexer.error("Duplicate '-' in flag group '(?...'")
+            seenDash = true
+            negating = true
+            continue
+          let val = not negating
+          case fc
+          of 'i': newFlags.caseInsensitive = val
+          of 'm': newFlags.multiLine = val
+          of 's': newFlags.dotAll = val
+          of 'x': newFlags.extended = val
+          else: discard
+        if p.current.kind == tkRParen:
+          p.flags = newFlags
+          p.advance()
+          result = node(rnEmpty, tok, newFlags)
+        elif p.current.kind == tkChar and p.current.lexeme == ":":
+          p.advance()
+          let savedFlags = p.flags
+          p.flags = newFlags
+          p.skipIgnored()
+          let inner = parseAlternation(p)
+          p.flags = savedFlags
+          eat(p, tkRParen)
+          result = node(rnGroup, tok, savedFlags)
+          result.capture = false
+          result.index   = 0
+          result.child   = inner
+        else:
+          p.lexer.error("Expected ':' or ')' after flags in '(?...' group, got '" &
+                        p.current.lexeme & "'")
       else:
-        p.lexer.error("Expected ':' after '(?' for non-capturing group, got '" &
-                      p.current.lexeme & "'")
+        p.lexer.error("Unsupported group syntax '(?" & p.current.lexeme &
+          "' (supported: (?: (?P<name> (?<name> (?flags) (?flags:...) (?#...)")
     else:
       let captureIdx = p.captureCount
       inc p.captureCount
+      let savedFlags = p.flags
       let inner = parseAlternation(p)
+      p.flags = savedFlags
       eat(p, tkRParen)
-      result = node(rnGroup, tok)
+      result = node(rnGroup, tok, p.flags)
       result.capture = true
       result.index   = captureIdx
       result.child   = inner
 
   of tkLBracket:
+    p.inCharClass = true   # first class token must not be extended-skipped
     p.advance()
     result = parseCharClass(p)
   
   of tkHyphen:
     # Outside a character class, '-' is just a literal character.
     p.advance()
-    result = node(rnChar, tok)
+    result = node(rnChar, tok, p.flags)
     result.ch = '-'
 
   else:
@@ -410,10 +521,11 @@ proc parseConcat(p: var RegexParser): RegexNode =
     # Empty alternation branch or group body: `a|`, `|a`, `()`.
     # The wholly empty pattern is rejected in `parse` instead.
     result = RegexNode(kind: rnEmpty, line: p.current.line,
-                       col: p.current.col, pos: p.current.pos)
+                       col: p.current.col, pos: p.current.pos,
+                       rxFlags: p.flags)
   of 1: return parts[0]
   else:
-    result = RegexNode(kind: rnConcat)
+    result = RegexNode(kind: rnConcat, rxFlags: p.flags)
     result.children = parts
 
 #
@@ -432,18 +544,26 @@ proc parseAlternation(p: var RegexParser): RegexNode =
     let tok = branches[0]
     result = RegexNode(kind: rnAlternation,
                        line: tok.line, col: tok.col, pos: tok.pos,
-                       children: branches)
+                       rxFlags: p.flags, children: branches)
 
 #
 # Public API
 #
-proc initRegexParser*(input: string): RegexParser =
+proc initRegexParser*(input: string; opts: RegexOptions): RegexParser =
   result.lexer = initRegexLexer(input)
-  result.current = result.lexer.getToken()
+  result.flags = opts
+  result.advance()
+
+proc initRegexParser*(mf: MemFile; opts: RegexOptions): RegexParser =
+  result.lexer = initRegexLexer(mf)
+  result.flags = opts
+  result.advance()
+
+proc initRegexParser*(input: string): RegexParser =
+  initRegexParser(input, defaultRegexOptions())
 
 proc initRegexParser*(mf: MemFile): RegexParser =
-  result.lexer = initRegexLexer(mf)
-  result.current = result.lexer.getToken()
+  initRegexParser(mf, defaultRegexOptions())
 
 proc parse*(p: var RegexParser): RegexNode =
   # Parse a single regex expression.

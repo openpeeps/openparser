@@ -5,7 +5,7 @@
 #          https://github.com/openpeeps/openparser
 
 import std/[strutils, strformat, bitops, sequtils]
-import ./[compiler, prefilter, simd]
+import ./[compiler, prefilter, simd, parser]
 import ./jit/compiler as jitcore
 export compiler
 
@@ -103,6 +103,18 @@ proc wordBoundaryAt(input: string, pos, inputLen: int): bool {.inline.} =
   let right = pos < inputLen and isWordChar(input[pos])
   left != right
 
+proc anchorStartAt(input: string, pos: int, multiLine: bool): bool {.inline.} =
+  ## '^' assertion: start of input, or (multiline) just after a '\n'.
+  pos == 0 or (multiLine and pos > 0 and input[pos - 1] == '\n')
+
+proc anchorEndAt(input: string, pos, inputLen: int,
+                 multiLine: bool): bool {.inline.} =
+  ## '$' assertion: end of input, or (multiline) just before a '\n'.
+  ## Non-multiline '$' intentionally matches only at the very end
+  ## (not before a trailing newline) — the JIT relies on the same rule.
+  pos == inputLen or
+    (multiLine and pos < inputLen and input[pos] == '\n')
+
 
 proc initRegexVM*(prog: Program): RegexVM =
   let n = prog.instrs.len + 1
@@ -145,9 +157,11 @@ proc addEpsilon(vm: var RegexVM, nxt: var PcSet,
   of opSave, opProgress:
     addEpsilon(vm, nxt, pc + 1, inputPos, inputLen, input)
   of opAnchorStart:
-    if inputPos == 0: addEpsilon(vm, nxt, pc + 1, inputPos, inputLen, input)
+    if anchorStartAt(input, inputPos, ins.neg):
+      addEpsilon(vm, nxt, pc + 1, inputPos, inputLen, input)
   of opAnchorEnd:
-    if inputPos == inputLen: addEpsilon(vm, nxt, pc + 1, inputPos, inputLen, input)
+    if anchorEndAt(input, inputPos, inputLen, ins.neg):
+      addEpsilon(vm, nxt, pc + 1, inputPos, inputLen, input)
   of opWordBoundary:
     let isBnd = wordBoundaryAt(input, inputPos, inputLen)
     if isBnd != ins.neg:
@@ -238,6 +252,9 @@ proc execFast(vm: var RegexVM, input: string, startPos: int): MatchResult =
         of opAnyChar:
           if not atEnd and ch != '\n':
             addEpsilon(vm, vm.pcNxt, pc + 1, sp + 1, inputLen, input)
+        of opAnyCharAll:
+          if not atEnd:
+            addEpsilon(vm, vm.pcNxt, pc + 1, sp + 1, inputLen, input)
         of opEscapeClass:
           if not atEnd and matchEscapeClass(char(ins.arg1), ch):
             addEpsilon(vm, vm.pcNxt, pc + 1, sp + 1, inputLen, input)
@@ -274,9 +291,9 @@ proc addRThread(vm: var RegexVM, queue: var seq[RThread],
     var t2 = t; t2.caps[ins.arg1] = inputPos; t2.pc = t.pc + 1; nextT(t2)
   of opProgress: next(t.pc + 1)
   of opAnchorStart:
-    if inputPos == 0: next(t.pc + 1)
+    if anchorStartAt(input, inputPos, ins.neg): next(t.pc + 1)
   of opAnchorEnd:
-    if inputPos == inputLen: next(t.pc + 1)
+    if anchorEndAt(input, inputPos, inputLen, ins.neg): next(t.pc + 1)
   of opWordBoundary:
     let isBnd = wordBoundaryAt(input, inputPos, inputLen)
     if isBnd != ins.neg:
@@ -380,6 +397,11 @@ proc execFull(vm: var RegexVM, input: string, startPos: int,
           addRThread(vm, nxt, RThread(pc: t.pc+1, caps: t.caps),
                      sp+1, inputLen, input)
           nxtHasThread = true
+      of opAnyCharAll:
+        if not atEnd:
+          addRThread(vm, nxt, RThread(pc: t.pc+1, caps: t.caps),
+                     sp+1, inputLen, input)
+          nxtHasThread = true
       of opEscapeClass:
         if not atEnd and matchEscapeClass(char(ins.arg1), ch):
           addRThread(vm, nxt, RThread(pc: t.pc+1, caps: t.caps),
@@ -441,6 +463,9 @@ proc execFrom(vm: var RegexVM, input: string, startPos, startPc: int): MatchResu
               addEpsilon(vm, vm.pcNxt, pc + 1, sp + 1, inputLen, input)
           of opAnyChar:
             if not atEnd and ch != '\n':
+              addEpsilon(vm, vm.pcNxt, pc + 1, sp + 1, inputLen, input)
+          of opAnyCharAll:
+            if not atEnd:
               addEpsilon(vm, vm.pcNxt, pc + 1, sp + 1, inputLen, input)
           of opEscapeClass:
             if not atEnd and matchEscapeClass(char(ins.arg1), ch):
@@ -1057,24 +1082,37 @@ iterator eachGroup*(m: MatchResult, input: string): (int, string) =
 #
 # Convenience one-liners
 #
-proc match*(pattern, input: string): MatchResult =
-  var vm = initRegexVM(compile(pattern))
+proc match*(pattern, input: string; opts: RegexOptions): MatchResult =
+  var vm = initRegexVM(compile(pattern, opts))
   result = vm.match(input)
   vm.closeRegexVM()
 
-proc find*(pattern, input: string): MatchResult =
-  var vm = initRegexVM(compile(pattern))
+proc match*(pattern, input: string): MatchResult =
+  match(pattern, input, defaultRegexOptions())
+
+proc find*(pattern, input: string; opts: RegexOptions): MatchResult =
+  var vm = initRegexVM(compile(pattern, opts))
   result = vm.find(input)
   vm.closeRegexVM()
 
-iterator matches*(pattern, input: string): MatchResult =
+proc find*(pattern, input: string): MatchResult =
+  find(pattern, input, defaultRegexOptions())
+
+iterator matches*(pattern, input: string; opts: RegexOptions): MatchResult =
   ## Yield all non-overlapping matches of `pattern` in `input`.
   ## `findAll` collects this iterator.
-  var vm = initRegexVM(compile(pattern))
+  var vm = initRegexVM(compile(pattern, opts))
   for m in vm.matches(input):
     yield m
   vm.closeRegexVM()
 
+iterator matches*(pattern, input: string): MatchResult =
+  for m in matches(pattern, input, defaultRegexOptions()):
+    yield m
+
+proc findAll*(pattern, input: string; opts: RegexOptions): seq[MatchResult] =
+  toSeq(matches(pattern, input, opts))
+
 proc findAll*(pattern, input: string): seq[MatchResult] =
-  toSeq(matches(pattern, input))
+  findAll(pattern, input, defaultRegexOptions())
 

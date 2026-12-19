@@ -550,6 +550,7 @@ SIMD-accelerated regex engine with a full parser, compiler, and VM.
 
 ```nim
 import openparser/regex
+import openparser/regex/parser  # for RegexOptions
 
 # Simple match — args are (pattern, input); match() is anchored at both
 # ends, so the pattern must consume the whole input string
@@ -577,9 +578,15 @@ if m.matched:
 # Character classes and quantifiers
 let email = match(r"[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}", "user@example.com")
 echo email.matched  # true
+
+# Flags: RegexOptions, or inline (?i) (?m) (?s) (?x) with (?-i) negation
+# and scoped forms like (?i:...)
+let ci = RegexOptions(caseInsensitive: true)
+echo match(r"hello", "HELLO", ci).matched   # true
+echo find(r"(?im)^hello$", "x\nHELLO").matched  # true (multiline + folded)
 ```
 
-**Features:** SSE2/AVX2/NEON acceleration with an optional native JIT, character classes, greedy and lazy quantifiers, alternation, capture groups (including `(?P<name>...)`), word boundaries, anchoring.
+**Features:** SSE2/AVX2/NEON acceleration with an optional native JIT, character classes, greedy and lazy quantifiers, alternation, capture groups (including `(?P<name>...)`), word boundaries, anchoring, and `i`/`m`/`s`/`x` flags as options or inline groups.
 
 ---
 

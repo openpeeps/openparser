@@ -1079,3 +1079,74 @@ suite "P0 conformance – escapes and quantifiers":
     check spans(r"\d*", "ab") == @[(0, 0), (1, 1), (2, 2)]
     check spans(r"a*?", "bb") == @[(0, 0), (1, 1), (2, 2)]
     check spans(r"a|", "ba") == @[(0, 0), (1, 2), (2, 2)]
+
+suite "Flags – RegexOptions and inline (?flags)":
+  test "caseInsensitive option folds literals and classes":
+    let ci = RegexOptions(caseInsensitive: true)
+    check match(r"hello", "HELLO", ci).matched
+    check match(r"[a-f]+", "ABEF", ci).matched
+    check not match(r"[^a]", "A", ci).matched
+    check match(r"[^a]", "b", ci).matched
+    check not match(r"hello", "HELLO").matched
+    let m = find(r"[a-f]+", "xxABEFxx", ci)
+    check m.matched and m.start == 2 and m.stop == 6
+
+  test "dotAll option lets . match newline":
+    let s = RegexOptions(dotAll: true)
+    check match(r"a.b", "a\nb", s).matched
+    check not match(r"a.b", "a\nb").matched
+    check match(r"(?s)<.+>", "<a\nb>").matched
+    check not match(r"<.+>", "<a\nb>").matched
+
+  test "multiLine option anchors at line boundaries":
+    let ml = RegexOptions(multiLine: true)
+    let m1 = find(r"^b", "a\nb", ml)
+    check m1.matched and m1.start == 2
+    let m2 = find(r"a$", "a\nb", ml)
+    check m2.matched and m2.start == 0 and m2.stop == 1
+    check not find(r"^b", "a\nb", defaultRegexOptions()).matched
+    check not find(r"a$", "a\nb", defaultRegexOptions()).matched
+    let all = findAll(r"(?m)^(\w+)", "zz\nabc")
+    check all.len == 2
+    check all[0].groupStr("zz\nabc", 1) == "zz"
+    check all[1].groupStr("zz\nabc", 1) == "abc"
+
+  test "extended option ignores whitespace and comments":
+    let x = RegexOptions(extended: true)
+    check match("a b\tc", "abc", x).matched
+    check match("a # comment\nb", "ab", x).matched
+    check match(r"(?x)[a ]+b", "a b").matched
+    check match(r"(?x)a\ b", "a b").matched
+    check not match("a b", "ab").matched
+
+  test "inline (?i) and scoped (?i:...)":
+    check match(r"(?i)hello", "HELLO").matched
+    check match(r"(?i:HELLO)world", "HELLOworld").matched
+    check not match(r"(?i:HELLO)world", "HELLOWorld").matched
+    check match(r"(a(?i)b)c", "aBc").matched
+    check not match(r"(a(?i)b)c", "aBC").matched
+
+  test "inline negation (?-i) and combinations":
+    check match(r"(?i)ab(?-i)cd", "ABcd").matched
+    check not match(r"(?i)ab(?-i)cd", "ABcD").matched
+    check match(r"a(?s).b", "a\nb").matched
+    check find(r"(?m)^b", "a\nb", defaultRegexOptions()).matched
+    check match(r"(?is)HELLO.WORLD", "hello\nworld").matched
+    check match("(?x)a b # hi\nc", "abc").matched
+
+  test "flags stay sound with literal-prefix patterns":
+    let ci = RegexOptions(caseInsensitive: true)
+    let m = find(r"Hello\s+\w+", "say HELLO world", ci)
+    check m.matched and m.start == 4 and m.stop == 15
+    check find(r"define\s+\w+", "x DEFINE foo", ci).matched
+
+  test "unsupported group syntax is an error":
+    expect(OpenParserRegexError): discard compile(r"(?q)x")
+    expect(OpenParserRegexError): discard compile(r"(?i")
+    expect(OpenParserRegexError): discard compile(r"(?=a)")
+    expect(OpenParserRegexError): discard compile(r"(?!a)")
+    expect(OpenParserRegexError): discard compile(r"(?>a)")
+    expect(OpenParserRegexError): discard compile(r"(?<=a)b")
+    expect(OpenParserRegexError): discard compile(r"(?<!a)b")
+    expect(OpenParserRegexError): discard compile(r"(?P=name)")
+    expect(OpenParserRegexError): discard compile(r"(?i--m)a")

@@ -14,7 +14,8 @@ import ./lexer
 type
   OpCode* = enum
     opChar          ## match exact character
-    opAnyChar       ## match any character (.)
+    opAnyChar       ## match any character except '\n' (.)
+    opAnyCharAll    ## match any character incl. '\n' ((?s).)
     opCharClass     ## match character class [abc] [^a-z]
     opEscapeClass   ## match \d \w \s \D \W \S
     opAnchorStart   ## assert position ^ 
@@ -31,11 +32,13 @@ type
     op*:     OpCode
     arg1*:   int          ## char ordinal / jump target / slot index
     arg2*:   int          ## second jump target (Split) / class index
-    neg*:    bool         ## negate match (opCharClass / opEscapeClass)
+    neg*:    bool         ## negate match (opCharClass / opEscapeClass);
+                          ## on anchors: multiline assertion ((?m)^ / (?m)$)
 
   CompiledClass* = object
     ## Stored separately; instructions reference by index
     negated*: bool
+    caseInsensitive*: bool  ## (?i): bitmap includes both letter cases
     items*:   seq[CharClassItem]
     bitmap*:  array[32, uint8]  ## 256-bit lookup: bitmap[byte shr 3] and (1u8 shl (byte and 7))
 
@@ -63,6 +66,10 @@ type
     numCaptures*: int      ## total capture slots (each group uses 2: open/close)
     shape*:       PatternShape   ## set by compiler from AST
     hasLazy*:     bool
+    specialFlags*: bool ## AST uses (?i)/(?m)/(?s) somewhere semantics-
+                        ## relevant: shape fast paths and the prefilter
+                        ## (both byte-exact) are disabled, JIT falls back
+                        ## for dotAll/multiline instructions
 
   Regex* = Program
 
@@ -260,6 +267,17 @@ proc buildClassBitmap*(cls: var CompiledClass) {.inline.} =
         setBitmapBit(cls.bitmap, byte(ci))
     else:
       setBitmapBit(cls.bitmap, item.ch.byte)
+  if cls.caseInsensitive:
+    # Fold ASCII letters: every set letter gains its opposite case.
+    # Done on the positive bitmap, before any negation is applied.
+    for c in 'a'..'z':
+      let b = byte(c)
+      if (cls.bitmap[b shr 3] and (1u8 shl (b and 7))) != 0:
+        setBitmapBit(cls.bitmap, byte(ord(c) - 32))
+    for c in 'A'..'Z':
+      let b = byte(c)
+      if (cls.bitmap[b shr 3] and (1u8 shl (b and 7))) != 0:
+        setBitmapBit(cls.bitmap, byte(ord(c) + 32))
 
 proc addClass(c: var RegexCompiler, cls: CompiledClass): int {.inline.} =
   result = c.prog.classes.len
@@ -340,16 +358,24 @@ proc compileNode(c: var RegexCompiler, n: RegexNode) =
   case n.kind
 
   of rnChar:
-    c.emit(Instr(op: opChar, arg1: ord(n.ch)))
+    if n.rxFlags.caseInsensitive and n.ch in {'a'..'z', 'A'..'Z'}:
+      # Case-folded literal: a one-char class whose bitmap carries both
+      # cases (also keeps the byte-exact prefilter/shape paths out).
+      let idx = c.addClass(CompiledClass(
+        caseInsensitive: true,
+        items: @[CharClassItem(isRange: false, ch: n.ch)]))
+      c.emit(Instr(op: opCharClass, arg1: idx))
+    else:
+      c.emit(Instr(op: opChar, arg1: ord(n.ch)))
 
   of rnDot:
-    c.emit(Instr(op: opAnyChar))
+    c.emit(Instr(op: if n.rxFlags.dotAll: opAnyCharAll else: opAnyChar))
 
   of rnAnchorStart:
-    c.emit(Instr(op: opAnchorStart))
+    c.emit(Instr(op: opAnchorStart, neg: n.rxFlags.multiLine))
 
   of rnAnchorEnd:
-    c.emit(Instr(op: opAnchorEnd))
+    c.emit(Instr(op: opAnchorEnd, neg: n.rxFlags.multiLine))
 
   of rnEscaped:
     ## \d \D \w \W \s \S  → escape class
@@ -371,7 +397,8 @@ proc compileNode(c: var RegexCompiler, n: RegexNode) =
       c.emit(Instr(op: opChar, arg1: ord(n.escape)))
 
   of rnCharClass:
-    let idx = c.addClass(CompiledClass(negated: n.negated, items: n.items))
+    let idx = c.addClass(CompiledClass(negated: n.negated,
+      caseInsensitive: n.rxFlags.caseInsensitive, items: n.items))
     c.emit(Instr(op: opCharClass, arg1: idx, neg: n.negated))
 
   of rnConcat:
@@ -582,22 +609,67 @@ proc detectProgramShape(ast: RegexNode): PatternShape =
 # Public API
 #
 
+proc classHasLetter(items: seq[CharClassItem]): bool =
+  for it in items:
+    if it.isEscape: continue
+    if it.isRange:
+      if (it.lo in {'a'..'z', 'A'..'Z'}) or
+         (it.hi in {'a'..'z', 'A'..'Z'}) or
+         (it.lo <= 'z' and it.hi >= 'a') or
+         (it.lo <= 'Z' and it.hi >= 'A'):
+        return true
+    elif it.ch in {'a'..'z', 'A'..'Z'}:
+      return true
+  false
+
+proc astHasSpecialFlags(n: RegexNode): bool =
+  ## True when some node carries flags that change its semantics:
+  ## case-insensitive letter literals/classes, dotAll dots, multiline
+  ## anchors. The byte-exact shape/prefilter fast paths are unsound for
+  ## such programs, so `compile` disables them. (Extended mode is
+  ## parse-time only and never appears here.)
+  case n.kind
+  of rnChar:
+    n.rxFlags.caseInsensitive and n.ch in {'a'..'z', 'A'..'Z'}
+  of rnCharClass:
+    n.rxFlags.caseInsensitive and classHasLetter(n.items)
+  of rnDot:
+    n.rxFlags.dotAll
+  of rnAnchorStart, rnAnchorEnd:
+    n.rxFlags.multiLine
+  of rnConcat, rnAlternation:
+    for child in n.children:
+      if astHasSpecialFlags(child): return true
+    false
+  of rnGroup:
+    astHasSpecialFlags(n.child)
+  of rnQuantifier:
+    astHasSpecialFlags(n.operand)
+  else:
+    false
+
 proc compile*(ast: RegexNode, numCaptures: int): Program =
   ## Compile from AST. numCaptures is needed to allocate capture slots, but
   ## is not stored in the Program itself (since it can be derived from the Save instructions)
   var c = RegexCompiler()
   c.prog.numCaptures = numCaptures
-  c.prog.shape       = detectProgramShape(ast)
+  c.prog.specialFlags = astHasSpecialFlags(ast)
+  c.prog.shape       = if c.prog.specialFlags: psNone
+                       else: detectProgramShape(ast)
   c.prog.hasLazy     = hasLazyNode(ast)
   c.compileNode(ast)
   c.emit(Instr(op: opMatch))
   result = c.prog
 
-proc compile*(input: string): Program =
-  ## Convenience wrapper: compile directly from pattern string.
-  var p = initRegexParser(input)
+proc compile*(input: string; opts: RegexOptions): Program =
+  ## Compile directly from pattern string with initial flags.
+  var p = initRegexParser(input, opts)
   let ast = p.parse()
   result = compile(ast, p.captureCount)
+
+proc compile*(input: string): Program =
+  ## Convenience wrapper: compile directly from pattern string.
+  compile(input, defaultRegexOptions())
 
 proc re*(input: string): Program {.inline.} =
   ## Convenience wrapper: compile directly from pattern string.
@@ -617,8 +689,11 @@ proc disassemble*(prog: Program): string =
         let repr = if ch in {' ' .. '~'}: &"'{ch}'" else: &"0x{ins.arg1:02x}"
         &"CHAR        {repr}"
       of opAnyChar:      "ANYCHAR"
-      of opAnchorStart:  "ANCHOR_START"
-      of opAnchorEnd:    "ANCHOR_END"
+      of opAnyCharAll:   "ANYCHAR_ALL"
+      of opAnchorStart:
+        if ins.neg: "ANCHOR_START_ML" else: "ANCHOR_START"
+      of opAnchorEnd:
+        if ins.neg: "ANCHOR_END_ML" else: "ANCHOR_END"
       of opEscapeClass:
         &"ESCAPE_CLASS  \\{char(ins.arg1)}"
       of opCharClass:
