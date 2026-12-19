@@ -16,28 +16,48 @@ Benchmarking the following regex engines:
 - [std/regex PCRE](https://nim-lang.org/docs/re.html)
 
 ```
-Pattern                                  openparser                nitely's regex                   reni                     stdlib(PCRE)
-----------------------------------------------------------------------------------------------------------------
-[a-zA-Z_]\w*                          *48.8   ms 315.3  MB/s     1267.9 ms 12.1   MB/s     162.1  ms 94.9   MB/s     55.6   ms 276.8  MB/s
-[A-Z_][A-Z0-9_]{2,}                    29.9   ms 514.8  MB/s     536.4  ms 28.7   MB/s     131.7  ms 116.8  MB/s    *24.7   ms 622.6  MB/s
-typedef\s+\w+\s+\w+                    6.3    ms 2429.5 MB/s     21.9   ms 703.7  MB/s     42.5   ms 362.1  MB/s    *5.8    ms 2635.1 MB/s
-struct\s+[a-zA-Z_]\w*                 *4.8    ms 3187.0 MB/s     39.2   ms 392.2  MB/s     29.2   ms 526.4  MB/s     7.6    ms 2034.0 MB/s
-enum\s+[a-zA-Z_]\w*                   *8.2    ms 1864.9 MB/s     23.2   ms 664.3  MB/s     62.1   ms 247.9  MB/s     9.1    ms 1690.5 MB/s
-(unsigned|signed)\s+\w+               *5.3    ms 2908.6 MB/s     555.7  ms 27.7   MB/s     62.5   ms 246.1  MB/s     8.1    ms 1903.9 MB/s
-[a-zA-Z_]\w*\s*\([^)]*\)              *17.0   ms 904.3  MB/s     977.6  ms 15.7   MB/s     103.1  ms 149.2  MB/s     52.3   ms 294.2  MB/s
-\w+\s+\w+\s*\([^)]*\);                *14.2   ms 1086.1 MB/s     406.6  ms 37.8   MB/s     46.6   ms 330.3  MB/s     16.5   ms 930.8  MB/s
-#define\s+\w+                         *2.8    ms 5591.9 MB/s     170.8  ms 90.1   MB/s     13.7   ms 1125.4 MB/s     9.6    ms 1602.1 MB/s
-"#include\s*[<\"][^>\"]+[>\"]"         0.8    ms 18489.7MB/s     7.4    ms 2091.0 MB/s    *0.7    ms 21913.7MB/s     5.0    ms 3055.3 MB/s
-#ifdef\s+\w+|#ifndef\s+\w+            *1.4    ms 11075.2MB/s     417.0  ms 36.9   MB/s     7.8    ms 1977.0 MB/s     7.9    ms 1937.5 MB/s
-0[xX][0-9a-fA-F]+                     *2.1    ms 7424.4 MB/s     23.1   ms 666.4  MB/s     7.4    ms 2091.3 MB/s     2.7    ms 5624.7 MB/s
-\d+[uUlL]*                            *6.5    ms 2372.5 MB/s     345.4  ms 44.5   MB/s     44.0   ms 349.8  MB/s     13.1   ms 1170.2 MB/s
-"[^"]*"                               *1.0    ms 15523.1MB/s     8.2    ms 1886.4 MB/s     1.2    ms 12426.0MB/s     1.0    ms 14877.6MB/s
-//[^\n]*                               1.3    ms 11636.5MB/s     7.5    ms 2044.9 MB/s     2.1    ms 7395.9 MB/s    *1.2    ms 12959.9MB/s
-/\*[^*]*\*+([^/*][^*]*\*+)*/           3.0    ms 5162.2 MB/s     50.1   ms 306.9  MB/s     7.1    ms 2160.9 MB/s    *2.1    ms 7239.3 MB/s
-\w+\s*\*+\s*\w+                       *10.1   ms 1526.9 MB/s     844.6  ms 18.2   MB/s     58.9   ms 261.3  MB/s     18.9   ms 813.9  MB/s
-const\s+\w+\s*\*                      *2.7    ms 5616.4 MB/s     11.2   ms 1377.7 MB/s     12.8   ms 1205.9 MB/s     8.8    ms 1756.1 MB/s
-^#                                     0.0    ms 5127808.0MB/s   4.7    ms 3278.0 MB/s     8.5    ms 1808.3 MB/s    *0.0    ms 7691712.0MB/s
-;\s*$                                 *2.2    ms 7050.1 MB/s     44.4   ms 346.2  MB/s     22.8   ms 674.5  MB/s     2.2    ms 6879.9 MB/s
+  Pattern                                  openparser        nitely          reni            stdlib(PCRE)
+  [a-zA-Z_]\w*                           89.8   ms 171.4  MB/s     1342.1 ms 11.5   MB/s     158.3  ms 97.2   MB/s    *57.1   ms 269.6  MB/s
+  [A-Z_][A-Z0-9_]{2,}                    36.8   ms 418.1  MB/s     561.4  ms 27.4   MB/s     138.1  ms 111.4  MB/s    *25.6   ms 601.1  MB/s
+  typedef\s+\w+\s+\w+                    6.9    ms 2237.9 MB/s     22.6   ms 681.0  MB/s     42.2   ms 364.5  MB/s    *6.1    ms 2512.8 MB/s
+  struct\s+[a-zA-Z_]\w*                 *5.5    ms 2809.8 MB/s     40.2   ms 382.8  MB/s     29.1   ms 529.2  MB/s     7.9    ms 1945.3 MB/s
+  enum\s+[a-zA-Z_]\w*                    9.5    ms 1622.2 MB/s     23.3   ms 660.0  MB/s     57.9   ms 265.5  MB/s    *9.4    ms 1644.2 MB/s
+  (unsigned|signed)\s+\w+               *5.6    ms 2753.4 MB/s     557.3  ms 27.6   MB/s     59.8   ms 257.1  MB/s     8.4    ms 1841.4 MB/s
+  [a-zA-Z_]\w*\s*\([^)]*\)              *18.9   ms 813.2  MB/s     992.8  ms 15.5   MB/s     98.8   ms 155.8  MB/s     53.2   ms 289.4  MB/s
+  \w+\s+\w+\s*\([^)]*\);                 30.8   ms 499.4  MB/s     408.8  ms 37.6   MB/s     46.2   ms 333.3  MB/s    *16.2   ms 951.8  MB/s
+  #define\s+\w+                         *3.3    ms 4680.1 MB/s     171.7  ms 89.6   MB/s     13.5   ms 1143.1 MB/s     9.5    ms 1616.4 MB/s
+  "#include\s*[<\"][^>\"]+[>\"]"         0.9    ms 17169.0MB/s     7.4    ms 2082.8 MB/s    *0.7    ms 22994.7MB/s     5.2    ms 2972.1 MB/s
+  #ifdef\s+\w+|#ifndef\s+\w+            *1.4    ms 11123.2MB/s     423.3  ms 36.3   MB/s     6.0    ms 2569.5 MB/s     7.9    ms 1935.5 MB/s
+  0[xX][0-9a-fA-F]+                     *2.2    ms 7072.8 MB/s     22.9   ms 672.1  MB/s     7.5    ms 2055.2 MB/s     2.5    ms 6061.2 MB/s
+  \d+[uUlL]*                            *7.2    ms 2146.4 MB/s     357.8  ms 43.0   MB/s     44.3   ms 347.6  MB/s     13.7   ms 1126.6 MB/s
+  "[^"]*"                               *0.9    ms 16541.3MB/s     9.1    ms 1684.2 MB/s     1.1    ms 14257.1MB/s     1.1    ms 13541.7MB/s
+  //[^\n]*                               1.5    ms 10187.7MB/s     7.5    ms 2039.7 MB/s     2.2    ms 7014.8 MB/s    *1.1    ms 13934.3MB/s
+  /\*[^*]*\*+([^/*][^*]*\*+)*/           2.3    ms 6557.3 MB/s     49.7   ms 309.8  MB/s     6.8    ms 2248.4 MB/s    *2.1    ms 7165.1 MB/s
+  \w+\s*\*+\s*\w+                       *13.5   ms 1137.2 MB/s     788.5  ms 19.5   MB/s     56.6   ms 272.0  MB/s     18.7   ms 821.6  MB/s
+  const\s+\w+\s*\*                      *3.1    ms 4925.8 MB/s     11.2   ms 1378.6 MB/s     12.3   ms 1255.5 MB/s     8.7    ms 1775.8 MB/s
+  ^#                                     0.0    ms 5127808.0MB/s   4.6    ms 3378.7 MB/s     7.6    ms 2035.9 MB/s    *0.0    ms 7691712.0MB/s
+  ;\s*$                                  2.7    ms 5622.6 MB/s     43.8   ms 351.5  MB/s     20.8   ms 741.2  MB/s    *2.3    ms 6794.8 MB/s
+  \b[A-Z][a-z]+\b                        257.3  ms 59.8   MB/s     510.0  ms 30.2   MB/s     103.5  ms 148.7  MB/s    *20.4   ms 755.8  MB/s
+  \b\w+_\w+\b                            236.9  ms 64.9   MB/s     717.1  ms 21.5   MB/s     26.4   ms 583.5  MB/s    *21.5   ms 714.6  MB/s
+  \b(int|void|char|static|extern)\b      271.4  ms 56.7   MB/s     1187.9 ms 13.0   MB/s     79.9   ms 192.5  MB/s    *26.0   ms 590.6  MB/s
+  (?:static|inline|extern)\s+            63.4   ms 242.8  MB/s     610.5  ms 25.2   MB/s     127.1  ms 121.0  MB/s    *10.4   ms 1472.9 MB/s
+  (unsigned|signed|const|volatile)\...   40.7   ms 378.1  MB/s     875.4  ms 17.6   MB/s     85.1   ms 180.9  MB/s    *14.2   ms 1083.3 MB/s
+  (\w+\s+){1,3}\w+                       377.5  ms 40.7   MB/s     1083.9 ms 14.2   MB/s     266.8  ms 57.7   MB/s    *75.3   ms 204.3  MB/s
+  ".*?"                                 *1.1    ms 14390.5MB/s     7.5    ms 2063.0 MB/s     3.8    ms 4011.3 MB/s     1.1    ms 13649.9MB/s
+  \(.*?\)                                21.9   ms 701.0  MB/s     340.3  ms 45.2   MB/s     115.6  ms 133.1  MB/s    *19.0   ms 809.1  MB/s
+  '[^']*'                                4.0    ms 3831.5 MB/s     403.1  ms 38.2   MB/s     4.0    ms 3843.9 MB/s    *3.9    ms 3945.5 MB/s
+  <[^>]+>                                0.7    ms 23558.1MB/s     1.3    ms 11583.9MB/s    *0.5    ms 31523.4MB/s     1.0    ms 15491.9MB/s
+  \w{4,}                                 50.8   ms 302.5  MB/s     1076.2 ms 14.3   MB/s     117.0  ms 131.4  MB/s    *50.3   ms 306.1  MB/s
+  \b\d{2,4}\b                            253.4  ms 60.7   MB/s     341.0  ms 45.1   MB/s     26.4   ms 582.0  MB/s    *9.5    ms 1620.3 MB/s
+  [0-9a-fA-F]{8,}                        259.3  ms 59.3   MB/s     654.1  ms 23.5   MB/s     156.5  ms 98.3   MB/s    *26.6   ms 578.7  MB/s
+  \b\d+\.\d+\b                           253.7  ms 60.6   MB/s    *0.6    ms 26707.3MB/s     0.7    ms 22359.6MB/s     9.4    ms 1631.7 MB/s
+  \S+                                    77.3   ms 199.1  MB/s     1080.1 ms 14.2   MB/s     107.7  ms 142.9  MB/s    *50.5   ms 304.7  MB/s
+  \.[a-zA-Z_]\w*                         0.8    ms 20483.9MB/s     0.6    ms 24652.9MB/s    *0.4    ms 41576.8MB/s     0.8    ms 19423.5MB/s
+  \w+\s*=\s*\d+                         *1.5    ms 10061.1MB/s     30.4   ms 506.6  MB/s     3.9    ms 3922.3 MB/s     14.5   ms 1058.5 MB/s
+  \b\w+(?=\()                            1964.3 ms 7.8    MB/s     2472.9 ms 6.2    MB/s    *25.7   ms 599.0  MB/s     29.2   ms 526.3  MB/s
+  (?i)typedef\s+\w+                      245.9  ms 62.6   MB/s     343.7  ms 44.8   MB/s     79.1   ms 194.5  MB/s    *6.0    ms 2550.7 MB/s
+  zzqq_notfound_\w+                     *0.8    ms 18357.3MB/s     7.7    ms 1996.0 MB/s     1.0    ms 16176.1MB/s     2.9    ms 5386.4 MB/s
+  namespace\s+\w+                        5.4    ms 2869.0 MB/s     12.0   ms 1285.9 MB/s     27.8   ms 552.6  MB/s    *5.3    ms 2917.4 MB/s
 
 * = fastest engine for this pattern
 ```

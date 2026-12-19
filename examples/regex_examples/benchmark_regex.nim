@@ -155,6 +155,15 @@ proc printResult(r: BenchResult) =
   echo ""
   allResults.add(r)
 
+proc benchAll(pattern, inputDesc, input: string) =
+  ## Run one pattern on all four engines, in summary-table order
+  ## (openparser, nitely, stdlib, reni). printSummary groups results
+  ## by pattern in consecutive blocks of four, so keep this order.
+  printResult bench(pattern, inputDesc, input, openparser)
+  printResult bench(pattern, inputDesc, input, nitely)
+  printResult bench(pattern, inputDesc, input, stdlib)
+  printResult bench(pattern, inputDesc, input, reni)
+
 proc printSummary() =
   echo "\n" & "=".repeat(90)
   echo "  SUMMARY"
@@ -236,103 +245,82 @@ echo &"Size   : {inputLen} bytes  ({inputLen.float/1_000_000:.2f} MB)  {lineCoun
 # ---------------------------------------------------------------------------
 
 section("Identifier patterns")
-printResult bench(r"[a-zA-Z_]\w*",           path, input, openparser)
-printResult bench(r"[a-zA-Z_]\w*",           path, input, nitely)
-printResult bench(r"[a-zA-Z_]\w*",           path, input, stdlib)
-printResult bench(r"[a-zA-Z_]\w*",           path, input, reni)
-printResult bench(r"[A-Z_][A-Z0-9_]{2,}",    path, input, openparser)  # macros / constants
-printResult bench(r"[A-Z_][A-Z0-9_]{2,}",    path, input, nitely)
-printResult bench(r"[A-Z_][A-Z0-9_]{2,}",    path, input, stdlib)
-printResult bench(r"[A-Z_][A-Z0-9_]{2,}",    path, input, reni)
+benchAll(r"[a-zA-Z_]\w*",          path, input)  # identifiers
+benchAll(r"[A-Z_][A-Z0-9_]{2,}",   path, input)  # macros / constants
 
 section("Type & declaration patterns")
-printResult bench(r"typedef\s+\w+\s+\w+",    path, input, openparser)
-printResult bench(r"typedef\s+\w+\s+\w+",    path, input, nitely)
-printResult bench(r"typedef\s+\w+\s+\w+",    path, input, stdlib)
-printResult bench(r"typedef\s+\w+\s+\w+",    path, input, reni)
-printResult bench(r"struct\s+[a-zA-Z_]\w*",  path, input, openparser)
-printResult bench(r"struct\s+[a-zA-Z_]\w*",  path, input, nitely)
-printResult bench(r"struct\s+[a-zA-Z_]\w*",  path, input, stdlib)
-printResult bench(r"struct\s+[a-zA-Z_]\w*",  path, input, reni)
-printResult bench(r"enum\s+[a-zA-Z_]\w*",    path, input, openparser)
-printResult bench(r"enum\s+[a-zA-Z_]\w*",    path, input, nitely)
-printResult bench(r"enum\s+[a-zA-Z_]\w*",    path, input, stdlib)
-printResult bench(r"enum\s+[a-zA-Z_]\w*",    path, input, reni)
-printResult bench(r"(unsigned|signed)\s+\w+", path, input, openparser)
-printResult bench(r"(unsigned|signed)\s+\w+", path, input, nitely)
-printResult bench(r"(unsigned|signed)\s+\w+", path, input, stdlib)
-printResult bench(r"(unsigned|signed)\s+\w+", path, input, reni)
+benchAll(r"typedef\s+\w+\s+\w+",    path, input)
+benchAll(r"struct\s+[a-zA-Z_]\w*",  path, input)
+benchAll(r"enum\s+[a-zA-Z_]\w*",    path, input)
+benchAll(r"(unsigned|signed)\s+\w+", path, input)
 
 section("Function signatures")
-printResult bench(r"[a-zA-Z_]\w*\s*\([^)]*\)", path, input, openparser)  # any call/decl
-printResult bench(r"[a-zA-Z_]\w*\s*\([^)]*\)", path, input, nitely)
-printResult bench(r"[a-zA-Z_]\w*\s*\([^)]*\)", path, input, stdlib)
-printResult bench(r"[a-zA-Z_]\w*\s*\([^)]*\)", path, input, reni)
-printResult bench(r"\w+\s+\w+\s*\([^)]*\);",   path, input, openparser)  # forward decl
-printResult bench(r"\w+\s+\w+\s*\([^)]*\);",   path, input, nitely)
-printResult bench(r"\w+\s+\w+\s*\([^)]*\);",   path, input, stdlib)
-printResult bench(r"\w+\s+\w+\s*\([^)]*\);",   path, input, reni)
+benchAll(r"[a-zA-Z_]\w*\s*\([^)]*\)", path, input)  # any call/decl
+benchAll(r"\w+\s+\w+\s*\([^)]*\);",   path, input)  # forward decl
 
 section("Preprocessor directives")
-printResult bench(r"#define\s+\w+",                    path, input, openparser)
-printResult bench(r"#define\s+\w+",                    path, input, nitely)
-printResult bench(r"#define\s+\w+",                    path, input, stdlib)
-printResult bench(r"#define\s+\w+",                    path, input, reni)
-printResult bench("\"#include\\s*[<\\\"][^>\\\"]+[>\\\"]\"", path, input, openparser)
-printResult bench("\"#include\\s*[<\\\"][^>\\\"]+[>\\\"]\"", path, input, nitely)
-printResult bench("\"#include\\s*[<\\\"][^>\\\"]+[>\\\"]\"", path, input, stdlib)
-printResult bench("\"#include\\s*[<\\\"][^>\\\"]+[>\\\"]\"", path, input, reni)
-printResult bench(r"#ifdef\s+\w+|#ifndef\s+\w+",       path, input, openparser)
-printResult bench(r"#ifdef\s+\w+|#ifndef\s+\w+",       path, input, nitely)
-printResult bench(r"#ifdef\s+\w+|#ifndef\s+\w+",       path, input, stdlib)
-printResult bench(r"#ifdef\s+\w+|#ifndef\s+\w+",       path, input, reni)
+benchAll(r"#define\s+\w+",                    path, input)
+benchAll("\"#include\\s*[<\\\"][^>\\\"]+[>\\\"]\"", path, input)
+benchAll(r"#ifdef\s+\w+|#ifndef\s+\w+",       path, input)
 
 section("Literals & constants")
-printResult bench(r"0[xX][0-9a-fA-F]+",   path, input, openparser)  # hex literals
-printResult bench(r"0[xX][0-9a-fA-F]+",   path, input, nitely)
-printResult bench(r"0[xX][0-9a-fA-F]+",   path, input, stdlib)
-printResult bench(r"0[xX][0-9a-fA-F]+",   path, input, reni)
-printResult bench(r"\d+[uUlL]*",          path, input, openparser)  # int literals
-printResult bench(r"\d+[uUlL]*",          path, input, nitely)
-printResult bench(r"\d+[uUlL]*",          path, input, stdlib)
-printResult bench(r"\d+[uUlL]*",          path, input, reni)
-printResult bench("\"[^\"]*\"",           path, input, openparser)  # string literals  ← regular string
-printResult bench("\"[^\"]*\"",           path, input, nitely)
-printResult bench("\"[^\"]*\"",           path, input, stdlib)
-printResult bench("\"[^\"]*\"",           path, input, reni)
+benchAll(r"0[xX][0-9a-fA-F]+",   path, input)  # hex literals
+benchAll(r"\d+[uUlL]*",          path, input)  # int literals
+benchAll("\"[^\"]*\"",           path, input)  # string literals
 
 section("Comments")
-printResult bench(r"//[^\n]*",               path, input, openparser)  # line comments
-printResult bench(r"//[^\n]*",               path, input, nitely)
-printResult bench(r"//[^\n]*",               path, input, stdlib)
-printResult bench(r"//[^\n]*",               path, input, reni)
-printResult bench(r"/\*[^*]*\*+([^/*][^*]*\*+)*/", path, input, openparser)  # block comments
-printResult bench(r"/\*[^*]*\*+([^/*][^*]*\*+)*/", path, input, nitely)
-printResult bench(r"/\*[^*]*\*+([^/*][^*]*\*+)*/", path, input, stdlib)
-printResult bench(r"/\*[^*]*\*+([^/*][^*]*\*+)*/", path, input, reni)
+benchAll(r"//[^\n]*",               path, input)  # line comments
+benchAll(r"/\*[^*]*\*+([^/*][^*]*\*+)*/", path, input)  # block comments
 
 section("Pointer & reference patterns")
-printResult bench(r"\w+\s*\*+\s*\w+",        path, input, openparser)
-printResult bench(r"\w+\s*\*+\s*\w+",        path, input, nitely)
-printResult bench(r"\w+\s*\*+\s*\w+",        path, input, stdlib)
-printResult bench(r"\w+\s*\*+\s*\w+",        path, input, reni)
-printResult bench(r"const\s+\w+\s*\*",       path, input, openparser)
-printResult bench(r"const\s+\w+\s*\*",       path, input, nitely)
-printResult bench(r"const\s+\w+\s*\*",       path, input, stdlib)
-printResult bench(r"const\s+\w+\s*\*",       path, input, reni)
+benchAll(r"\w+\s*\*+\s*\w+",        path, input)
+benchAll(r"const\s+\w+\s*\*",       path, input)
 
 section("Anchored / worst-case patterns")
 # NOTE: reni follows Oniguruma anchor semantics (^/$ match at line
 # boundaries; \A/\z are the string anchors), so its match counts differ
 # from the string-anchored engines on the two rows below. The patterns
 # are kept identical across engines for comparability.
-printResult bench(r"^#",                     path, input, openparser)  # lines starting with #
-printResult bench(r"^#",                     path, input, nitely)
-printResult bench(r"^#",                     path, input, stdlib)
-printResult bench(r"^#",                     path, input, reni)
-printResult bench(r";\s*$",                  path, input, openparser)  # lines ending with ;
-printResult bench(r";\s*$",                  path, input, nitely)
-printResult bench(r";\s*$",                  path, input, stdlib)
-printResult bench(r";\s*$",                  path, input, reni)
+benchAll(r"^#",                     path, input)  # lines starting with #
+benchAll(r";\s*$",                  path, input)  # lines ending with ;
+
+section("Word boundaries")
+benchAll(r"\b[A-Z][a-z]+\b",                path, input)  # CamelCase words
+benchAll(r"\b\w+_\w+\b",                    path, input)  # snake_case names
+benchAll(r"\b(int|void|char|static|extern)\b", path, input)  # C keywords
+
+section("Alternation & groups")
+benchAll(r"(?:static|inline|extern)\s+",          path, input)  # non-capturing alternation
+benchAll(r"(unsigned|signed|const|volatile)\s+\w+", path, input)  # qualifier alternation
+benchAll(r"(\w+\s+){1,3}\w+",                      path, input)  # quantified group
+
+section("Lazy quantifiers")
+benchAll("\".*?\"",     path, input)  # lazy string literal
+benchAll(r"\(.*?\)",    path, input)  # shortest parenthesised span
+benchAll(r"'[^']*'",    path, input)  # single-quoted spans
+benchAll(r"<[^>]+>",    path, input)  # angle-bracket spans (<...> includes, generics)
+
+section("Bounded quantifiers")
+benchAll(r"\w{4,}",            path, input)  # long words (n, minimum)
+benchAll(r"\b\d{2,4}\b",       path, input)  # 2-4 digit numbers
+benchAll(r"[0-9a-fA-F]{8,}",   path, input)  # long hex runs
+
+section("Character classes & tokens")
+benchAll(r"\b\d+\.\d+\b",       path, input)  # decimal floats
+benchAll(r"\S+",                path, input)  # non-whitespace tokens
+# NOTE: a bare `[ \t]+` row was dropped here: reni needs ~100 s for it
+# on the 15 MB header (quadratic scan), which dominates every run.
+benchAll(r"\.[a-zA-Z_]\w*",     path, input)  # member access (dense in JS)
+
+section("Assignments & lookahead")
+benchAll(r"\w+\s*=\s*\d+",  path, input)  # numeric assignment (inner literal '=')
+benchAll(r"\b\w+(?=\()",     path, input)  # function names via lookahead
+
+section("Inline flags")
+benchAll(r"(?i)typedef\s+\w+", path, input)  # case-insensitive literal prefix
+
+section("No-match patterns (full scan)")
+benchAll(r"zzqq_notfound_\w+", path, input)  # absent literal: pure prefilter scan
+benchAll(r"namespace\s+\w+",   path, input)  # absent keyword in C/JS inputs
 
 printSummary()
