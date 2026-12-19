@@ -139,6 +139,135 @@ proc closeRegexVM*(vm: var RegexVM) =
 proc hasJit(vm: RegexVM): bool {.inline.} =
   when defined(noRegexJit): false else: vm.jit.fn != nil
 
+#
+# Lookahead assertion evaluation
+#
+# A lookahead body is compiled as a sub-program in `prog.asserts` with
+# the same capture-slot layout as the enclosing program. Running it
+# anchored at the current position answers the assertion; captures it
+# recorded merge into the enclosing thread on positive success.
+# This is a plain priority-ordered Pike loop (no skip loops, no JIT):
+# assertions are expected to be short and this keeps one semantics
+# implementation for lookahead everywhere.
+#
+
+proc execAssertProg(prog: Program, input: string,
+                    startPos: int): MatchResult
+
+proc assertClosure(prog: Program, queue: var seq[RThread], t: RThread,
+                   inputPos, inputLen: int, input: string,
+                   visited: var seq[uint32], gen: uint32) =
+  if t.pc < 0 or t.pc >= prog.instrs.len: return
+  if visited[t.pc] == gen: return
+  visited[t.pc] = gen
+  let ins = prog.instrs[t.pc]
+  template next(newPc: int) =
+    assertClosure(prog, queue, RThread(pc: newPc, caps: t.caps),
+                  inputPos, inputLen, input, visited, gen)
+  template nextT(nt: RThread) =
+    assertClosure(prog, queue, nt, inputPos, inputLen, input, visited, gen)
+  case ins.op
+  of opJmp:
+    next(ins.arg1)
+  of opSplit:
+    next(ins.arg1); next(ins.arg2)
+  of opSplitLazy:
+    next(ins.arg2); next(ins.arg1)
+  of opSave:
+    var t2 = t
+    if ins.arg1 >= 0 and ins.arg1 < t2.caps.len:
+      t2.caps[ins.arg1] = inputPos
+    t2.pc = t.pc + 1
+    nextT(t2)
+  of opProgress:
+    next(t.pc + 1)
+  of opAnchorStart:
+    if anchorStartAt(input, inputPos, ins.neg): next(t.pc + 1)
+  of opAnchorEnd:
+    if anchorEndAt(input, inputPos, inputLen, ins.neg): next(t.pc + 1)
+  of opWordBoundary:
+    if wordBoundaryAt(input, inputPos, inputLen) != ins.neg:
+      next(t.pc + 1)
+  of opLookahead:
+    if ins.arg1 >= 0 and ins.arg1 < prog.asserts.len:
+      let r = execAssertProg(prog.asserts[ins.arg1], input, inputPos)
+      if r.matched != ins.neg:
+        var t2 = t
+        if r.matched:
+          # Merge captures recorded inside the assertion (same slot
+          # layout); slots the sub-run left at -1 keep outer values.
+          let n = min(t2.caps.len, r.captures.len)
+          for i in 0 ..< n:
+            if r.captures[i] >= 0: t2.caps[i] = r.captures[i]
+        t2.pc = t.pc + 1
+        nextT(t2)
+  else:
+    queue.add(t)
+
+proc execAssertProg(prog: Program, input: string,
+                    startPos: int): MatchResult =
+  ## Run `prog` anchored at `startPos` (prefix match: any end position
+  ## counts). Mirrors execFull's priority rules so captures inside a
+  ## lookahead obey greedy/lazy ordering.
+  let inputLen = input.len
+  var visited = newSeq[uint32](prog.instrs.len + 1)
+  var gen: uint32 = 1
+  var cur, nxt: seq[RThread]
+  let initCaps = newSeqWith(prog.numCaptures * 2, -1)
+  assertClosure(prog, cur, RThread(pc: 0, caps: initCaps),
+                startPos, inputLen, input, visited, gen)
+  result = noMatch()
+  var sp = startPos
+  while true:
+    inc gen
+    nxt.setLen(0)
+    let ch = if sp < inputLen: input[sp] else: '\0'
+    let atEnd = sp == inputLen
+    var nxtHasThread = false
+    for t in cur:
+      if t.pc < 0 or t.pc >= prog.instrs.len: continue
+      let ins = prog.instrs[t.pc]
+      case ins.op
+      of opMatch:
+        if not nxtHasThread:
+          return MatchResult(matched: true, start: startPos,
+                             stop: sp, captures: t.caps)
+        if not result.matched or sp > result.stop:
+          result = MatchResult(matched: true, start: startPos,
+                               stop: sp, captures: t.caps)
+      of opChar:
+        if not atEnd and ord(ch) == ins.arg1:
+          assertClosure(prog, nxt, RThread(pc: t.pc + 1, caps: t.caps),
+                        sp + 1, inputLen, input, visited, gen)
+          nxtHasThread = true
+      of opAnyChar:
+        if not atEnd and ch != '\n':
+          assertClosure(prog, nxt, RThread(pc: t.pc + 1, caps: t.caps),
+                        sp + 1, inputLen, input, visited, gen)
+          nxtHasThread = true
+      of opAnyCharAll:
+        if not atEnd:
+          assertClosure(prog, nxt, RThread(pc: t.pc + 1, caps: t.caps),
+                        sp + 1, inputLen, input, visited, gen)
+          nxtHasThread = true
+      of opEscapeClass:
+        if not atEnd and matchEscapeClass(char(ins.arg1), ch):
+          assertClosure(prog, nxt, RThread(pc: t.pc + 1, caps: t.caps),
+                        sp + 1, inputLen, input, visited, gen)
+          nxtHasThread = true
+      of opCharClass:
+        if not atEnd and ins.arg1 >= 0 and ins.arg1 < prog.classes.len and
+           matchCharClass(prog.classes[ins.arg1], ch):
+          assertClosure(prog, nxt, RThread(pc: t.pc + 1, caps: t.caps),
+                        sp + 1, inputLen, input, visited, gen)
+          nxtHasThread = true
+      else:
+        discard
+    if atEnd: break
+    if nxt.len == 0: break
+    cur = nxt
+    inc sp
+
 proc addEpsilon(vm: var RegexVM, nxt: var PcSet,
                 pc, inputPos, inputLen: int; input: string) =
   # Follow all epsilon transitions from `pc`, parking consuming PCs into `nxt`.
@@ -169,6 +298,12 @@ proc addEpsilon(vm: var RegexVM, nxt: var PcSet,
     let isBnd = wordBoundaryAt(input, inputPos, inputLen)
     if isBnd != ins.neg:
       addEpsilon(vm, nxt, pc + 1, inputPos, inputLen, input)
+  of opLookahead:
+    # Fast path (no captures anywhere): boolean check only.
+    if ins.arg1 >= 0 and ins.arg1 < vm.prog.asserts.len:
+      let r = execAssertProg(vm.prog.asserts[ins.arg1], input, inputPos)
+      if r.matched != ins.neg:
+        addEpsilon(vm, nxt, pc + 1, inputPos, inputLen, input)
   else:
     nxt.inclPc(pc)   ## consuming instruction — park for character step
 
@@ -301,6 +436,17 @@ proc addRThread(vm: var RegexVM, queue: var seq[RThread],
     let isBnd = wordBoundaryAt(input, inputPos, inputLen)
     if isBnd != ins.neg:
       next(t.pc + 1)
+  of opLookahead:
+    if ins.arg1 >= 0 and ins.arg1 < vm.prog.asserts.len:
+      let r = execAssertProg(vm.prog.asserts[ins.arg1], input, inputPos)
+      if r.matched != ins.neg:
+        var t2 = t
+        if r.matched:
+          let n = min(t2.caps.len, r.captures.len)
+          for i in 0 ..< n:
+            if r.captures[i] >= 0: t2.caps[i] = r.captures[i]
+        t2.pc = t.pc + 1
+        nextT(t2)
   else:
     queue.add(t)
 

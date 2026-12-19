@@ -27,6 +27,9 @@ type
     opSave          ## save current position into capture slot
     opProgress      ## guard against zero-width infinite loops
     opWordBoundary  ## assert word boundary: \b (neg=false) or \B (neg=true)
+    opLookahead     ## zero-width assertion: sub-program in `asserts[arg1]`
+                    ## must (neg=false) or must not (neg=true) match at the
+                    ## current position; captures inside merge on success
 
   Instr* = object
     op*:     OpCode
@@ -72,6 +75,10 @@ type
                         ## for multiline-anchor instructions
     groupNames*: seq[string] ## capture group names by index-1; "" for
                              ## unnamed groups. Use `groupName` to look up.
+    asserts*: seq[Program]   ## lookahead sub-programs, referenced by
+                             ## index from opLookahead instructions;
+                             ## compiled with the same capture-slot layout
+                             ## as the enclosing program so captures merge
 
   Regex* = Program
 
@@ -207,7 +214,8 @@ proc progCanBeEmpty*(prog: Program): bool =
     of opSplit, opSplitLazy:
       stack.add(prog.instrs[pc].arg1)
       stack.add(prog.instrs[pc].arg2)
-    of opSave, opProgress, opAnchorStart, opAnchorEnd, opWordBoundary:
+    of opSave, opProgress, opAnchorStart, opAnchorEnd, opWordBoundary,
+       opLookahead:
       stack.add(pc + 1)  # zero-width: no input consumed
     else:
       discard  # consuming op: this path needs input
@@ -297,6 +305,8 @@ proc hasLazyNode(n: RegexNode): bool =
       if hasLazyNode(c): return true
   of rnGroup:
     return hasLazyNode(n.child)
+  of rnLookahead:
+    return hasLazyNode(n.body)
   else: discard
   false
 
@@ -304,6 +314,7 @@ proc hasLazyNode(n: RegexNode): bool =
 # Core compiler  (AST → instruction stream)
 #
 proc compileNode(c: var RegexCompiler, n: RegexNode)
+proc astHasSpecialFlags(n: RegexNode): bool
 
 proc compileQuantifier(c: var RegexCompiler, n: RegexNode) =
   let minRep = n.min
@@ -438,6 +449,19 @@ proc compileNode(c: var RegexCompiler, n: RegexNode) =
       c.emit(Instr(op: opSave, arg1: closeSlot))
   of rnQuantifier:
     compileQuantifier(c, n)
+
+  of rnLookahead:
+    # Compile the assertion body as a sub-program with the same
+    # capture-slot layout, and emit a zero-width opLookahead. The VM
+    # runs the sub-program anchored at the current position.
+    var sub = RegexCompiler()
+    sub.prog.numCaptures = c.prog.numCaptures
+    sub.prog.specialFlags = astHasSpecialFlags(n.body)
+    sub.compileNode(n.body)
+    sub.emit(Instr(op: opMatch))
+    let idx = c.prog.asserts.len
+    c.prog.asserts.add(sub.prog)
+    c.emit(Instr(op: opLookahead, arg1: idx, neg: n.negative))
 
   of rnEmpty:
     discard   # empty branch/group body emits no instructions
@@ -645,6 +669,8 @@ proc astHasSpecialFlags(n: RegexNode): bool =
     false
   of rnGroup:
     astHasSpecialFlags(n.child)
+  of rnLookahead:
+    astHasSpecialFlags(n.body)
   of rnQuantifier:
     astHasSpecialFlags(n.operand)
   else:
@@ -656,6 +682,8 @@ proc collectGroupNames(n: RegexNode, names: var seq[string]) =
     if n.capture and n.index >= 0 and n.index < names.len:
       names[n.index] = n.groupName   # AST index is 0-based; group 1 = index 0
     collectGroupNames(n.child, names)
+  of rnLookahead:
+    collectGroupNames(n.body, names)
   of rnConcat, rnAlternation:
     for child in n.children:
       collectGroupNames(child, names)
@@ -758,6 +786,8 @@ proc disassemble*(prog: Program): string =
       of opProgress:     "PROGRESS"
       of opWordBoundary:
         if ins.neg: "WORD_BOUNDARY \\B" else: "WORD_BOUNDARY \\b"
+      of opLookahead:
+        if ins.neg: "LOOKAHEAD_NEG #" & $ins.arg1 else: "LOOKAHEAD #" & $ins.arg1
     lines.add(prefix & s)
   result = lines.join("\n")
 

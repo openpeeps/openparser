@@ -1143,9 +1143,9 @@ suite "Flags – RegexOptions and inline (?flags)":
   test "unsupported group syntax is an error":
     expect(OpenParserRegexError): discard compile(r"(?q)x")
     expect(OpenParserRegexError): discard compile(r"(?i")
-    expect(OpenParserRegexError): discard compile(r"(?=a)")
-    expect(OpenParserRegexError): discard compile(r"(?!a)")
-    expect(OpenParserRegexError): discard compile(r"(?>a)")
+    expect(OpenParserRegexError): discard compile(r"(?=a")
+    # (?!...) and (?=...) are supported lookahead (see Lookahead suite);
+    # atomic groups (?>...) remain an error:
     expect(OpenParserRegexError): discard compile(r"(?<=a)b")
     expect(OpenParserRegexError): discard compile(r"(?<!a)b")
     expect(OpenParserRegexError): discard compile(r"(?P=name)")
@@ -1272,3 +1272,59 @@ suite "API – replace, split, isMatch, offsets, quoteMeta":
       check e.pos >= 0
       check e.msg.len > 0
     check caught
+
+suite "Lookahead – (?=...) and (?!...)":
+  test "positive lookahead is zero-width":
+    let m = find(r"(?=\d)\w+", "abc123", defaultRegexOptions())
+    check m.matched and m.start == 3 and m.stop == 6
+    check match(r"a(?=b)b", "ab").matched
+    check not match(r"a(?=b)c", "ac").matched
+    check match(r"x(?=$)", "x").matched
+
+  test "negative lookahead":
+    check match(r"a(?!b).", "ac").matched
+    check not match(r"a(?!b).", "ab").matched
+    check find(r"\w+(?!@)", "wow!", defaultRegexOptions()).matched
+
+  test "trailing-context idiom":
+    let m = find(r"\w+(?=!)", "wow!zion", defaultRegexOptions())
+    check m.matched and m.start == 0 and m.stop == 3
+    let all = findAll(r"\d+(?=px)", "100px 50em 200px")
+    check all.len == 2
+    check all[0].start == 0 and all[0].stop == 3
+    check all[1].start == 11 and all[1].stop == 14
+
+  test "captures inside positive lookahead persist":
+    let m = find(r"(?=(\d+))\d", "123", defaultRegexOptions())
+    check m.matched
+    check m.groupStr("123", 1) == "123"
+    let ml = find(r"(?=(\d+?))\d", "123", defaultRegexOptions())
+    check ml.matched
+    check ml.groupStr("123", 1) == "1"
+
+  test "captures inside negative lookahead do not participate":
+    let m = match(r"(?!(a))b", "b")
+    check m.matched
+    check not m.group(1).matched
+    check m.groupStr("b", 1) == ""
+
+  test "nested lookahead and flags inside":
+    check match(r"(?=(?=a)a)a", "a").matched
+    check match(r"(?i)(?=HELLO)hello", "HELLO").matched
+    check find(r"(?m)(?=^b)b", "a\nb", defaultRegexOptions()).matched
+    check not find(r"(?=^b)b", "a\nb", defaultRegexOptions()).matched
+
+  test "quantified lookahead terminates on empty loops":
+    var spans: seq[tuple[start, stop: int]] = @[]
+    for m in findAll(r"(?=a)*", "aa"):
+      spans.add((m.start, m.stop))
+    check spans == @[(0, 0), (1, 1), (2, 2)]
+
+  test "lookahead is zero-width for replace and split":
+    var rvm = initRegexVM(compile(r"\d+(?=px)"))
+    check rvm.replace("100px 50em", "N") == "Npx 50em"
+    rvm.closeRegexVM()
+    check regexSplit(r"\d+(?=px)", "100px") == @["", "px"]
+
+  test "atomic groups still rejected":
+    expect(OpenParserRegexError): discard compile(r"(?>a)")

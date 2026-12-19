@@ -32,6 +32,7 @@ type
     rnCharClass     # [abc] [^a-z]
     rnQuantifier    # A{n,m}  A*  A+  A?
     rnEmpty         # empty branch/group body: a|  (|x)  ()
+    rnLookahead     # (?=...) positive / (?!...) negative assertion
 
   RegexQuantifierKind* = enum
     rqStar          # *  → {0, ∞}
@@ -65,6 +66,9 @@ type
       max*: int               # -1 = infinity
       lazy*: bool
       operand*: RegexNode
+    of rnLookahead:
+      negative*: bool         # true for (?!...), false for (?=...)
+      body*: RegexNode
 
   CharClassItem* {.acyclic.} = object
     case isRange*: bool
@@ -366,9 +370,20 @@ proc parseAtom(p: var RegexParser): RegexNode =
     p.advance()
     if p.current.kind == tkQuestion:
       p.advance()
-      if p.current.kind == tkChar and p.current.lexeme in ["=", "!", ">"]:
-        p.lexer.error("Group syntax '(?" & p.current.lexeme &
-          "...' (lookaround/atomic group) is not supported")
+      if p.current.kind == tkChar and p.current.lexeme in ["=", "!"]:
+        # Lookahead assertion (?=...) / (?!...): zero-width, captures
+        # inside a positive lookahead are retained (PCRE semantics).
+        let negated = p.current.lexeme == "!"
+        p.advance()
+        let savedFlags = p.flags
+        let inner = parseAlternation(p)
+        p.flags = savedFlags
+        eat(p, tkRParen)
+        result = node(rnLookahead, tok, p.flags)
+        result.negative = negated
+        result.body = inner
+      elif p.current.kind == tkChar and p.current.lexeme == ">":
+        p.lexer.error("Atomic group '(?>...)' is not supported")
       elif p.current.kind == tkChar and p.current.lexeme == "#":
         # Comment group (?#...) — skip to ')', matches empty
         while not p.atEnd() and p.current.kind != tkRParen:
@@ -611,6 +626,8 @@ proc `$`*(n: RegexNode, indent = 0): string =
       if item.isRange: s.add(pad & "  Range(" & $item.lo & "-" & $item.hi & ")\n")
       else:            s.add(pad & "  Char(" & $item.ch & ")\n")
     s
+  of rnLookahead:
+    pad & "Lookahead(negative=" & $n.negative & ")\n" & `$`(n.body, indent + 1)
   of rnQuantifier:
     let maxStr = if n.max == -1: "∞" else: $n.max
     pad & "Quantifier(" & $n.qkind & " " & $n.min & ".." & maxStr &
