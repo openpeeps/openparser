@@ -1575,3 +1575,19 @@ suite "Character classes – && intersection":
   test "outer negation applies after intersection":
     check match(r"[^a-z&&[^e]]", "e").matched
     check not match(r"[^a-z&&[^e]]", "b").matched
+
+suite "Prefilter regressions – inner literal windows":
+  test "mixed word/space gaps do not narrow the window unsoundly":
+    let m1 = find(r"\w[\w\s]*\(", "a b(", defaultRegexOptions())
+    check m1.matched and m1.start == 0 and m1.stop == 4
+    let m2 = find(r"[\w\s]+\w\(", "a b(", defaultRegexOptions())
+    check m2.matched and m2.start == 0 and m2.stop == 4
+
+  test "single-run prefixes narrow to the last word run":
+    let m = find(r"[a-zA-Z_]\w*\s*\(", "int foo (x", defaultRegexOptions())
+    check m.matched and m.start == 4 and m.stop == 9
+
+  test "nullable prefixes still try the anchor position":
+    let m = find(r"x*\(", "ab(", defaultRegexOptions())
+    check m.matched and m.start == 2 and m.stop == 3
+    check find(r"\w*\s*\(", "a  (", defaultRegexOptions()).start == 0

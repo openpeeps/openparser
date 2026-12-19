@@ -39,6 +39,8 @@ type
       fastStarts*: bool  ## exact-word loop first: only run starts can win
       runGroups*: int    ## logical run clusters in the prefix
       skipPairs*: bool   ## no lone `*` runs: first-run window is exact
+      tryAnchorPos*: bool ## prefix can match empty, so a match may
+                          ## start exactly at the anchor occurrence
     of pfByteRange:
       lo*, hi*: char
     of pfAnyOf2:
@@ -62,7 +64,7 @@ proc isLoopSplit(prog: Program, pc: int): bool =
       return true
   false
 
-proc findInnerLiteral(prog: Program): tuple[ch: char, firstAlpha, gapFirst, firstExact, firstLoop: bool, groups: int, skipOk: bool] =
+proc findInnerLiteral(prog: Program): tuple[ch: char, firstAlpha, gapFirst, firstExact, firstLoop: bool, groups: int, skipOk, gapMixed, prefixNullable: bool] =
   # Walk instruction stream past variable-width prefix looking for a selective
   # mandatory literal (e.g. '(' in `\w+\s*\([^)]*\)`).
   # Returns ('\0', false, false) when no sound filter exists. Soundness rules:
@@ -90,8 +92,10 @@ proc findInnerLiteral(prog: Program): tuple[ch: char, firstAlpha, gapFirst, firs
   var runOpen = false     # currently inside a logical run
   var gapPending = false  # a gap was seen since the current logical run
   var hasLoneStar = false # a lone `*` loop (nullable run) precedes the anchor
+  var gapMixed = false    # a mixed word/space class ([\w\s]) acted as a gap
+  var prefixNullable = true # all walked atoms so far can match empty
 
-  template noLiteral(): tuple[ch: char, firstAlpha, gapFirst, firstExact, firstLoop: bool, groups: int, skipOk: bool] = ('\0', false, false, false, false, 0, false)
+  template noLiteral(): tuple[ch: char, firstAlpha, gapFirst, firstExact, firstLoop: bool, groups: int, skipOk, gapMixed, prefixNullable: bool] = ('\0', false, false, false, false, 0, false, false, false)
   template loopHeadExactWord(splitPc: int): bool =
     ## True when the loop at splitPc repeats an exact-word atom
     ## (\w or an exact [A-Za-z0-9_] class): a following star loop makes
@@ -131,6 +135,13 @@ proc findInnerLiteral(prog: Program): tuple[ch: char, firstAlpha, gapFirst, firs
     sawGap = true
     gapPending = true
     runOpen = false
+  template noteMixedGap() =
+    ## A mixed word/space class used as a gap: it can consume word chars
+    ## from adjacent runs, so run alignment may shift (treat like a lone
+    ## star) and single-run narrowing is unsound.
+    noteGap()
+    gapMixed = true
+    hasLoneStar = true
   template exactWord(cls: CompiledClass): bool =
     ## True when the class matches exactly [A-Za-z0-9_] (or \w).
     var ok = not cls.negated
@@ -203,7 +214,7 @@ proc findInnerLiteral(prog: Program): tuple[ch: char, firstAlpha, gapFirst, firs
         # prefilters; the window needs something to anchor the scan.
         if runs == 0 and not sawGap:
           return noLiteral()
-        return (c, firstKind == 2, firstKind == 3, firstExact, firstLoop, groups, not hasLoneStar)
+        return (c, firstKind == 2, firstKind == 3, firstExact, firstLoop, groups, not hasLoneStar, gapMixed, prefixNullable)
       if c in SpaceChars:
         noteGap()
       elif c in WordChars:
@@ -216,6 +227,7 @@ proc findInnerLiteral(prog: Program): tuple[ch: char, firstAlpha, gapFirst, firs
         # Consumes outside word/space: the match start may lie outside
         # the region the VM walks back over — bail out.
         return noLiteral()
+      prefixNullable = false
       inc pc
     of opEscapeClass:
       case char(ins.arg1)
@@ -229,6 +241,7 @@ proc findInnerLiteral(prog: Program): tuple[ch: char, firstAlpha, gapFirst, firs
         noteGap()
       else:
         return noLiteral()
+      prefixNullable = false
       inc pc
     of opCharClass:
       let sets = classSets(prog.classes[ins.arg1])
@@ -238,10 +251,13 @@ proc findInnerLiteral(prog: Program): tuple[ch: char, firstAlpha, gapFirst, firs
         noteRun(false, exactWord(prog.classes[ins.arg1]),
                 pc + 1 < prog.instrs.len and isLoopSplit(prog, pc + 1) and
                 loopHeadExactWord(pc + 1))
-      elif sets.s or sets.ws:
+      elif sets.s:
         noteGap()
+      elif sets.ws:
+        noteMixedGap()
       else:
         return noLiteral()
+      prefixNullable = false
       inc pc
     of opAnyChar:
       # Matches anything, including region break chars.
@@ -268,7 +284,9 @@ proc findInnerLiteral(prog: Program): tuple[ch: char, firstAlpha, gapFirst, firs
           # pre-loop prefix, which the flags describe.
           if runs == 0 and not sawGap:
             return noLiteral()
-          return (ch, firstKind == 2, firstKind == 3, firstExact, firstLoop, groups, not hasLoneStar)
+          return (ch, firstKind == 2, firstKind == 3, firstExact, firstLoop, groups, not hasLoneStar, gapMixed, prefixNullable)
+      if plusForm:
+        prefixNullable = false   # mandatory first copy consumes input
       # The loop body must be a single word/space-compatible consuming
       # op; anything else may hide characters outside the region.
       # Find the back-jump first.
@@ -336,8 +354,10 @@ proc findInnerLiteral(prog: Program): tuple[ch: char, firstAlpha, gapFirst, firs
           elif sets.w:
             if not plusForm: hasLoneStar = true
             noteRun(false, exactWord(prog.classes[prog.instrs[bq].arg1]), true)
-          elif sets.s or sets.ws:
+          elif sets.s:
             noteGap()
+          elif sets.ws:
+            noteMixedGap()
           else:
             return noLiteral()
         else:
@@ -508,13 +528,21 @@ proc extractPrefilterInner(prog: Program): Prefilter =
                    psLitWordSpaceWordPlus, psHexPrefixHexPlus, psDigitPlusULSuffix,
                    psEndAnchorByte}:
     let (innerCh, innerAlpha, innerGap, innerExact,
-         innerLoop, innerGroups, innerSkip) = findInnerLiteral(prog)
+         innerLoop, innerGroups, innerSkip, innerGapMixed,
+         innerPrefixNullable) = findInnerLiteral(prog)
     if innerCh != '\0':
       return Prefilter(kind: pfInnerLiteral, anchor: innerCh,
                        firstAlpha: innerAlpha, gapFirst: innerGap,
                        fastStarts: not innerGap and not innerAlpha and
                                    innerExact and innerLoop,
-                       runGroups: innerGroups, skipPairs: innerSkip,
+                       runGroups: innerGroups,
+                       # Narrow to the first-run window when alignment is
+                       # exact (no lone star), or when the prefix has a
+                       # single run cluster and no mixed gap: then any
+                       # match must start in the last word run before the
+                       # anchor (plus its leading spaces if gap-first).
+                       skipPairs: innerSkip or
+                                  (innerGroups == 1 and not innerGapMixed),
                        shape: shape)
 
   # 4. Shape fast-path (pure SIMD, no NFA)
@@ -542,7 +570,7 @@ proc extractPrefilterInner(prog: Program): Prefilter =
       return Prefilter(kind: pfInnerLiteral, anchor: '*',
                        firstAlpha: false, gapFirst: false,
                        fastStarts: true, runGroups: 1, skipPairs: true,
-                       shape: shape)
+                       tryAnchorPos: false, shape: shape)
     of psLitSpaceWordPlus, psLitWordSpaceWord, psLitWordSpaceWordPlus:
       # <literal>... — use pfLiteral to scan for literal prefix, shape fast-path handles rest
       let lit = extractLiteralPrefix(prog)
