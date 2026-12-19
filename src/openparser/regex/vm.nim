@@ -1149,7 +1149,7 @@ proc find*(vm: var RegexVM, input: string, startPos: int): MatchResult =
         let hi = w.hi
         var p = lo
         while p <= anchorPos:
-          var okCand = p == lo or p == anchorPos
+          var okCand = p == lo or (p == anchorPos and pf.tryAnchorPos)
           if not okCand and p <= hi:
             okCand = if pf.fastStarts: innerIsRunStart(input, p) else: innerPass(pf, input, p)
           if okCand:
@@ -1217,7 +1217,7 @@ proc find*(vm: var RegexVM, input: string, startPos: int): MatchResult =
       let hi = w.hi
       var p = lo
       while p <= r:
-        var okCand = p == lo or p == r
+        var okCand = p == lo or (p == r and pf.tryAnchorPos)
         if not okCand and p <= hi:
           okCand = if pf.fastStarts: innerIsRunStart(input, p) else: innerPass(pf, input, p)
         if okCand:
@@ -1240,8 +1240,15 @@ proc find*(vm: var RegexVM, input: string): MatchResult =
   ## Leftmost match anywhere in input. See `find(vm, input, startPos)`.
   vm.find(input, 0)
 
-iterator matchesAt(vm: var RegexVM, input: string, startPos: int): MatchResult =
-  ## Worker for the public `matches` iterators, searching from `startPos`.
+iterator matches*(vm: var RegexVM, input: string,
+                  startPos: int): MatchResult =
+  ## Yield all non-overlapping matches at or after `startPos`, using SIMD
+  ## prefilter/shape checks to skip positions and JIT native code (when
+  ## compiled) to verify the survivors. Anchors still refer to the whole
+  ## input (see `find`). This is the body implementation; `findAll`
+  ## collects it directly so the hot path stays a single inlined loop
+  ## (nesting an iterator inside the public no-startPos wrapper turned
+  ## the inner loop into a closure iterator and taxed every match).
   let inputLen = input.len
   let pf = vm.prefilter
   var pos = max(startPos, 0)
@@ -1263,7 +1270,7 @@ iterator matchesAt(vm: var RegexVM, input: string, startPos: int): MatchResult =
         var p = lo
         var hit = false
         while p <= anchorPos:
-          var okCand = p == lo or p == anchorPos
+          var okCand = p == lo or (p == anchorPos and pf.tryAnchorPos)
           if not okCand and p <= hi:
             okCand = if pf.fastStarts: innerIsRunStart(input, p) else: innerPass(pf, input, p)
           if okCand:
@@ -1345,7 +1352,7 @@ iterator matchesAt(vm: var RegexVM, input: string, startPos: int): MatchResult =
       var p = lo
       var hit = false
       while p <= r:
-        var okCand = p == lo or p == r
+        var okCand = p == lo or (p == r and pf.tryAnchorPos)
         if not okCand and p <= hi:
           okCand = if pf.fastStarts: innerIsRunStart(input, p) else: innerPass(pf, input, p)
         if okCand:
@@ -1402,18 +1409,11 @@ iterator matchesAt(vm: var RegexVM, input: string, startPos: int): MatchResult =
         else:
           inc pos
 
-iterator matches*(vm: var RegexVM, input: string,
-                  startPos: int): MatchResult =
-  ## Yield all non-overlapping matches at or after `startPos`.
-  ## Anchors still refer to the whole input (see `find`).
-  for m in matchesAt(vm, input, startPos):
-    yield m
-
 iterator matches*(vm: var RegexVM, input: string): MatchResult =
-  ## Yield all non-overlapping matches in input, using SIMD prefilter/shape
-  ## checks to skip positions and JIT native code (when compiled) to
-  ## verify the survivors. `findAll` collects this iterator.
-  for m in matchesAt(vm, input, 0):
+  ## Yield all non-overlapping matches in input. `findAll` collects the
+  ## startPos iterator directly; this wrapper exists for call-site
+  ## symmetry with `find(vm, input)`.
+  for m in matches(vm, input, 0):
     yield m
 
 proc findAll*(vm: var RegexVM, input: string,
@@ -1423,7 +1423,7 @@ proc findAll*(vm: var RegexVM, input: string,
 
 proc findAll*(vm: var RegexVM, input: string): seq[MatchResult] =
   ## Find all non-overlapping matches in input. Collects `matches`.
-  toSeq(vm.matches(input))
+  toSeq(vm.matches(input, 0))
 
 proc groupCount*(m: MatchResult): int {.inline.} =
   ## Number of capture groups (not counting the whole match at idx 0).
@@ -1561,7 +1561,7 @@ proc replace*(vm: var RegexVM, input: string, repl: string): string =
   ## Raises `OpenParserRegexError` on invalid template references.
   result = newStringOfCap(input.len + 16)
   var last = 0
-  for m in vm.matches(input):
+  for m in vm.matches(input, 0):
     result.add(input[last ..< m.start])
     result.add(expandTemplate(vm, m, input, repl))
     last = m.stop
@@ -1571,7 +1571,7 @@ proc replace*(vm: var RegexVM, input: string, repl: Replacer): string =
   ## Replace every match with `repl(m, input)` for each match `m`.
   result = newStringOfCap(input.len + 16)
   var last = 0
-  for m in vm.matches(input):
+  for m in vm.matches(input, 0):
     result.add(input[last ..< m.start])
     result.add(repl(m, input))
     last = m.stop
@@ -1597,7 +1597,7 @@ proc split*(vm: var RegexVM, input: string, maxsplit: int = -1): seq[string] =
   ## `maxsplit` < 0 means unlimited; otherwise at most that many splits.
   var last = 0
   var splits = 0
-  for m in vm.matches(input):
+  for m in vm.matches(input, 0):
     if maxsplit >= 0 and splits >= maxsplit: break
     result.add(input[last ..< m.start])
     last = m.stop
@@ -1651,7 +1651,7 @@ iterator matches*(pattern, input: string; opts: RegexOptions): MatchResult =
   ## Yield all non-overlapping matches of `pattern` in `input`.
   ## `findAll` collects this iterator.
   var vm = initRegexVM(compile(pattern, opts))
-  for m in vm.matches(input):
+  for m in vm.matches(input, 0):
     yield m
   vm.closeRegexVM()
 
