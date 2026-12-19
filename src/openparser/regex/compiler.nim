@@ -70,6 +70,18 @@ type
     psDigitPlusULSuffix     ## \d+[uUlL]*
     psLitWordSpaceWordPlus  ## <literal>\w+\s+\w+
 
+  AssertTestKind* = enum
+    atChar     ## literal byte (arg1)
+    atClass    ## character class (cls copy, bitmap precomputed)
+    atEscape   ## escape class \d\D\w\W\s\S (arg1 as char)
+    atAny      ## dot, not \n
+    atAnyAll   ## dot with (?s)
+
+  AssertTest* = object
+    kind*: AssertTestKind
+    arg1*: int            ## atChar: byte; atEscape: ord(char)
+    cls*: CompiledClass   ## atClass only
+
   Program* = object
     instrs*:  seq[Instr]
     classes*: seq[CompiledClass]
@@ -86,6 +98,13 @@ type
                              ## index from opLookahead instructions;
                              ## compiled with the same capture-slot layout
                              ## as the enclosing program so captures merge
+    assertInfo*: seq[seq[AssertTest]] ## parallel to `asserts`: when the
+                             ## body is a linear run of single-byte
+                             ## consuming ops (no saves/splits/anchors),
+                             ## the byte tests it consists of, in order.
+                             ## Empty means the body needs the sub-VM.
+                             ## Enables inline evaluation in the VM and
+                             ## native emission in the JIT.
     hasAtomic*: bool         ## program uses (?>...) or possessive
                              ## quantifiers: runs on the backtracking
                              ## interpreter, shapes/prefilter off
@@ -388,6 +407,41 @@ proc compileQuantifier(c: var RegexCompiler, n: RegexNode) =
   if n.possessive:
     c.emit(Instr(op: opAtomicEnd))
 
+const MaxLinearAssertTests = 1024
+  ## Cap for linear-assert classification: the JIT emits one test per
+  ## byte with immediates scaled by the byte offset (AArch64 add/sub
+  ## immediates are 12-bit), and pathological fixed strings belong in
+  ## the sub-VM anyway.
+
+proc classifyLinearAssert(sub: Program): seq[AssertTest] =
+  ## If `sub` is a linear run of single-byte consuming ops followed by
+  ## opMatch (nothing else: no saves, splits, anchors, backrefs, or
+  ## nested assertions), return its byte tests in order. The body
+  ## then prefix-matches iff every test passes at consecutive input
+  ## positions, and contains no captures to merge. Empty seq otherwise.
+  result = @[]
+  if sub.instrs.len < 2 or sub.instrs.len - 1 > MaxLinearAssertTests:
+    return
+  if sub.instrs[^1].op != opMatch:
+    return
+  for i in 0 ..< sub.instrs.len - 1:
+    let ins = sub.instrs[i]
+    case ins.op
+    of opChar:
+      result.add AssertTest(kind: atChar, arg1: ins.arg1)
+    of opCharClass:
+      if ins.arg1 < 0 or ins.arg1 >= sub.classes.len:
+        return @[]
+      result.add AssertTest(kind: atClass, cls: sub.classes[ins.arg1])
+    of opEscapeClass:
+      result.add AssertTest(kind: atEscape, arg1: ins.arg1)
+    of opAnyChar:
+      result.add AssertTest(kind: atAny)
+    of opAnyCharAll:
+      result.add AssertTest(kind: atAnyAll)
+    else:
+      return @[]
+
 proc compileNode(c: var RegexCompiler, n: RegexNode) =
   case n.kind
 
@@ -488,14 +542,19 @@ proc compileNode(c: var RegexCompiler, n: RegexNode) =
     sub.emit(Instr(op: opMatch))
     let idx = c.prog.asserts.len
     c.prog.asserts.add(sub.prog)
+    var info = classifyLinearAssert(sub.prog)
     if n.behind:
       let w = lookbehindWidth(n.body)
       if not w.ok:
         raise newException(OpenParserRegexError,
           "Lookbehind body must have a fixed width")
+      if w.width != info.len:
+        info = @[]  # fixed-width but not a plain byte run (e.g. anchors)
+      c.prog.assertInfo.add info
       c.emit(Instr(op: opLookbehind, arg1: idx, arg2: w.width,
                    neg: n.negative))
     else:
+      c.prog.assertInfo.add info
       c.emit(Instr(op: opLookahead, arg1: idx, neg: n.negative))
 
   of rnBackref:

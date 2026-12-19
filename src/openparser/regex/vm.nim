@@ -182,9 +182,11 @@ proc hasJit(vm: RegexVM): bool {.inline.} =
 # the same capture-slot layout as the enclosing program. Running it
 # anchored at the current position answers the assertion; captures it
 # recorded merge into the enclosing thread on positive success.
-# This is a plain priority-ordered Pike loop (no skip loops, no JIT):
-# assertions are expected to be short and this keeps one semantics
-# implementation for lookahead everywhere.
+# This is a plain priority-ordered Pike loop (no skip loops, no JIT).
+# Linear bodies (see classifyLinearAssert in compiler.nim) never get
+# here: evalAssertion evaluates their byte tests inline, which also
+# keeps trivial lookaheads out of the sub-VM in the backtracking VM.
+# The JIT emits the same linear tests natively (see jit/compiler.nim).
 #
 
 proc execAssertProg(prog: Program, input: string, startPos: int,
@@ -327,6 +329,28 @@ proc execAssertProg(prog: Program, input: string, startPos: int,
     cur = nxt
     inc sp
 
+proc evalLinearAssert(tests: seq[AssertTest], input: string,
+                      startPos: int): bool {.inline.} =
+  ## True iff every byte test passes at consecutive positions from
+  ## `startPos`. Out-of-input positions fail (mirrors the consuming
+  ## ops' end-of-input behavior in execAssertProg).
+  if startPos + tests.len > input.len:
+    return false
+  for i, t in tests:
+    let ch = input[startPos + i]
+    case t.kind
+    of atChar:
+      if ord(ch) != t.arg1: return false
+    of atClass:
+      if not matchCharClass(t.cls, ch): return false
+    of atEscape:
+      if not matchEscapeClass(char(t.arg1), ch): return false
+    of atAny:
+      if ch == '\n': return false
+    of atAnyAll:
+      discard
+  true
+
 proc evalAssertion(owner: Program, idx, width: int, neg, behind: bool,
                      input: string, pos: int,
                      outerCaps: Captures): tuple[passed: bool,
@@ -334,6 +358,21 @@ proc evalAssertion(owner: Program, idx, width: int, neg, behind: bool,
   ## Evaluate one opLookahead/opLookbehind against `owner.asserts[idx]`.
   ## Returns whether the assertion passes at `pos`, plus the sub-run
   ## result (for capture merging on positive success).
+  ##
+  ## Linear bodies (see classifyLinearAssert) are evaluated inline:
+  ## no captures exist to merge, so the returned captures are the
+  ## outer ones unchanged.
+  if idx >= 0 and idx < owner.assertInfo.len and
+     owner.assertInfo[idx].len > 0:
+    let tests = owner.assertInfo[idx]
+    let start = if behind: pos - tests.len else: pos
+    let matched = start >= 0 and evalLinearAssert(tests, input, start)
+    let r = if matched:
+              MatchResult(matched: true, start: start,
+                          stop: start + tests.len, captures: outerCaps)
+            else:
+              noMatch()
+    return (matched != neg, r)
   if behind:
     if pos < width:
       return (neg, noMatch())

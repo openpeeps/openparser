@@ -216,6 +216,42 @@ when (defined(amd64) or defined(arm64)) and not defined(noRegexJit):
       check ms[0].groupStr("a=1 b=22", 2) == "1"
       check ms[1].groupStr("a=1 b=22", 1) == "b"
       check ms[1].groupStr("a=1 b=22", 2) == "22"
+  suite "Regex JIT: linear assertions":
+    test "word followed by paren compiles and matches natively":
+      check jitSupported(r"\b\w+(?=\()")
+      check jitMatchAt(r"\w+(?=\()", "abc(", 0) == 3
+      check jitMatchAt(r"\w+(?=\()", "abc", 0) == -1
+      check jitScanAt(r"\b\w+(?=\()", "foo bar(baz)") == (4, 7)
+
+    test "multi-byte lookahead":
+      check jitSupported(r"a(?=bc)bc")
+      check jitMatchAt(r"a(?=bc)bc", "abc", 0) == 3
+      check jitMatchAt(r"a(?=bd)bc", "abc", 0) == -1
+
+    test "negative lookahead, including second-byte mismatch":
+      check jitSupported(r"a(?!bc).")
+      check jitMatchAt(r"a(?!bc).", "abx", 0) == 2
+      check jitMatchAt(r"a(?!bc).", "abc", 0) == -1
+
+    test "class, escape, and dot assertions":
+      check jitMatchAt(r"\d+(?=[a-z])", "12a", 0) == 2
+      check jitMatchAt(r"x(?!\d)", "xa", 0) == 1
+      check jitMatchAt(r"x(?!\d)", "x5", 0) == -1
+      check jitMatchAt(r"(?=.)a", "a", 0) == 1
+      check jitMatchAt("(?=.)\\n", "\n", 0) == -1
+      check jitMatchAt("(?=(?s).)\\n", "\n", 0) == 1
+
+    test "linear lookbehind":
+      check jitSupported(r"(?<=ab)c")
+      check jitScanAt(r"(?<=ab)c", "abc") == (2, 3)
+      check jitScanAt(r"(?<!ab)c", "abc") == (-1, -1)
+      check jitMatchAt(r"a(?<=a)b", "ab", 0) == 2
+
+    test "non-linear assertions stay interpreter-only":
+      check not jitSupported(r"\w+(?=\d+)")
+      check not jitSupported(r"\w+(?=(x))")
+      check vmFindStop(r"(?=\d+)\d+", "123a") == (0, 3)
+
 else:
   suite "Regex JIT: unavailable without a backend (interpreter fallback)":
     test "compileRegex returns nil fn":

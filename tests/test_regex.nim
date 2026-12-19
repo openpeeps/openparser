@@ -1619,3 +1619,39 @@ suite "Shape fast paths enforce exact quantifier minimums":
   test "word-space-star-word shape requires exact stems":
     check not find(r"\w{2,}\s*\*+\s*\w+", "a * b", defaultRegexOptions()).matched
     check find(r"\w+\s*\*+\s*\w+", "a * b", defaultRegexOptions()).matched
+
+suite "Linear assertion fast path":
+  # Bodies that are a plain run of single-byte tests evaluate inline
+  # (no sub-VM); capture-bearing or quantified bodies keep the sub-VM.
+  test "multi-byte lookahead":
+    check find(r"a(?=bc)bc", "abc", defaultRegexOptions()).stop == 3
+    check not find(r"a(?=bd)bc", "abc", defaultRegexOptions()).matched
+
+  test "negative multi-byte lookahead passes on second-byte mismatch":
+    check find(r"a(?!bc).", "abx", defaultRegexOptions()).stop == 2
+    check not find(r"a(?!bc).", "abc", defaultRegexOptions()).matched
+
+  test "class and escape lookaheads":
+    check find(r"\d+(?=[a-z])", "12a", defaultRegexOptions()).stop == 2
+    check find(r"x(?!\d)", "xa", defaultRegexOptions()).matched
+    check not find(r"x(?!\d)", "x5", defaultRegexOptions()).matched
+
+  test "multi-byte lookbehind":
+    let m = find(r"(?<=ab)c", "abc", defaultRegexOptions())
+    check m.matched and m.start == 2 and m.stop == 3
+    check not find(r"(?<!ab)c", "abc", defaultRegexOptions()).matched
+    check find(r"(?<!ab)c", "axc", defaultRegexOptions()).matched
+
+  test "assertions at end of input":
+    check not find(r"\w+(?=\()", "abc", defaultRegexOptions()).matched
+    check find(r"\w+(?=\()", "abc(", defaultRegexOptions()).stop == 3
+    check find(r"x(?=.)", "x", defaultRegexOptions()).matched == false
+
+  test "dot in assertion respects newline and dotAll":
+    check not find(r"(?=.)\n", "\n", defaultRegexOptions()).matched
+    check find(r"(?=(?s).)\n", "\n", defaultRegexOptions()).matched
+
+  test "quantified and capturing bodies still use the sub-VM":
+    check find(r"(?=\d+)\d+", "123a", defaultRegexOptions()).stop == 3
+    let m = find(r"(?=(\w+))\w+", "abc", defaultRegexOptions())
+    check m.matched and m.stop == 3

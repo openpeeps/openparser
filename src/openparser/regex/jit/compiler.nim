@@ -719,6 +719,227 @@ else:
         arch x64
         inc r13                       # success: consume the char
 
+  # Non-advancing byte tests for linear assertion bodies: test the
+  # byte at (current pos + off) and jump to `fail` on mismatch,
+  # without consuming input. `off` is a compile-time-known small
+  # offset (0..k-1 for lookahead, -k..-1 for lookbehind; k <= 1024
+  # by classification, so AArch64 immediates always fit). Negative
+  ## indices wrap huge and fail the unsigned bounds check, which is
+  # exactly the out-of-input behavior the interpreter has.
+  proc emitPeekChar(a: var Assembler, lit, off: int, fail: DynamicLabel) =
+    when defined(arm64):
+      if off >= 0:
+        dynasm a:
+          arch aarch64
+          add x4, x2, off
+      else:
+        dynasm a:
+          arch aarch64
+          sub x4, x2, -off
+      dynasm a:
+        arch aarch64
+        cmp x4, x1
+        b.hs dyn(fail)
+        add x4, x0, x4
+        ldrb w4, [x4]
+        cmp w4, lit
+        b.ne dyn(fail)
+    else:
+      dynasm a:
+        arch x64
+        mov rcx, r13
+        add rcx, off
+        cmp rcx, rsi
+        jae dyn(fail)
+        movzx eax, byte [rbx + rcx*1]
+        cmp eax, lit
+        jne dyn(fail)
+
+  proc emitPeekClass(a: var Assembler, bitmapAddr: uint, negated: bool,
+                     off: int, fail: DynamicLabel) =
+    when defined(arm64):
+      if off >= 0:
+        dynasm a:
+          arch aarch64
+          add x4, x2, off
+      else:
+        dynasm a:
+          arch aarch64
+          sub x4, x2, -off
+      dynasm a:
+        arch aarch64
+        cmp x4, x1
+        b.hs dyn(fail)
+        add x4, x0, x4
+        ldrb w4, [x4]             # c
+        lsr x5, x4, 3             # byte index
+        `and` x4, x4, 7           # bit index
+      emitMovAddr(a, uint64(bitmapAddr))
+      dynasm a:
+        arch aarch64
+        add x6, x7, x5
+        ldrb w6, [x6]             # bitmap[c >> 3]
+        lsr w6, w6, w4
+        `and` w6, w6, 1
+      if negated:
+        dynasm a:
+          arch aarch64
+          cbnz w6, dyn(fail)
+      else:
+        dynasm a:
+          arch aarch64
+          cbz w6, dyn(fail)
+    else:
+      dynasm a:
+        arch x64
+        mov rcx, r13
+        add rcx, off
+        cmp rcx, rsi
+        jae dyn(fail)
+        movzx ecx, byte [rbx + rcx*1]  # c
+        mov eax, ecx
+        `shr` eax, 3
+        movabs r10, bitmapAddr
+        movzx edx, byte [r10 + rax*1]  # bitmap[c >> 3]
+        `and` ecx, 7
+        `shr` edx, cl
+        `and` edx, 1
+      if negated:
+        dynasm a:
+          arch x64
+          jnz dyn(fail)
+      else:
+        dynasm a:
+          arch x64
+          jz dyn(fail)
+
+  proc emitPeekEscape(a: var Assembler, cls: char, off: int,
+                      fail: DynamicLabel, tblAddr = 0'u) =
+    when defined(arm64):
+      if off >= 0:
+        dynasm a:
+          arch aarch64
+          add x4, x2, off
+      else:
+        dynasm a:
+          arch aarch64
+          sub x4, x2, -off
+      dynasm a:
+        arch aarch64
+        cmp x4, x1
+        b.hs dyn(fail)
+        add x4, x0, x4
+        ldrb w4, [x4]
+      case cls
+      of 'd':
+        dynasm a:
+          arch aarch64
+          sub w4, w4, 48
+          cmp w4, 9
+          b.hi dyn(fail)
+      of 'D':
+        dynasm a:
+          arch aarch64
+          sub w4, w4, 48
+          cmp w4, 9
+          b.ls dyn(fail)
+      of 'w', 'W', 's', 'S':
+        let bit = if cls in {'w', 'W'}: 1 else: 2
+        emitMovAddr(a, tblAddr)
+        dynasm a:
+          arch aarch64
+          add x4, x7, x4
+          ldrb w4, [x4]
+          `and` w4, w4, bit
+        if cls in {'w', 's'}:
+          dynasm a:
+            arch aarch64
+            cbz w4, dyn(fail)
+        else:
+          dynasm a:
+            arch aarch64
+            cbnz w4, dyn(fail)
+      else:
+        dynasm a:
+          arch aarch64
+          b dyn(fail)
+    else:
+      dynasm a:
+        arch x64
+        mov rcx, r13
+        add rcx, off
+        cmp rcx, rsi
+        jae dyn(fail)
+        movzx eax, byte [rbx + rcx*1]
+      case cls
+      of 'd':
+        dynasm a:
+          arch x64
+          sub eax, ord('0')
+          cmp eax, 9
+          ja dyn(fail)
+      of 'D':
+        dynasm a:
+          arch x64
+          sub eax, ord('0')
+          cmp eax, 9
+          jbe dyn(fail)
+      of 'w', 'W', 's', 'S':
+        let bit = if cls in {'w', 'W'}: 1 else: 2
+        dynasm a:
+          arch x64
+          movabs r10, tblAddr
+          movzx eax, byte [r10 + rax*1]
+          `and` eax, bit
+        if cls in {'w', 's'}:
+          dynasm a:
+            arch x64
+            jz dyn(fail)
+        else:
+          dynasm a:
+            arch x64
+            jnz dyn(fail)
+      else:
+        dynasm a:
+          arch x64
+          jmp dyn(fail)
+
+  proc emitPeekAny(a: var Assembler, dotAll: bool, off: int,
+                   fail: DynamicLabel) =
+    when defined(arm64):
+      if off >= 0:
+        dynasm a:
+          arch aarch64
+          add x4, x2, off
+      else:
+        dynasm a:
+          arch aarch64
+          sub x4, x2, -off
+      dynasm a:
+        arch aarch64
+        cmp x4, x1
+        b.hs dyn(fail)
+      if not dotAll:
+        dynasm a:
+          arch aarch64
+          add x4, x0, x4
+          ldrb w4, [x4]
+          cmp w4, 10
+          b.eq dyn(fail)
+    else:
+      dynasm a:
+        arch x64
+        mov rcx, r13
+        add rcx, off
+        cmp rcx, rsi
+        jae dyn(fail)
+      if not dotAll:
+        dynasm a:
+          arch x64
+          movzx eax, byte [rbx + rcx*1]
+          cmp eax, 10
+          je dyn(fail)
+
   # Assert ^: absolute start of input.
   proc emitAnchorStart(a: var Assembler, fail: DynamicLabel) =
     when defined(arm64):
@@ -1187,7 +1408,11 @@ else:
       of opAnchorStart, opAnchorEnd:
         if ins.neg: supported = false   # (?m)^ / (?m)$ — interpreter only
       of opLookahead, opLookbehind:
-        supported = false               # (?=...) / (?<=...) — interpreter only
+        # Linear assertion bodies are emitted as inline byte tests;
+        # anything else stays interpreter-only.
+        if ins.arg1 < 0 or ins.arg1 >= prog.assertInfo.len or
+           prog.assertInfo[ins.arg1].len == 0:
+          supported = false
       of opAtomicBegin, opAtomicEnd:
         supported = false               # (?>...) / possessive — backtracking VM only
       of opBackref:
@@ -1205,6 +1430,12 @@ else:
         of opJmp: @[ins.arg1]
         of opSplit, opSplitLazy: @[ins.arg1, ins.arg2]
         of opAnchorStart, opAnchorEnd, opWordBoundary, opProgress, opSave: @[pc + 1]
+        of opLookahead, opLookbehind:
+          # Zero-width continuation for linear (JIT-emitted) asserts;
+          # non-linear ones are rejected in Pass 1 anyway.
+          if ins.arg1 >= 0 and ins.arg1 < prog.assertInfo.len and
+             prog.assertInfo[ins.arg1].len > 0: @[pc + 1]
+          else: @[]
         else: @[]                    # consuming ops / match terminate paths
 
       proc visit(pc: int) =
@@ -1235,15 +1466,37 @@ else:
     # seq storage does not qualify: `prog` is passed by value and its buffer
     # is freed on return, leaving embedded pointers dangling (observed as
     # findAll dropping matches past the third once the freed block is reused).
-    let numClasses = prog.classes.len
+    let mainClassCount = prog.classes.len
+    # Linear-assert classes get bitmap slots after the program's own
+    # classes; assertBitmapSlot[a][i] is the slot for test i of
+    # assertion a, or -1 for non-class tests.
+    var assertBitmapSlot: seq[seq[int]] = @[]
+    var numAssertClasses = 0
+    for info in prog.assertInfo:
+      var slots = newSeq[int](info.len)
+      for i, t in info:
+        if t.kind == atClass:
+          slots[i] = numAssertClasses
+          inc numAssertClasses
+        else:
+          slots[i] = -1
+      assertBitmapSlot.add slots
+    let numClasses = mainClassCount + numAssertClasses
     var bitmapStore: ptr UncheckedArray[uint8] = nil
     if numClasses > 0:
       bitmapStore = cast[ptr UncheckedArray[uint8]](allocShared(numClasses * 32))
       if bitmapStore == nil:
         return
-      for ci in 0 ..< numClasses:
+      for ci in 0 ..< mainClassCount:
         copyMem(addr bitmapStore[ci * 32],
                 unsafeAddr prog.classes[ci].bitmap[0], 32)
+      var slot = mainClassCount
+      for info in prog.assertInfo:
+        for t in info:
+          if t.kind == atClass:
+            copyMem(addr bitmapStore[slot * 32],
+                    unsafeAddr t.cls.bitmap[0], 32)
+            inc slot
 
     # Skip-loop pre-pass: greedy loops with sound exits become run scans
     # (no backtrack traffic). Runs before aux-table sizing since word/
@@ -1273,6 +1526,14 @@ else:
           if ins.op == opEscapeClass and char(ins.arg1) in {'w', 'W', 's', 'S'}:
             needAux = true
             break
+      if not needAux:
+        # Assertion byte tests go through the same table (\w, \s...).
+        for info in prog.assertInfo:
+          for t in info:
+            if t.kind == atEscape and char(t.arg1) in {'w', 'W', 's', 'S'}:
+              needAux = true
+              break
+          if needAux: break
       if not needAux:
         break allocAux
       auxTable = cast[ptr UncheckedArray[uint8]](allocShared(256))
@@ -1335,8 +1596,36 @@ else:
       of opEscapeClass:
         emitEscapeClass(a, char(ins.arg1), failEntry, tblAddr)
 
-      of opLookahead, opLookbehind, opAtomicBegin, opAtomicEnd,
-         opBackref:
+      of opLookahead, opLookbehind:
+        # Linear bodies only (validation rejects the rest): emit one
+        # non-advancing test per byte. Positive assertions jump to
+        # failEntry on the first mismatch; negative ones jump to a
+        # local pass label instead, and only fall through to the
+        # failEntry jump when every byte matched.
+        let tests = prog.assertInfo[ins.arg1]
+        let behind = ins.op == opLookbehind
+        let onFail = if ins.neg: a.newDynamicLabel() else: failEntry
+        for i, t in tests:
+          let off = if behind: i - tests.len else: i
+          case t.kind
+          of atChar:
+            emitPeekChar(a, t.arg1, off, onFail)
+          of atClass:
+            let slot = assertBitmapSlot[ins.arg1][i]
+            emitPeekClass(a,
+              cast[uint](addr bitmapStore[(mainClassCount + slot) * 32]),
+              t.cls.negated, off, onFail)
+          of atEscape:
+            emitPeekEscape(a, char(t.arg1), off, onFail, tblAddr)
+          of atAny:
+            emitPeekAny(a, false, off, onFail)
+          of atAnyAll:
+            emitPeekAny(a, true, off, onFail)
+        if ins.neg:
+          emitJmp(a, failEntry)
+          emitDefine(a, onFail)
+
+      of opAtomicBegin, opAtomicEnd, opBackref:
         # Unreachable: validation rejects these programs wholesale.
         emitJmp(a, failEntry)
 
