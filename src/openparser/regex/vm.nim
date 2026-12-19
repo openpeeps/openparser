@@ -118,6 +118,22 @@ proc wordBoundaryAt(input: string, pos, inputLen: int): bool {.inline.} =
   let right = pos < inputLen and isWordChar(input[pos])
   left != right
 
+proc backrefMatchLen(caps: Captures, idx: int, input: string,
+                     pos: int): int =
+  ## Length of the text group `idx` (1-based) captured, if it matches
+  ## `input` at `pos`; -1 when the group did not participate or the
+  ## text differs. Used by the backtracking VM and assertion sub-runs.
+  let slot = 2 * (idx - 1)
+  if idx < 1 or slot + 1 >= caps.len: return -1
+  let lo = caps[slot]
+  let hi = caps[slot + 1]
+  if lo < 0 or hi < lo: return -1
+  let n = hi - lo
+  if pos + n > input.len: return -1
+  for k in 0 ..< n:
+    if input[pos + k] != input[lo + k]: return -1
+  n
+
 proc anchorStartAt(input: string, pos: int, multiLine: bool): bool {.inline.} =
   ## '^' assertion: start of input, or (multiline) just after a '\n'.
   pos == 0 or (multiLine and pos > 0 and input[pos - 1] == '\n')
@@ -172,15 +188,16 @@ proc hasJit(vm: RegexVM): bool {.inline.} =
 # implementation for lookahead everywhere.
 #
 
-proc execAssertProg(prog: Program, input: string,
-                    startPos: int): MatchResult
+proc execAssertProg(prog: Program, input: string, startPos: int,
+                     outerCaps: Captures): MatchResult
 
 proc evalAssertion(owner: Program, idx, width: int, neg, behind: bool,
-                   input: string, pos: int): tuple[passed: bool,
-                                                    r: MatchResult]
+                   input: string, pos: int,
+                   outerCaps: Captures): tuple[passed: bool,
+                                               r: MatchResult]
 
 proc execBacktrackProg(prog: Program, input: string, startPos,
-                       startPc: int): MatchResult
+                       startPc: int, outerCaps: Captures): MatchResult
 
 proc assertClosure(prog: Program, queue: var seq[RThread], t: RThread,
                    inputPos, inputLen: int, input: string,
@@ -220,7 +237,7 @@ proc assertClosure(prog: Program, queue: var seq[RThread], t: RThread,
     if ins.arg1 >= 0 and ins.arg1 < prog.asserts.len:
       let (passed, r) = evalAssertion(prog, ins.arg1, ins.arg2, ins.neg,
                                       ins.op == opLookbehind, input,
-                                      inputPos)
+                                      inputPos, t.caps)
       if passed:
         var t2 = t
         if r.matched:
@@ -234,18 +251,23 @@ proc assertClosure(prog: Program, queue: var seq[RThread], t: RThread,
   else:
     queue.add(t)
 
-proc execAssertProg(prog: Program, input: string,
-                    startPos: int): MatchResult =
+proc execAssertProg(prog: Program, input: string, startPos: int,
+                    outerCaps: Captures): MatchResult =
   ## Run `prog` anchored at `startPos` (prefix match: any end position
   ## counts). Mirrors execFull's priority rules so captures inside a
-  ## lookahead obey greedy/lazy ordering.
-  if prog.hasAtomic:
-    return execBacktrackProg(prog, input, startPos, 0)
+  ## lookahead obey greedy/lazy ordering. `outerCaps` seeds the capture
+  ## slots so backreferences inside the assertion can refer to groups
+  ## captured before it (same slot layout by construction).
+  if prog.hasAtomic or prog.hasBackref:
+    return execBacktrackProg(prog, input, startPos, 0, outerCaps)
   let inputLen = input.len
   var visited = newSeq[uint32](prog.instrs.len + 1)
   var gen: uint32 = 1
   var cur, nxt: seq[RThread]
-  let initCaps = newSeqWith(prog.numCaptures * 2, -1)
+  let initCaps = if outerCaps.len == prog.numCaptures * 2:
+                   outerCaps
+                 else:
+                   newSeqWith(prog.numCaptures * 2, -1)
   assertClosure(prog, cur, RThread(pc: 0, caps: initCaps),
                 startPos, inputLen, input, visited, gen)
   result = noMatch()
@@ -293,6 +315,12 @@ proc execAssertProg(prog: Program, input: string,
           assertClosure(prog, nxt, RThread(pc: t.pc + 1, caps: t.caps),
                         sp + 1, inputLen, input, visited, gen)
           nxtHasThread = true
+      of opBackref:
+        let n = backrefMatchLen(t.caps, ins.arg1, input, sp)
+        if n >= 0:
+          assertClosure(prog, nxt, RThread(pc: t.pc + 1, caps: t.caps),
+                        sp + n, inputLen, input, visited, gen)
+          nxtHasThread = true
       else:
         discard
     if atEnd: break
@@ -301,19 +329,21 @@ proc execAssertProg(prog: Program, input: string,
     inc sp
 
 proc evalAssertion(owner: Program, idx, width: int, neg, behind: bool,
-                     input: string, pos: int): tuple[passed: bool,
-                                                      r: MatchResult] =
+                     input: string, pos: int,
+                     outerCaps: Captures): tuple[passed: bool,
+                                                 r: MatchResult] =
   ## Evaluate one opLookahead/opLookbehind against `owner.asserts[idx]`.
   ## Returns whether the assertion passes at `pos`, plus the sub-run
   ## result (for capture merging on positive success).
   if behind:
     if pos < width:
       return (neg, noMatch())
-    let r = execAssertProg(owner.asserts[idx], input, pos - width)
+    let r = execAssertProg(owner.asserts[idx], input, pos - width,
+                               outerCaps)
     let matchedExact = r.matched and r.stop == pos
     (matchedExact != neg, r)
   else:
-    let r = execAssertProg(owner.asserts[idx], input, pos)
+    let r = execAssertProg(owner.asserts[idx], input, pos, outerCaps)
     (r.matched != neg, r)
 
 proc addEpsilon(vm: var RegexVM, nxt: var PcSet,
@@ -351,7 +381,7 @@ proc addEpsilon(vm: var RegexVM, nxt: var PcSet,
     if ins.arg1 >= 0 and ins.arg1 < vm.prog.asserts.len:
       let (passed, _) = evalAssertion(vm.prog, ins.arg1, ins.arg2,
                                       ins.neg, ins.op == opLookbehind,
-                                      input, inputPos)
+                                      input, inputPos, @[])
       if passed:
         addEpsilon(vm, nxt, pc + 1, inputPos, inputLen, input)
   else:
@@ -490,7 +520,7 @@ proc addRThread(vm: var RegexVM, queue: var seq[RThread],
     if ins.arg1 >= 0 and ins.arg1 < vm.prog.asserts.len:
       let (passed, r) = evalAssertion(vm.prog, ins.arg1, ins.arg2,
                                       ins.neg, ins.op == opLookbehind,
-                                      input, inputPos)
+                                      input, inputPos, t.caps)
       if passed:
         var t2 = t
         if r.matched:
@@ -634,12 +664,15 @@ proc execFull(vm: var RegexVM, input: string, startPos: int,
 # like the JIT this replaces semantics for.
 #
 proc execBacktrackProg(prog: Program, input: string, startPos,
-                       startPc: int): MatchResult =
+                       startPc: int, outerCaps: Captures): MatchResult =
   let inputLen = input.len
   let nInstr = prog.instrs.len
   var pc = startPc
   var pos = startPos
-  var caps = newSeqWith(prog.numCaptures * 2, -1)
+  var caps = if outerCaps.len == prog.numCaptures * 2:
+               outerCaps
+             else:
+               newSeqWith(prog.numCaptures * 2, -1)
   var seen = newSeq[bool](nInstr)
   var stack: seq[BacktrackEntry] = @[]
 
@@ -690,6 +723,12 @@ proc execBacktrackProg(prog: Program, input: string, startPos,
         inc pc; inc pos; seen = newSeq[bool](nInstr)
       else:
         backtrack()
+    of opBackref:
+      let n = backrefMatchLen(caps, ins.arg1, input, pos)
+      if n >= 0:
+        inc pc; pos += n; seen = newSeq[bool](nInstr)
+      else:
+        backtrack()
     of opMatch:
       return MatchResult(matched: true, start: startPos, stop: pos,
                          captures: caps)
@@ -730,7 +769,7 @@ proc execBacktrackProg(prog: Program, input: string, startPos,
             let (passed, r) = evalAssertion(prog, ins.arg1, ins.arg2,
                                             ins.neg,
                                             ins.op == opLookbehind,
-                                            input, pos)
+                                            input, pos, caps)
             if passed:
               if r.matched:
                 let n = min(caps.len, r.captures.len)
@@ -758,8 +797,8 @@ proc execBacktrackProg(prog: Program, input: string, startPos,
 # Main execution loop
 #
 proc exec(vm: var RegexVM, input: string, startPos: int): MatchResult {.inline.} =
-  if vm.prog.hasAtomic:
-    result = execBacktrackProg(vm.prog, input, startPos, 0)
+  if vm.prog.hasAtomic or vm.prog.hasBackref:
+    result = execBacktrackProg(vm.prog, input, startPos, 0, @[])
   elif vm.prog.numCaptures == 0 and not vm.prog.hasLazy:
     result = execFast(vm, input, startPos)
   else:
@@ -768,8 +807,8 @@ proc exec(vm: var RegexVM, input: string, startPos: int): MatchResult {.inline.}
 proc execFrom(vm: var RegexVM, input: string, startPos, startPc: int): MatchResult {.inline.} =
   ## Execute NFA starting from a specific PC (for literal advance optimization).
   ## Only works for the fast path (no captures, no lazy).
-  if vm.prog.hasAtomic:
-    result = execBacktrackProg(vm.prog, input, startPos, startPc)
+  if vm.prog.hasAtomic or vm.prog.hasBackref:
+    result = execBacktrackProg(vm.prog, input, startPos, startPc, @[])
   elif vm.prog.numCaptures == 0 and not vm.prog.hasLazy:
     # execFast variant that starts from startPc instead of pc=0
     let prog = addr vm.prog

@@ -35,6 +35,8 @@ type
     opAtomicBegin   ## cut point: alternatives pushed after this are
                     ## discarded when the matching opAtomicEnd passes
     opAtomicEnd     ## discard backtrack alternatives since the begin
+    opBackref       ## match the exact text captured by group arg1
+                    ## (1-based); fails if the group did not participate
 
   Instr* = object
     op*:     OpCode
@@ -87,6 +89,8 @@ type
     hasAtomic*: bool         ## program uses (?>...) or possessive
                              ## quantifiers: runs on the backtracking
                              ## interpreter, shapes/prefilter off
+    hasBackref*: bool        ## program uses \1../(?P=name): likewise
+                             ## backtracking-only (Pike VM cannot)
 
   Regex* = Program
 
@@ -324,6 +328,7 @@ proc hasLazyNode(n: RegexNode): bool =
 proc compileNode(c: var RegexCompiler, n: RegexNode)
 proc astHasSpecialFlags(n: RegexNode): bool
 proc astHasAtomic(n: RegexNode): bool
+proc astHasBackref(n: RegexNode): bool
 
 proc compileQuantifier(c: var RegexCompiler, n: RegexNode) =
   let minRep = n.min
@@ -478,6 +483,7 @@ proc compileNode(c: var RegexCompiler, n: RegexNode) =
     sub.prog.numCaptures = c.prog.numCaptures
     sub.prog.specialFlags = astHasSpecialFlags(n.body)
     sub.prog.hasAtomic = astHasAtomic(n.body)
+    sub.prog.hasBackref = astHasBackref(n.body)
     sub.compileNode(n.body)
     sub.emit(Instr(op: opMatch))
     let idx = c.prog.asserts.len
@@ -491,6 +497,9 @@ proc compileNode(c: var RegexCompiler, n: RegexNode) =
                    neg: n.negative))
     else:
       c.emit(Instr(op: opLookahead, arg1: idx, neg: n.negative))
+
+  of rnBackref:
+    c.emit(Instr(op: opBackref, arg1: n.refIndex))
 
   of rnEmpty:
     discard   # empty branch/group body emits no instructions
@@ -744,6 +753,23 @@ proc astHasAtomic(n: RegexNode): bool =
   else:
     false
 
+proc astHasBackref(n: RegexNode): bool =
+  case n.kind
+  of rnBackref:
+    true
+  of rnGroup:
+    astHasBackref(n.child)
+  of rnQuantifier:
+    astHasBackref(n.operand)
+  of rnLookahead:
+    astHasBackref(n.body)
+  of rnConcat, rnAlternation:
+    for child in n.children:
+      if astHasBackref(child): return true
+    false
+  else:
+    false
+
 proc compile*(ast: RegexNode, numCaptures: int): Program =
   ## Compile from AST. numCaptures is needed to allocate capture slots, but
   ## is not stored in the Program itself (since it can be derived from the Save instructions)
@@ -752,7 +778,9 @@ proc compile*(ast: RegexNode, numCaptures: int): Program =
   c.prog.groupNames = newSeq[string](numCaptures)
   collectGroupNames(ast, c.prog.groupNames)
   c.prog.hasAtomic = astHasAtomic(ast)
-  c.prog.specialFlags = astHasSpecialFlags(ast) or c.prog.hasAtomic
+  c.prog.hasBackref = astHasBackref(ast)
+  c.prog.specialFlags = astHasSpecialFlags(ast) or c.prog.hasAtomic or
+                        c.prog.hasBackref
   c.prog.shape       = if c.prog.specialFlags: psNone
                        else: detectProgramShape(ast)
   c.prog.hasLazy     = hasLazyNode(ast)
@@ -840,6 +868,7 @@ proc disassemble*(prog: Program): string =
         else: "LOOKBEHIND #" & $ins.arg1 & " w=" & $ins.arg2
       of opAtomicBegin:   "ATOMIC_BEGIN"
       of opAtomicEnd:     "ATOMIC_END"
+      of opBackref:       "BACKREF     \\" & $ins.arg1
     lines.add(prefix & s)
   result = lines.join("\n")
 

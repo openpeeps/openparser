@@ -252,8 +252,9 @@ proc getToken*(l: var RegexLexer): RegexToken =
           discard l.advance()
         return makeToken(tkChar, startLine, startCol, startPos, $char(val))
       of '1'..'9':
-        l.error("Backreference \\" & esc & " is not supported")
-        return makeToken(tkEof, startLine, startCol, startPos)
+        # Numeric backreference; validity (group exists) is checked by
+        # the parser, which knows how many groups are defined so far.
+        return makeToken(tkEscaped, startLine, startCol, startPos, $esc)
       of 'a', 'b', 'B', 'd', 'D', 'e', 'f', 'n', 'r', 's', 'S', 't', 'v', 'w', 'W':
         return makeToken(tkEscaped, startLine, startCol, startPos, $esc)
       else:

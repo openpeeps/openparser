@@ -33,6 +33,7 @@ type
     rnQuantifier    # A{n,m}  A*  A+  A?
     rnEmpty         # empty branch/group body: a|  (|x)  ()
     rnLookahead     # (?=...) positive / (?!...) negative assertion
+    rnBackref       # \1 .. \9 and (?P=name) backreference
 
   RegexQuantifierKind* = enum
     rqStar          # *  → {0, ∞}
@@ -72,6 +73,9 @@ type
       negative*: bool         # true for (?!...) / (?<!...)
       behind*: bool           # true for lookbehind (?<=...) / (?<!...)
       body*: RegexNode
+    of rnBackref:
+      refName*: string        # group name for (?P=name), "" for \n
+      refIndex*: int          # 1-based capture group index
 
   CharClassItem* {.acyclic.} = object
     case isRange*: bool
@@ -87,6 +91,8 @@ type
     current*: RegexToken
     prev*: RegexToken
     captureCount: int
+    captureNames*: seq[string]  ## names of groups allocated so far,
+                                ## for (?P=name) resolution
     flags*: RegexOptions    ## flags currently in effect (mutated by (?flags))
     inCharClass: bool       ## extended-mode skipping is off inside [...]
 
@@ -343,6 +349,9 @@ proc parseCharClass(p: var RegexParser): RegexNode =
     of tkEscaped:
       let ec = loTok.lexeme[0]
       p.advance()
+      if ec in {'1'..'9'}:
+        p.lexer.error("Backreference \\" & ec &
+          " is not supported inside a character class")
       # Class-escape sequences (\d \D \w \W \s \S) — store as isEscape item
       # and continue directly; they cannot form a range.
       if ec in {'d', 'D', 'w', 'W', 's', 'S'}:
@@ -584,8 +593,18 @@ proc parseAtom(p: var RegexParser): RegexNode =
 
   of tkEscaped:
     p.advance()
-    result = node(rnEscaped, tok, p.flags)
-    result.escape = tok.lexeme[0]
+    if tok.lexeme[0] in {'1'..'9'}:
+      # Numeric backreference: the group must already be defined
+      # (Python/PCRE require this; forward references are errors).
+      let idx = ord(tok.lexeme[0]) - ord('0')
+      if idx > p.captureCount:
+        p.lexer.error("Invalid group reference \\" & tok.lexeme[0] &
+          " (only " & $p.captureCount & " group(s) defined so far)")
+      result = node(rnBackref, tok, p.flags)
+      result.refIndex = idx
+    else:
+      result = node(rnEscaped, tok, p.flags)
+      result.escape = tok.lexeme[0]
 
   of tkDot:
     p.advance()
@@ -662,40 +681,61 @@ proc parseAtom(p: var RegexParser): RegexNode =
         result.index   = 0
         result.child   = inner
       elif p.current.kind == tkChar and p.current.lexeme in ["P", "<"]:
-        # Named capture group (?P<name>...) or (?<name>...).
-        # (?P=name) backrefs and (?<= / (?<! lookbehind are rejected.
+        # Named capture group (?P<name>...) / (?<name>...), or named
+        # backreference (?P=name) resolved against groups defined so far.
+        var backrefDone = false
         if p.current.lexeme == "P":
           p.advance()   # consume 'P'
           if p.current.kind == tkChar and p.current.lexeme == "=":
-            p.lexer.error("Named backreference '(?P=name)' is not supported")
-          if not (p.current.kind == tkChar and p.current.lexeme == "<"):
+            p.advance()   # consume '='
+            var refName = ""
+            while not p.atEnd() and p.current.kind != tkRParen:
+              refName.add(p.current.lexeme)
+              p.advance()
+            eat(p, tkRParen)
+            var refIndex = -1
+            for i, n in p.captureNames:
+              if n.len > 0 and n == refName:
+                refIndex = i + 1
+                break
+            if refIndex < 0:
+              p.lexer.error("Unknown group name '" & refName &
+                "' in backreference '(?P=name)'")
+            result = node(rnBackref, tok, p.flags)
+            result.refName = refName
+            result.refIndex = refIndex
+            backrefDone = true
+          elif not (p.current.kind == tkChar and p.current.lexeme == "<"):
             p.lexer.error("Expected '<' for named capture group, got '" & p.current.lexeme & "'")
-          p.advance()   # consume '<'
+          else:
+            p.advance()   # consume '<'
         else:
           p.advance()   # consume '<'; first name token is now current
           if p.current.kind == tkChar and p.current.lexeme in ["=", "!"]:
             p.lexer.error("Lookbehind group '(?<" & p.current.lexeme &
               "...' is not supported")
-        # collect name until '>'
-        var groupName = ""
-        while not p.atEnd() and
-              not (p.current.kind == tkChar and p.current.lexeme == ">"):
-          groupName.add(p.current.lexeme)
-          p.advance()
-        if p.current.kind != tkChar or p.current.lexeme != ">":
-          p.lexer.error("Unterminated named capture group name, expected '>'")
-        p.advance()   # consume '>'
-        let captureIdx = p.captureCount
-        inc p.captureCount
-        let savedFlags = p.flags
-        let inner = parseAlternation(p)
-        p.flags = savedFlags
-        eat(p, tkRParen)
-        result = node(rnGroup, tok, p.flags)
-        result.capture   = true
-        result.index     = captureIdx
-        result.groupName = groupName
-        result.child     = inner
+        if not backrefDone:
+          # collect name until '>'
+          var groupName = ""
+          while not p.atEnd() and
+                not (p.current.kind == tkChar and p.current.lexeme == ">"):
+            groupName.add(p.current.lexeme)
+            p.advance()
+          if p.current.kind != tkChar or p.current.lexeme != ">":
+            p.lexer.error("Unterminated named capture group name, expected '>'")
+          p.advance()   # consume '>'
+          let captureIdx = p.captureCount
+          inc p.captureCount
+          p.captureNames.add(groupName)
+          let savedFlags = p.flags
+          let inner = parseAlternation(p)
+          p.flags = savedFlags
+          eat(p, tkRParen)
+          result = node(rnGroup, tok, p.flags)
+          result.capture   = true
+          result.index     = captureIdx
+          result.groupName = groupName
+          result.child     = inner
       elif (p.current.kind == tkChar and p.current.lexeme.len == 1 and
             p.current.lexeme[0] in {'i', 'm', 's', 'x'}) or
            p.current.kind == tkHyphen:
@@ -748,6 +788,7 @@ proc parseAtom(p: var RegexParser): RegexNode =
     else:
       let captureIdx = p.captureCount
       inc p.captureCount
+      p.captureNames.add("")
       let savedFlags = p.flags
       let inner = parseAlternation(p)
       p.flags = savedFlags
@@ -888,6 +929,11 @@ proc `$`*(n: RegexNode, indent = 0): string =
     s
   of rnLookahead:
     pad & "Lookahead(negative=" & $n.negative & ")\n" & `$`(n.body, indent + 1)
+  of rnBackref:
+    if n.refName.len > 0:
+      pad & "Backref(name=" & n.refName & ", idx=" & $n.refIndex & ")"
+    else:
+      pad & "Backref(\\" & $n.refIndex & ")"
   of rnQuantifier:
     let maxStr = if n.max == -1: "∞" else: $n.max
     pad & "Quantifier(" & $n.qkind & " " & $n.min & ".." & maxStr &

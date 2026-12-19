@@ -1467,3 +1467,41 @@ suite "Atomic groups and possessive quantifiers":
     check match(r"a(?>b+)c", "abbc").matched
     check match(r"a(?>b+)c", "abc").matched
     check match(r"(a+)(?>b+)", "aabb").matched
+
+suite "Backreferences – \\1 and (?P=name)":
+  test "numeric backreferences":
+    check match(r"(a+)\1", "aaaa").matched
+    check match(r"(\w+) \1", "hello hello").matched
+    check not match(r"(\w+) \1", "hello world").matched
+    check match(r"(a)(b)\2\1", "abba").matched
+    check match(r"(ab)\1+", "ababab").matched
+    let m = find(r"(\d+)-\1", "x 12-12 y", defaultRegexOptions())
+    check m.matched and m.start == 2 and m.stop == 7
+    check m.groupStr("x 12-12 y", 1) == "12"
+
+  test "backreference to unmatched group fails":
+    check not match(r"(a)?\1b", "b").matched
+    check match(r"(a)?\1b", "aab").matched
+
+  test "named backreferences":
+    check match(r"(?P<x>a+)-(?P=x)", "aaa-aaa").matched
+    check not match(r"(?P<x>a+)-(?P=x)", "aaa-aab").matched
+
+  test "backreferences and lookahead":
+    check match(r"(a)(?=\1)a", "aa").matched
+    let m = find(r"(?=(\w+)\1)", "abab", defaultRegexOptions())
+    check m.matched and m.start == 0 and m.stop == 0
+    check m.groupStr("abab", 1) == "ab"
+
+  test "backreferences with atomic groups":
+    check not match(r"(?>(a+))\1", "aaaa").matched
+    check match(r"(?>(a+))$", "aaaa").matched
+
+  test "invalid backreferences are errors":
+    expect(OpenParserRegexError): discard compile(r"\1")
+    expect(OpenParserRegexError): discard compile(r"(\w)\2")
+    expect(OpenParserRegexError): discard compile(r"(?P=x)")
+    expect(OpenParserRegexError): discard compile(r"[\1]")
+
+  test "backreference patterns with replace":
+    check replaceAll(r"(\w+)@\1", "a@a b@b", "X") == "X X"
