@@ -532,9 +532,12 @@ proc detectProgramShape(ast: RegexNode): PatternShape =
       if gotSingles[i] != singles[i]: return false
     true
 
-  proc isQuantifier(n: RegexNode, minReq: int, escapeChar: char): bool =
+  proc isQuantifier(n: RegexNode, exactMin: int, escapeChar: char): bool =
+    ## Exact minimum match: execShape enforces only the minimums it
+    ## implements (1 for `+` segments, 0 for `*`), so a quantifier like
+    ## `\w{3,}` must not take a shape fast path built for `\w+`.
     n.kind == rnQuantifier and n.max == -1 and not n.lazy and
-    n.min >= minReq and isEscape(n.operand, escapeChar)
+    n.min == exactMin and isEscape(n.operand, escapeChar)
 
   proc isLiteral(n: RegexNode, ch: char): bool =
     n.kind == rnChar and n.ch == ch
@@ -543,9 +546,13 @@ proc detectProgramShape(ast: RegexNode): PatternShape =
   if root.kind == rnQuantifier and root.max == -1 and not root.lazy:
     let body = root.operand
     if isEscape(body, 'w'):
-      return if root.min >= 1: psWordCharPlus else: psWordCharStar
+      if root.min == 1: return psWordCharPlus
+      if root.min == 0: return psWordCharStar
+      return psNone # \w{2,} etc.: execShape has no minimum-length notion
     if isEscape(body, 'd'):
-      return if root.min >= 1: psDigitPlus else: psDigitStar
+      if root.min == 1: return psDigitPlus
+      if root.min == 0: return psDigitStar
+      return psNone
 
   if root.kind != rnConcat: return psNone
   let kids = root.children
@@ -578,20 +585,12 @@ proc detectProgramShape(ast: RegexNode): PatternShape =
         case minRep
         of 0: return psUpperDigitUnderStar
         of 1: return psUpperDigitUnderPlus
-        else: return psUpperDigitUnder2Plus
-
-      ## \d+[uUlL]*
-      if isEscape(head, 'd') and minRep >= 1:
-        if body.kind == rnCharClass and not body.negated:
-          var ulOk = true
-          for it in body.items:
-            if it.isRange: ulOk = false; break
-            elif it.ch notin {'u','U','l','L'}: ulOk = false; break
-          if ulOk: return psDigitPlusULSuffix
+        of 2: return psUpperDigitUnder2Plus
+        else: discard # {3,} and up: no shape enforces that minimum
 
     ## \d+[uUlL]*  — head is \d+, tail is [uUlL]*
     if head.kind == rnQuantifier and head.max == -1 and not head.lazy and
-       head.min >= 1 and isEscape(head.operand, 'd'):
+       head.min == 1 and isEscape(head.operand, 'd'):
       if tail.kind == rnQuantifier and tail.max == -1 and not tail.lazy and tail.min == 0:
         let clsBody = tail.operand
         if clsBody.kind == rnCharClass and not clsBody.negated:
@@ -608,7 +607,7 @@ proc detectProgramShape(ast: RegexNode): PatternShape =
     if kids[0].isQuantifier(1, 'w') and
        kids[1].isQuantifier(0, 's') and
        kids[2].kind == rnQuantifier and kids[2].max == -1 and not kids[2].lazy and
-       kids[2].min >= 1 and kids[2].operand.kind == rnEscaped and
+       kids[2].min == 1 and kids[2].operand.kind == rnEscaped and
        kids[2].operand.escape == '*' and
        kids[3].isQuantifier(0, 's') and
        kids[4].isQuantifier(1, 'w'):
@@ -624,7 +623,7 @@ proc detectProgramShape(ast: RegexNode): PatternShape =
         elif not it.isRange and (it.ch == 'x' or it.ch == 'X'): hasX = true
       if hasX and
          kids[2].kind == rnQuantifier and kids[2].max == -1 and not kids[2].lazy and
-         kids[2].min >= 1:
+         kids[2].min == 1:
         let body = kids[2].operand
         if body.kind == rnCharClass and not body.negated:
           var hexOk = true

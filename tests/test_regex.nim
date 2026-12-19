@@ -1591,3 +1591,31 @@ suite "Prefilter regressions – inner literal windows":
     let m = find(r"x*\(", "ab(", defaultRegexOptions())
     check m.matched and m.start == 2 and m.stop == 3
     check find(r"\w*\s*\(", "a  (", defaultRegexOptions()).start == 0
+
+suite "Shape fast paths enforce exact quantifier minimums":
+  # execShape only implements minimums of 0, 1, or 2 (upper-class body);
+  # {n,} variants with larger minimums must not take those fast paths.
+  test "word and digit {n,} minimums":
+    check findAll(r"\w{4,}", "abcdefgh ij", defaultRegexOptions()).len == 1
+    check findAll(r"\d{3,}", "12 345 6", defaultRegexOptions()).len == 1
+    check findAll(r"\w+", "abcdefgh ij", defaultRegexOptions()).len == 2
+
+  test "digit-plus-suffix shapes require the exact {1} stems":
+    check findAll(r"\d[uUlL]+", "5x 5u 123u", defaultRegexOptions()).len == 2
+    check findAll(r"\d{3,}[uUlL]*", "12u 123u 1234", defaultRegexOptions()).len == 2
+    let m = find(r"\d+[uUlL]*", "42UL x", defaultRegexOptions())
+    check m.matched and m.start == 0 and m.stop == 4
+
+  test "hex and upper-class {n,} minimums":
+    check findAll(r"0[xX][0-9a-fA-F]{3,}", "0x12 0x1234", defaultRegexOptions()).len == 1
+    check findAll(r"[A-Z_][A-Z0-9_]{3,}", "AB ABC ABCD", defaultRegexOptions()).len == 1
+    check findAll(r"[A-Z_][A-Z0-9_]{2,}", "AB ABC ABCD", defaultRegexOptions()).len == 2
+
+  test "literal-prefix shapes require exact {1} segments":
+    check not find(r"typedef\s+\w{3,}\s+\w+", "typedef ab cd", defaultRegexOptions()).matched
+    check not find(r"#define\s+\w{3,}", "#define ab", defaultRegexOptions()).matched
+    check find(r"typedef\s+\w+\s+\w+", "typedef ab cd", defaultRegexOptions()).matched
+
+  test "word-space-star-word shape requires exact stems":
+    check not find(r"\w{2,}\s*\*+\s*\w+", "a * b", defaultRegexOptions()).matched
+    check find(r"\w+\s*\*+\s*\w+", "a * b", defaultRegexOptions()).matched
