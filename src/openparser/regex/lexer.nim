@@ -49,7 +49,12 @@ type
     pos*: int
 
   OpenParserRegexError* = object of CatchableError
-    ## Exception type for regex lexer errors, includes line and column information.
+    ## Exception type for regex errors. Lexer/parser errors also carry
+    ## the 1-based line/column and byte position of the failure point
+    ## (compiler-detected errors leave them at their zero defaults).
+    line*: int
+    col*: int
+    pos*: int
 
 proc charAt(l: RegexLexer, idx: int): char {.inline.} =
   # Returns the character at the given index, or '\0' if out of bounds
@@ -114,9 +119,14 @@ proc getContext(l: RegexLexer, posOverride: int = -1): string =
   result = snippet & "\n" & " ".repeat(markerPos) & "^"
 
 proc error*(l: var RegexLexer, msg: string) =
-  # Raise a lexer error
+  # Raise a lexer error, with structured position fields on the exception
   let context = getContext(l)
-  raise newException(OpenParserRegexError, ("\n" & context & "\n" & "Error ($1:$2) " % [$l.line, $l.col]) & msg)
+  var e = newException(OpenParserRegexError,
+    ("\n" & context & "\n" & "Error ($1:$2) " % [$l.line, $l.col]) & msg)
+  e.line = l.line
+  e.col = l.col
+  e.pos = l.pos
+  raise e
 
 proc hexDigitValue(c: char): int {.inline.} =
   case c

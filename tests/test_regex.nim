@@ -1150,3 +1150,125 @@ suite "Flags – RegexOptions and inline (?flags)":
     expect(OpenParserRegexError): discard compile(r"(?<!a)b")
     expect(OpenParserRegexError): discard compile(r"(?P=name)")
     expect(OpenParserRegexError): discard compile(r"(?i--m)a")
+
+suite "API – replace, split, isMatch, offsets, quoteMeta":
+  test "replace with numbered and whole-match templates":
+    var rvm = initRegexVM(compile(r"(\d{4})-(\d{2})"))
+    check rvm.replace("2024-01-15", "$2/$1") == "01/2024-15"
+    check rvm.replace("2024-01", "[$0]") == "[2024-01]"
+    check rvm.replace("2024-01", "$$") == "$"
+    rvm.closeRegexVM()
+    check replace(r"\w+", "hi there", "[$0]",
+                  defaultRegexOptions()) == "[hi] [there]"
+
+  test "replace with named and braced templates":
+    var rvm = initRegexVM(compile(r"(?P<y>\d{4})-(?P<m>\d{2})"))
+    check rvm.replace("2024-01", "${m}/${y}") == "01/2024"
+    check rvm.replace("2024-01", "${1}") == "2024"
+    rvm.closeRegexVM()
+
+  test "replace with backslash digit form":
+    var rvm = initRegexVM(compile(r"(\w+)@(\w+)"))
+    check rvm.replace("user@host", r"\2@\1") == "host@user"
+    check rvm.replace("user@host", r"\\") == "\\"
+    rvm.closeRegexVM()
+
+  test "replace expands unmatched optional groups to empty":
+    var rvm = initRegexVM(compile(r"a(b)?"))
+    check rvm.replace("a ab", "<$1>") == "<> <b>"
+    rvm.closeRegexVM()
+
+  test "replace with proc replacer":
+    var rvm = initRegexVM(compile(r"\w+"))
+    let outp = rvm.replace("ab cd", proc(m: MatchResult, input: string): string =
+      "(" & m.groupStr(input, 0) & ")")
+    check outp == "(ab) (cd)"
+    rvm.closeRegexVM()
+
+  test "replaceFirst replaces only the first match":
+    var rvm = initRegexVM(compile(r"\d+"))
+    check rvm.replaceFirst("a1 b22", "X") == "aX b22"
+    check rvm.replaceFirst("no digits", "X") == "no digits"
+    rvm.closeRegexVM()
+
+  test "invalid replacement templates are errors":
+    var rvm = initRegexVM(compile(r"(a)"))
+    expect(OpenParserRegexError): discard rvm.replace("a", "$2")
+    expect(OpenParserRegexError): discard rvm.replace("a", "${nope}")
+    expect(OpenParserRegexError): discard rvm.replace("a", "$")
+    expect(OpenParserRegexError): discard rvm.replace("a", "${1")
+    expect(OpenParserRegexError): discard rvm.replace("a", "$x")
+    rvm.closeRegexVM()
+
+  test "split keeps empty pieces and honors maxsplit":
+    var rvm = initRegexVM(compile(","))
+    check rvm.split("a,b,,c") == @["a", "b", "", "c"]
+    check rvm.split("a,b,") == @["a", "b", ""]
+    check rvm.split(",a") == @["", "a"]
+    check rvm.split("a,b,c", 1) == @["a", "b,c"]
+    check rvm.split("abc") == @["abc"]
+    rvm.closeRegexVM()
+    check regexSplit(r"\s+", "a  b c") == @["a", "b", "c"]
+
+  test "isMatch and fullMatch":
+    check isMatch(r"b", "abc")
+    check not isMatch(r"^b", "abc")
+    check fullMatch(r"a.c", "abc")
+    check not fullMatch(r"b", "abc")
+    var rvm = initRegexVM(compile(r"\d+"))
+    check rvm.isMatch("a1")
+    check not rvm.fullMatch("a1")
+    rvm.closeRegexVM()
+
+  test "find and findAll from an offset":
+    var rvm = initRegexVM(compile(r"\d+"))
+    let m = rvm.find("a1 b22", 2)
+    check m.matched and m.start == 4 and m.stop == 6
+    check not rvm.find("a1", 99).matched
+    check rvm.findAll("a1 b22 c333", 2).len == 2
+    rvm.closeRegexVM()
+    var avm = initRegexVM(compile(r"^b"))
+    check not avm.find("a\nb", 2).matched   # ^ is absolute, not offset-relative
+    avm.closeRegexVM()
+
+  test "quoteMeta round-trips literal text":
+    for s in ["a+b.c", "cost $5 (x) [y]", "a,b:c-d_e", "*star*"]:
+      check match(quoteMeta(s), s).matched
+    check match(quoteMeta("a\nb"), "a\nb").matched
+    check not match(quoteMeta("a+b"), "aab").matched
+    check quoteMeta("a+b") == r"a\+b"
+
+  test "bare comma is a literal":
+    check match(",", ",").matched
+    check match(r"a,b", "a,b").matched
+
+  test "named groups are stored on the program":
+    let prog = compile(r"(?P<year>\d{4})-(\d{2})")
+    check prog.groupNames == @["year", ""]
+    check prog.groupName("year") == 1
+    check prog.groupName("nope") == -1
+
+  test "tryCompile reports errors without raising":
+    let good = tryCompile(r"\d+")
+    check good.ok
+    var gvm = initRegexVM(good.prog)
+    check gvm.find("a1").matched
+    gvm.closeRegexVM()
+    let bad = tryCompile(r"(?x")
+    check not bad.ok
+    check bad.error != nil
+    check bad.error.line == 1
+    check bad.error.col >= 1
+    check bad.error.pos >= 0
+
+  test "compile errors carry structured position fields":
+    var caught = false
+    try:
+      discard compile(r"\q")
+    except OpenParserRegexError as e:
+      caught = true
+      check e.line == 1
+      check e.col >= 1
+      check e.pos >= 0
+      check e.msg.len > 0
+    check caught

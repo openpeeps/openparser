@@ -493,6 +493,12 @@ proc parseAtom(p: var RegexParser): RegexNode =
     result = node(rnChar, tok, p.flags)
     result.ch = '-'
 
+  of tkComma:
+    # ',' outside a {n,m} quantifier is a literal character.
+    p.advance()
+    result = node(rnChar, tok, p.flags)
+    result.ch = ','
+
   else:
     p.lexer.error("Unexpected token '" & tok.lexeme & "' (" & $tok.kind & ")")
 

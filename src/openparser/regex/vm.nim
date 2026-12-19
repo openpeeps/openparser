@@ -5,7 +5,7 @@
 #          https://github.com/openpeeps/openparser
 
 import std/[strutils, strformat, bitops, sequtils]
-import ./[compiler, prefilter, simd, parser]
+import ./[compiler, prefilter, simd, parser, lexer]
 import ./jit/compiler as jitcore
 export compiler
 
@@ -23,6 +23,9 @@ type
     start*:    int
     stop*:     int
     captures*: Captures
+
+  Replacer* = proc(m: MatchResult, input: string): string {.closure.}
+    ## Callback for `replace`: given a match, return its replacement text.
 
   RThread = object
     pc:   int
@@ -746,13 +749,15 @@ template innerPass(pf: Prefilter, input: string, p: int): bool =
     (if pf.firstAlpha: input[p] in InnerAlphaChars
      else: input[p] in InnerWordChars)
 
-proc find*(vm: var RegexVM, input: string): MatchResult =
-  ## Leftmost match anywhere in input, using SIMD prefilter/shape checks
-  ## to skip positions and JIT native code (when compiled) to verify
-  ## the survivors.
+proc find*(vm: var RegexVM, input: string, startPos: int): MatchResult =
+  ## Leftmost match at or after `startPos`, using SIMD prefilter/shape
+  ## checks to skip positions and JIT native code (when compiled) to
+  ## verify the survivors. Anchors still refer to the whole input:
+  ## `^` matches only at offset 0 (or after '\n' with (?m)), never at
+  ## `startPos` itself.
   let inputLen = input.len
   let pf = vm.prefilter
-  var pos = 0
+  var pos = max(startPos, 0)
 
   if pf.shape != psNone:
     while pos <= inputLen:
@@ -857,13 +862,15 @@ proc find*(vm: var RegexVM, input: string): MatchResult =
     inc pos
   result = noMatch()
 
-iterator matches*(vm: var RegexVM, input: string): MatchResult =
-  ## Yield all non-overlapping matches in input, using SIMD prefilter/shape
-  ## checks to skip positions and JIT native code (when compiled) to
-  ## verify the survivors. `findAll` collects this iterator.
+proc find*(vm: var RegexVM, input: string): MatchResult =
+  ## Leftmost match anywhere in input. See `find(vm, input, startPos)`.
+  vm.find(input, 0)
+
+iterator matchesAt(vm: var RegexVM, input: string, startPos: int): MatchResult =
+  ## Worker for the public `matches` iterators, searching from `startPos`.
   let inputLen = input.len
   let pf = vm.prefilter
-  var pos = 0
+  var pos = max(startPos, 0)
 
   if pf.shape != psNone:
     while pos <= inputLen:
@@ -1021,6 +1028,25 @@ iterator matches*(vm: var RegexVM, input: string): MatchResult =
         else:
           inc pos
 
+iterator matches*(vm: var RegexVM, input: string,
+                  startPos: int): MatchResult =
+  ## Yield all non-overlapping matches at or after `startPos`.
+  ## Anchors still refer to the whole input (see `find`).
+  for m in matchesAt(vm, input, startPos):
+    yield m
+
+iterator matches*(vm: var RegexVM, input: string): MatchResult =
+  ## Yield all non-overlapping matches in input, using SIMD prefilter/shape
+  ## checks to skip positions and JIT native code (when compiled) to
+  ## verify the survivors. `findAll` collects this iterator.
+  for m in matchesAt(vm, input, 0):
+    yield m
+
+proc findAll*(vm: var RegexVM, input: string,
+              startPos: int): seq[MatchResult] =
+  ## Find all non-overlapping matches at or after `startPos`.
+  toSeq(vm.matches(input, startPos))
+
 proc findAll*(vm: var RegexVM, input: string): seq[MatchResult] =
   ## Find all non-overlapping matches in input. Collects `matches`.
   toSeq(vm.matches(input))
@@ -1080,6 +1106,155 @@ iterator eachGroup*(m: MatchResult, input: string): (int, string) =
     yield (i, m.group(i).str(input))
 
 #
+# String surgery: replace / split / isMatch
+#
+
+proc replacementError(msg: string): ref OpenParserRegexError =
+  newException(OpenParserRegexError, msg)
+
+proc resolveGroupRef(vm: RegexVM, m: MatchResult, input: string,
+                     name: string): string =
+  ## Resolve one template group reference (digits or a group name) to
+  ## the matched text; unmatched optional groups expand to "".
+  var idx: int
+  if name.len > 0 and name[0] in {'0'..'9'}:
+    for c in name:
+      if c notin {'0'..'9'}:
+        raise replacementError("Invalid group reference '$" & name &
+          "' in replacement template")
+    try:
+      idx = parseInt(name)
+    except ValueError:
+      raise replacementError("Group reference '$" & name &
+        "' out of range in replacement template")
+  else:
+    idx = vm.prog.groupName(name)
+    if idx < 0:
+      raise replacementError("Unknown group name '" & name &
+        "' in replacement template")
+  if idx > groupCount(m):
+    raise replacementError("Group reference '$" & name &
+      "' out of range in replacement template")
+  m.groupStr(input, idx)
+
+proc expandTemplate(vm: RegexVM, m: MatchResult, input: string,
+                    repl: string): string =
+  ## Expand a replacement template against one match. Syntax:
+  ## `$$` literal '$'; `$0` whole match; `$1`..`$n` groups (all
+  ## consecutive digits form the number); `${1}`, `${name}` braced
+  ## forms; `\1` backslash digit form; `\\` literal backslash.
+  result = newStringOfCap(repl.len + 16)
+  var i = 0
+  while i < repl.len:
+    let c = repl[i]
+    if c == '$':
+      if i + 1 >= repl.len:
+        raise replacementError("Trailing '$' in replacement template")
+      let n = repl[i + 1]
+      if n == '$':
+        result.add('$'); i += 2
+      elif n == '{':
+        var j = i + 2
+        while j < repl.len and repl[j] != '}': inc j
+        if j >= repl.len:
+          raise replacementError("Unterminated '${' in replacement template")
+        result.add(resolveGroupRef(vm, m, input, repl[i + 2 ..< j]))
+        i = j + 1
+      elif n in {'0'..'9'}:
+        var j = i + 1
+        while j < repl.len and repl[j] in {'0'..'9'}: inc j
+        result.add(resolveGroupRef(vm, m, input, repl[i + 1 ..< j]))
+        i = j
+      else:
+        raise replacementError("Invalid '$" & n & "' in replacement template " &
+          "(use '$$' for a literal '$')")
+    elif c == '\\':
+      if i + 1 < repl.len and repl[i + 1] == '\\':
+        result.add('\\'); i += 2
+      elif i + 1 < repl.len and repl[i + 1] in {'0'..'9'}:
+        var j = i + 1
+        while j < repl.len and repl[j] in {'0'..'9'}: inc j
+        result.add(resolveGroupRef(vm, m, input, repl[i + 1 ..< j]))
+        i = j
+      else:
+        result.add(c); inc i
+    else:
+      result.add(c); inc i
+
+proc replace*(vm: var RegexVM, input: string, repl: string): string =
+  ## Replace every non-overlapping match in `input` with the expanded
+  ## template `repl` (see `expandTemplate` for `$1`/`${name}` syntax).
+  ## Raises `OpenParserRegexError` on invalid template references.
+  result = newStringOfCap(input.len + 16)
+  var last = 0
+  for m in vm.matches(input):
+    result.add(input[last ..< m.start])
+    result.add(expandTemplate(vm, m, input, repl))
+    last = m.stop
+  result.add(input[last ..< input.len])
+
+proc replace*(vm: var RegexVM, input: string, repl: Replacer): string =
+  ## Replace every match with `repl(m, input)` for each match `m`.
+  result = newStringOfCap(input.len + 16)
+  var last = 0
+  for m in vm.matches(input):
+    result.add(input[last ..< m.start])
+    result.add(repl(m, input))
+    last = m.stop
+  result.add(input[last ..< input.len])
+
+proc replaceFirst*(vm: var RegexVM, input: string, repl: string): string =
+  ## Replace only the first match; input is returned unchanged when
+  ## there is no match.
+  let m = vm.find(input)
+  if not m.matched: return input
+  result = input[0 ..< m.start] & expandTemplate(vm, m, input, repl) &
+           input[m.stop ..< input.len]
+
+proc replaceFirst*(vm: var RegexVM, input: string, repl: Replacer): string =
+  let m = vm.find(input)
+  if not m.matched: return input
+  result = input[0 ..< m.start] & repl(m, input) &
+           input[m.stop ..< input.len]
+
+proc split*(vm: var RegexVM, input: string, maxsplit: int = -1): seq[string] =
+  ## Split `input` at every non-overlapping match; the pieces between
+  ## matches are returned (leading/trailing empty pieces are kept).
+  ## `maxsplit` < 0 means unlimited; otherwise at most that many splits.
+  var last = 0
+  var splits = 0
+  for m in vm.matches(input):
+    if maxsplit >= 0 and splits >= maxsplit: break
+    result.add(input[last ..< m.start])
+    last = m.stop
+    inc splits
+  result.add(input[last ..< input.len])
+
+proc isMatch*(vm: var RegexVM, input: string): bool =
+  ## True when the pattern matches anywhere in `input`.
+  vm.find(input).matched
+
+proc fullMatch*(vm: var RegexVM, input: string): bool =
+  ## True when the pattern matches the whole of `input` (same test as
+  ## the `match` proc, without building a MatchResult).
+  vm.match(input).matched
+
+proc quoteMeta*(s: string): string =
+  ## Escape regex metacharacters in `s` so the result is a pattern
+  ## fragment matching `s` literally. Newlines/tabs/CRs are emitted as
+  ## `\n`/`\t`/`\r` escapes; all other bytes pass through.
+  result = newStringOfCap(s.len + 8)
+  for c in s:
+    case c
+    of '\n': result.add("\\n")
+    of '\r': result.add("\\r")
+    of '\t': result.add("\\t")
+    of '\\', '.', '^', '$', '|', '?', '*', '+', '(', ')', '[', ']', '{', '}', '-', '#', ' ':
+      result.add('\\'); result.add(c)
+    else:
+      result.add(c)
+
+#
 # Convenience one-liners
 #
 proc match*(pattern, input: string; opts: RegexOptions): MatchResult =
@@ -1115,4 +1290,55 @@ proc findAll*(pattern, input: string; opts: RegexOptions): seq[MatchResult] =
 
 proc findAll*(pattern, input: string): seq[MatchResult] =
   findAll(pattern, input, defaultRegexOptions())
+
+proc replace*(pattern, input, repl: string; opts: RegexOptions): string =
+  ## Replace every match of `pattern` in `input` (template `repl`).
+  var vm = initRegexVM(compile(pattern, opts))
+  result = vm.replace(input, repl)
+  vm.closeRegexVM()
+
+proc replaceAll*(pattern, input, repl: string): string =
+  ## Replace every match of `pattern` in `input`. Named `replaceAll`
+  ## (not `replace`) so bare calls stay unambiguous next to
+  ## `strutils.replace`; the 4-arg `replace(..., opts)` form also exists.
+  replace(pattern, input, repl, defaultRegexOptions())
+
+proc replace*(pattern, input: string; repl: Replacer): string =
+  var vm = initRegexVM(compile(pattern))
+  result = vm.replace(input, repl)
+  vm.closeRegexVM()
+
+proc replaceFirst*(pattern, input, repl: string;
+                   opts: RegexOptions): string =
+  var vm = initRegexVM(compile(pattern, opts))
+  result = vm.replaceFirst(input, repl)
+  vm.closeRegexVM()
+
+proc replaceFirst*(pattern, input, repl: string): string =
+  replaceFirst(pattern, input, repl, defaultRegexOptions())
+
+proc regexSplit*(pattern, input: string; opts: RegexOptions): seq[string] =
+  ## Split `input` at every match of `pattern` (see `split` on RegexVM).
+  var vm = initRegexVM(compile(pattern, opts))
+  result = vm.split(input)
+  vm.closeRegexVM()
+
+proc regexSplit*(pattern, input: string): seq[string] =
+  regexSplit(pattern, input, defaultRegexOptions())
+
+proc isMatch*(pattern, input: string; opts: RegexOptions): bool =
+  var vm = initRegexVM(compile(pattern, opts))
+  result = vm.isMatch(input)
+  vm.closeRegexVM()
+
+proc isMatch*(pattern, input: string): bool =
+  isMatch(pattern, input, defaultRegexOptions())
+
+proc fullMatch*(pattern, input: string; opts: RegexOptions): bool =
+  var vm = initRegexVM(compile(pattern, opts))
+  result = vm.fullMatch(input)
+  vm.closeRegexVM()
+
+proc fullMatch*(pattern, input: string): bool =
+  fullMatch(pattern, input, defaultRegexOptions())
 

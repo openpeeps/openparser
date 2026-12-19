@@ -584,6 +584,11 @@ echo email.matched  # true
 let ci = RegexOptions(caseInsensitive: true)
 echo match(r"hello", "HELLO", ci).matched   # true
 echo find(r"(?im)^hello$", "x\nHELLO").matched  # true (multiline + folded)
+
+# Replace with $1/${name}/$$ templates, split, and quick predicates
+echo replaceAll(r"(\d+)", "a1 b22", "<$1>")  # a<1> b<22>
+echo regexSplit(r"\s+", "a  b c")            # @["a", "b", "c"]
+echo isMatch(r"world", "hello world")        # true
 ```
 
 **Features:** SSE2/AVX2/NEON acceleration with an optional native JIT, character classes, greedy and lazy quantifiers, alternation, capture groups (including `(?P<name>...)`), word boundaries, anchoring, and `i`/`m`/`s`/`x` flags as options or inline groups.

@@ -69,7 +69,9 @@ type
     specialFlags*: bool ## AST uses (?i)/(?m)/(?s) somewhere semantics-
                         ## relevant: shape fast paths and the prefilter
                         ## (both byte-exact) are disabled, JIT falls back
-                        ## for dotAll/multiline instructions
+                        ## for multiline-anchor instructions
+    groupNames*: seq[string] ## capture group names by index-1; "" for
+                             ## unnamed groups. Use `groupName` to look up.
 
   Regex* = Program
 
@@ -648,11 +650,33 @@ proc astHasSpecialFlags(n: RegexNode): bool =
   else:
     false
 
+proc collectGroupNames(n: RegexNode, names: var seq[string]) =
+  case n.kind
+  of rnGroup:
+    if n.capture and n.index >= 0 and n.index < names.len:
+      names[n.index] = n.groupName   # AST index is 0-based; group 1 = index 0
+    collectGroupNames(n.child, names)
+  of rnConcat, rnAlternation:
+    for child in n.children:
+      collectGroupNames(child, names)
+  of rnQuantifier:
+    collectGroupNames(n.operand, names)
+  else:
+    discard
+
+proc groupName*(prog: Program, name: string): int =
+  ## 1-based index of the capture group called `name`, or -1 if none.
+  for i, n in prog.groupNames:
+    if n.len > 0 and n == name: return i + 1
+  -1
+
 proc compile*(ast: RegexNode, numCaptures: int): Program =
   ## Compile from AST. numCaptures is needed to allocate capture slots, but
   ## is not stored in the Program itself (since it can be derived from the Save instructions)
   var c = RegexCompiler()
   c.prog.numCaptures = numCaptures
+  c.prog.groupNames = newSeq[string](numCaptures)
+  collectGroupNames(ast, c.prog.groupNames)
   c.prog.specialFlags = astHasSpecialFlags(ast)
   c.prog.shape       = if c.prog.specialFlags: psNone
                        else: detectProgramShape(ast)
@@ -674,6 +698,27 @@ proc compile*(input: string): Program =
 proc re*(input: string): Program {.inline.} =
   ## Convenience wrapper: compile directly from pattern string.
   compile(input)
+
+type
+  CompileResult* = object
+    ## Outcome of `tryCompile`: `ok` with a usable `prog`, or the
+    ## regex error that compilation raised.
+    ok*: bool
+    prog*: Program
+    error*: ref OpenParserRegexError
+
+proc tryCompile*(input: string; opts: RegexOptions): CompileResult =
+  ## Compile without raising: catches `OpenParserRegexError` and
+  ## returns it in the result instead.
+  try:
+    result.prog = compile(input, opts)
+    result.ok = true
+  except OpenParserRegexError as e:
+    result.ok = false
+    result.error = e
+
+proc tryCompile*(input: string): CompileResult =
+  tryCompile(input, defaultRegexOptions())
 
 #
 # Disassembler
