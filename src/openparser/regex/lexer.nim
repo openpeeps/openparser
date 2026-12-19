@@ -35,6 +35,8 @@ type
     mf: MemFile
     viaMemFiles: bool
     emitNewlines: bool
+    octalEscapes*: bool   ## set by the parser inside [...]: \1-\7 are
+                          ## octal escapes there, \8/\9 are errors
     input: string
     len: int
     line: int
@@ -251,9 +253,24 @@ proc getToken*(l: var RegexLexer): RegexToken =
           inc n
           discard l.advance()
         return makeToken(tkChar, startLine, startCol, startPos, $char(val))
-      of '1'..'9':
-        # Numeric backreference; validity (group exists) is checked by
-        # the parser, which knows how many groups are defined so far.
+      of '1'..'7':
+        if l.octalEscapes:
+          # Inside [...]: octal escape, up to 3 digits total (\101 == 'A').
+          var val = ord(esc) - ord('0')
+          var n = 1
+          while n < 3 and l.current() in {'0'..'7'}:
+            val = val * 8 + (ord(l.current()) - ord('0'))
+            inc n
+            discard l.advance()
+          return makeToken(tkChar, startLine, startCol, startPos, $char(val))
+        # Outside: numeric backreference; validity (group exists) is
+        # checked by the parser, which knows groups defined so far.
+        return makeToken(tkEscaped, startLine, startCol, startPos, $esc)
+      of '8', '9':
+        if l.octalEscapes:
+          l.error("Bad escape \\" & esc &
+            " in character class (octal escapes are \\0 through \\7)")
+          return makeToken(tkEof, startLine, startCol, startPos)
         return makeToken(tkEscaped, startLine, startCol, startPos, $esc)
       of 'a', 'b', 'B', 'd', 'D', 'e', 'f', 'n', 'r', 's', 'S', 't', 'v', 'w', 'W':
         return makeToken(tkEscaped, startLine, startCol, startPos, $esc)

@@ -305,6 +305,7 @@ proc tryParsePosixClass(p: var RegexParser,
 proc parseCharClass(p: var RegexParser): RegexNode =
   let startTok = p.prev           # already consumed '['
   result = node(rnCharClass, startTok, p.flags)
+  p.lexer.octalEscapes = true     # \1-\7 are octal inside [...], not backrefs
 
   if p.check(tkCaret):
     result.negated = true
@@ -332,6 +333,7 @@ proc parseCharClass(p: var RegexParser): RegexNode =
         for it in inner.items:
           result.items.add(it)
       p.inCharClass = true   # parseCharClass clears it at its ']'
+      p.lexer.octalEscapes = true
       firstItem = false
       continue
     let loTok = p.current
@@ -431,6 +433,7 @@ proc parseCharClass(p: var RegexParser): RegexNode =
       result.items.add(CharClassItem(isRange: false, ch: loChar))
 
   p.inCharClass = false   # restore extended-mode skipping after ']'
+  p.lexer.octalEscapes = false
   eat(p, tkRBracket)
 
 #
@@ -808,6 +811,7 @@ proc parseAtom(p: var RegexParser): RegexNode =
 
   of tkLBracket:
     p.inCharClass = true   # first class token must not be extended-skipped
+    p.lexer.octalEscapes = true
     p.advance()
     result = parseCharClass(p)
   

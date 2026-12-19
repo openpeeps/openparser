@@ -1501,7 +1501,8 @@ suite "Backreferences – \\1 and (?P=name)":
     expect(OpenParserRegexError): discard compile(r"\1")
     expect(OpenParserRegexError): discard compile(r"(\w)\2")
     expect(OpenParserRegexError): discard compile(r"(?P=x)")
-    expect(OpenParserRegexError): discard compile(r"[\1]")
+    # [\1] is an octal escape inside a class, not a backreference;
+    # see the octal-escapes suite.
 
   test "backreference patterns with replace":
     check replaceAll(r"(\w+)@\1", "a@a b@b", "X") == "X X"
@@ -1526,3 +1527,24 @@ suite "Character classes – ] as first character":
 
   test "lone [] is unterminated":
     expect(OpenParserRegexError): discard compile(r"[]")
+
+suite "Character classes – octal escapes":
+  test "octal escapes inside classes":
+    check match(r"[\101]", "A").matched
+    check match(r"[\12]", "\n").matched
+    check match(r"[\1]", "\x01").matched
+    check match(r"[\0]", "\0").matched
+    check match(r"[\101-\103]", "B").matched
+    check not match(r"[\101]", "B").matched
+
+  test "octal stops at non-octal digits":
+    check match(r"[\18]", "\x01").matched
+    check match(r"[\18]", "8").matched
+
+  test "bad octal escapes in class are errors":
+    expect(OpenParserRegexError): discard compile(r"[\8]")
+    expect(OpenParserRegexError): discard compile(r"[\9]")
+
+  test "digit escapes outside classes are still backreferences":
+    check match(r"(a)\1", "aa").matched
+    expect(OpenParserRegexError): discard compile(r"\8")
