@@ -731,18 +731,69 @@ else:
         test r13, r13
         jnz dyn(fail)
 
-  # Assert $: absolute end of input.
+  # Assert $: end of input, or just before a trailing '\n' / '\r\n' at
+  # the very end (mirrors anchorEndAt's non-multiline rule).
   proc emitAnchorEnd(a: var Assembler, fail: DynamicLabel) =
+    let done = a.newDynamicLabel()
+    let lfCheck = a.newDynamicLabel()
     when defined(arm64):
       dynasm a:
         arch aarch64
         cmp x2, x1
+        b.eq dyn(done)
+        b.hi dyn(fail)
+        add x4, x0, x2
+        ldrb w4, [x4]
+        cmp w4, 10
+        b.eq dyn(lfCheck)
+        cmp w4, 13
         b.ne dyn(fail)
+        add x4, x2, 1
+        cmp x4, x1
+        b.hs dyn(fail)
+        add x5, x0, x4
+        ldrb w5, [x5]
+        cmp w5, 10
+        b.ne dyn(fail)
+        add x4, x4, 1
+        cmp x4, x1
+        b.ne dyn(fail)
+        b dyn(done)
+      emitDefine(a, lfCheck)
+      dynasm a:
+        arch aarch64
+        add x4, x2, 1
+        cmp x4, x1
+        b.ne dyn(fail)
+      emitDefine(a, done)
     else:
       dynasm a:
         arch x64
         cmp r13, rsi
+        je dyn(done)
+        ja dyn(fail)
+        movzx eax, byte [rbx + r13*1]
+        cmp eax, 10
+        je dyn(lfCheck)
+        cmp eax, 13
         jne dyn(fail)
+        lea rax, [r13 + 1]
+        cmp rax, rsi
+        jae dyn(fail)
+        movzx eax, byte [rbx + rax*1]
+        cmp eax, 10
+        jne dyn(fail)
+        lea rax, [r13 + 2]
+        cmp rax, rsi
+        jne dyn(fail)
+        jmp dyn(done)
+      emitDefine(a, lfCheck)
+      dynasm a:
+        arch x64
+        lea rax, [r13 + 1]
+        cmp rax, rsi
+        jne dyn(fail)
+      emitDefine(a, done)
 
   # Assert \b / \B via the aux class table (bit0 = isWord).
   # prevLoaded/curLoaded are caller-allocated join labels for the guarded

@@ -113,10 +113,19 @@ proc anchorStartAt(input: string, pos: int, multiLine: bool): bool {.inline.} =
 proc anchorEndAt(input: string, pos, inputLen: int,
                  multiLine: bool): bool {.inline.} =
   ## '$' assertion: end of input, or (multiline) just before a '\n'.
-  ## Non-multiline '$' intentionally matches only at the very end
-  ## (not before a trailing newline) — the JIT relies on the same rule.
-  pos == inputLen or
-    (multiLine and pos < inputLen and input[pos] == '\n')
+  ## Non-multiline follows PCRE: also matches just before a trailing
+  ## newline at the very end ('\n', or '\r\n'). The JIT emits the same
+  ## three cases in emitAnchorEnd.
+  if pos == inputLen: return true
+  if pos > inputLen: return false
+  if multiLine:
+    input[pos] == '\n'
+  elif input[pos] == '\n':
+    pos == inputLen - 1
+  elif input[pos] == '\r' and pos + 1 < inputLen:
+    input[pos + 1] == '\n' and pos + 2 == inputLen
+  else:
+    false
 
 
 proc initRegexVM*(prog: Program): RegexVM =

@@ -1377,3 +1377,22 @@ suite "Character classes – POSIX and nested":
     var rvm = initRegexVM(compile(r"[[:digit:]]+"))
     check rvm.find("ab12cd").stop == 4
     rvm.closeRegexVM()
+
+suite "Anchors – $ before trailing newline":
+  test "non-multiline $ matches before a final newline":
+    let m1 = find(r"a$", "a\n", defaultRegexOptions())
+    check m1.matched and m1.start == 0 and m1.stop == 1
+    check find(r"a$", "a\r\n", defaultRegexOptions()).matched
+    check find(r"world$", "hello world\n",
+               defaultRegexOptions()).stop == 11
+    check match(r"a$", "a").matched
+    check match(r"a\n?$", "a\n").matched
+
+  test "non-multiline $ does not match elsewhere":
+    check not find(r"a$", "a\n\n", defaultRegexOptions()).matched
+    check not find(r"a$", "a\r", defaultRegexOptions()).matched
+    check not find(r"a$", "a\nb", defaultRegexOptions()).matched
+    check not find(r"a$", "a\rb", defaultRegexOptions()).matched
+
+  test "multiline $ still matches before any newline":
+    check find(r"(?m)a$", "a\n\nb", defaultRegexOptions()).matched
