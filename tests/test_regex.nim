@@ -1514,3 +1514,15 @@ suite "Prefilter regressions":
     check find(r"\s", "a\fb", defaultRegexOptions()).matched
     check find(r"\s", "a\vb", defaultRegexOptions()).matched
     check findAll(r"\s", "a\nb c").len == 2
+
+suite "Character classes – ] as first character":
+  test "leading ] is a literal":
+    check match(r"[]]", "]").matched
+    check not match(r"[]]", "a").matched
+    check match(r"[]a]+", "]a]").matched
+    check match(r"[^]]", "a").matched
+    check not match(r"[^]]", "]").matched
+    check match(r"[]-a]", "^").matched
+
+  test "lone [] is unterminated":
+    expect(OpenParserRegexError): discard compile(r"[]")

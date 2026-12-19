@@ -310,10 +310,16 @@ proc parseCharClass(p: var RegexParser): RegexNode =
     result.negated = true
     p.advance()
 
-  while not p.check(tkRBracket) and not p.atEnd():
+  var firstItem = true
+  while not p.atEnd():
+    # ']' as the very first class character (after optional '^') is a
+    # literal, per PCRE: []] and [^]] contain ']'.
+    if p.check(tkRBracket) and not firstItem:
+      break
     if p.current.kind == tkLBracket:
       # Nested class [...] or POSIX class [:name:]
       if p.tryParsePosixClass(result):
+        firstItem = false
         continue
       p.inCharClass = true
       p.advance()   # consume inner '['
@@ -326,8 +332,10 @@ proc parseCharClass(p: var RegexParser): RegexNode =
         for it in inner.items:
           result.items.add(it)
       p.inCharClass = true   # parseCharClass clears it at its ']'
+      firstItem = false
       continue
     let loTok = p.current
+    firstItem = false
     var loChar: char
 
     case loTok.kind
