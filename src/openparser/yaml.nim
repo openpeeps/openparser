@@ -202,7 +202,7 @@ proc checkMaxDepth(p: var YamlParser) =
   if p.options != nil and p.options.maxDepth > 0 and p.depth > p.options.maxDepth:
     p.error(errorMaxDepth)
 
-proc isPlainFollowedByContent(l: YamlLexer, tokPos: int): bool =
+proc isPlainFollowedByContent(l: var YamlLexer, tokPos: int): bool =
   ## True when the character following the indicator at `tokPos` is plain-safe,
   ## which means a leading `-`, `?` or `:` is part of a plain scalar rather than
   ## an indicator of its own (§7.3.3, `ns-plain-first`).
@@ -231,7 +231,7 @@ proc advance(l: var YamlLexer) =
     l.pos = l.len
     l.current = '\0'
 
-proc lineIndentAt(l: YamlLexer, idx: int): int {.inline.} =
+proc lineIndentAt(l: var YamlLexer, idx: int): int {.inline.} =
   ## Indent of the logical line containing idx (spaces only per §6.1).
   if idx < 0 or idx >= l.len: return 0
   var start = idx
@@ -752,7 +752,7 @@ proc isUriChar(c: char): bool =
   ## True for a character that may start or continue a tag prefix URI (§6.8.2).
   c.ord > 0x20 and c.ord != 0x7F and c != ']' and c != '}'
 
-proc atScalarStart(l: YamlLexer): bool =
+proc atScalarStart(l: var YamlLexer): bool =
   ## True when the current character opens a new node rather than continuing
   ## an existing plain scalar.
   ##
@@ -762,7 +762,7 @@ proc atScalarStart(l: YamlLexer): bool =
   if l.pos == 0: return true
   l.charAt(l.pos - 1) in {' ', '\t', '\n', '\r', ':', ',', '[', '{', '?', '|', '>'}
 
-proc continuesPlain(p: YamlParser): bool =
+proc continuesPlain(p: var YamlParser): bool =
   ## True when the lexer is continuing a plain scalar on the same line: the
   ## previous token is unquoted plain content ending on this line. Special
   ## indicators (`& * ! ? | >`) only open constructs at the start of a node;
@@ -1236,20 +1236,31 @@ proc expectSkip*(p: var YamlParser, tkind: YamlTokenKind) =
   else:
     p.advance()
 
-type YamlParserState = tuple[lex: YamlLexer, prev, curr, nxt: YamlToken,
-                             anchors: Table[string, YamlNode]]
+## Lexer/token state captured by `snapshot`. Deliberately excludes the
+## lexer's input string and the anchors table: copying either per scalar made
+## parsing O(n^2) in the input size (a deep string copy per token). The input
+## is never mutated after parser init, so restoring the scalar cursor fields
+## is sufficient to rewind. Anchor registrations made by a speculative parse
+## are not undone; the internal speculative use (`collectPlainKey`) cannot
+## register anchors.
+type YamlParserState = tuple[pos, line, col, indentAtMarker: int, current: char,
+                             prev, curr, nxt: YamlToken]
 
-proc snapshot*(p: YamlParser): YamlParserState =
-  ## Captures the lexer and token window so a speculative parse can be undone.
-  (p.lex, p.prev, p.curr, p.next, p.anchors)
+proc snapshot*(p: var YamlParser): YamlParserState =
+  ## Captures the lexer cursor and token window so a speculative parse can be undone.
+  (p.lex.pos, p.lex.line, p.lex.col, p.lex.indentAtMarker, p.lex.current,
+   p.prev, p.curr, p.next)
 
 proc restore*(p: var YamlParser, s: YamlParserState) =
   ## Restores a state captured by `snapshot`.
-  p.lex = s.lex
+  p.lex.pos = s.pos
+  p.lex.line = s.line
+  p.lex.col = s.col
+  p.lex.indentAtMarker = s.indentAtMarker
+  p.lex.current = s.current
   p.prev = s.prev
   p.curr = s.curr
   p.next = s.nxt
-  p.anchors = s.anchors
 
 proc stripUnderscores(s: string): string =
   result = newStringOfCap(s.len)
@@ -1365,7 +1376,7 @@ proc collectPlainLine(p: var YamlParser, inlineMode: bool, firstToken: YamlToken
     advance(p)
   result = (buf, count)
 
-proc plainCanContinue(p: YamlParser, parentIndent: int): bool =
+proc plainCanContinue(p: var YamlParser, parentIndent: int): bool =
   ## True when the current token continues a plain scalar on a following line
   ## (§7.3.3: continuation lines are more indented than the parent node and
   ## must not start a new node).
@@ -1590,7 +1601,7 @@ proc parseInlineObject(p: var YamlParser): YamlNode =
 
 proc parseSequence(p: var YamlParser, dashCol: int): seq[YamlNode]
 proc applyTag(tag: string, n: YamlNode, p: var YamlParser): YamlNode
-proc expandTagHandle(p: YamlParser, tag: string): string
+proc expandTagHandle(p: var YamlParser, tag: string): string
 
 proc parseCompactMapping(p: var YamlParser, keyIndent, dashCol: int): YamlNode =
   ## Parses the mapping that starts at `keyIndent`, then absorbs any further
@@ -2008,7 +2019,7 @@ proc parseDirective(p: var YamlParser) =
     p.error("Unknown directive `%`" & name & "`; only `%YAML` and `%TAG` are defined")
 
 
-proc expandTagHandle(p: YamlParser, tag: string): string =
+proc expandTagHandle(p: var YamlParser, tag: string): string =
   ## Resolves a tag token's value to a full tag URI using the `%TAG` handles
   ## declared for the current document (§6.8.2).
   if tag.len == 0 or tag[0] != '!': return tag
