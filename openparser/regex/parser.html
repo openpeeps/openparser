@@ -77,12 +77,13 @@
   escapeChar*: char          ## the escape letter, e.g. 's' for \s">CharClassItem</a></li>
 <li><a class="reference" href="#RegexNode" title="RegexNode {.acyclic.} = ref object
   line*, col*, pos*: int
+  rxFlags*: RegexOptions     ## flags in effect where this node was parsed
   case kind*: RegexNodeKind
   of rnChar:
     ch*: char
   of rnEscaped:
     escape*: char
-  of rnDot, rnAnchorStart, rnAnchorEnd:
+  of rnDot, rnAnchorStart, rnAnchorEnd, rnEmpty:
     nil
   of rnConcat, rnAlternation:
     children*: seq[RegexNode]
@@ -90,6 +91,7 @@
     capture*: bool
     index*: int
     groupName*: string
+    atomic*: bool
     child*: RegexNode
   of rnCharClass:
     negated*: bool
@@ -99,16 +101,41 @@
     min*: int
     max*: int
     lazy*: bool
-    operand*: RegexNode">RegexNode</a></li>
+    possessive*: bool
+    operand*: RegexNode
+  of rnLookahead:
+    negative*: bool
+    behind*: bool
+    body*: RegexNode
+  of rnBackref:
+    refName*: string
+    refIndex*: int">RegexNode</a></li>
 <li><a class="reference" href="#RegexNodeKind" title="RegexNodeKind = enum
   rnChar, rnEscaped, rnDot, rnAnchorStart, rnAnchorEnd, rnConcat, rnAlternation,
-  rnGroup, rnCharClass, rnQuantifier">RegexNodeKind</a></li>
+  rnGroup, rnCharClass, rnQuantifier, rnEmpty, rnLookahead, rnBackref">RegexNodeKind</a></li>
+<li><a class="reference" href="#RegexOptions" title="RegexOptions = object
+  caseInsensitive*: bool     ## 'i': fold case for literals and classes
+  multiLine*: bool           ## 'm': ^/$ match at line boundaries
+  dotAll*: bool              ## 's': '.' also matches '\n'
+  extended*: bool            ## 'x': ignore whitespace and #-comments outside classes">RegexOptions</a></li>
 <li><a class="reference" href="#RegexParser" title="RegexParser = object
   lexer*: RegexLexer
   current*: RegexToken
-  prev*: RegexToken">RegexParser</a></li>
+  prev*: RegexToken
+  captureNames*: seq[string] ## names of groups allocated so far,
+                             ## for (?P=name) resolution
+  flags*: RegexOptions       ## flags currently in effect (mutated by (?flags))">RegexParser</a></li>
 <li><a class="reference" href="#RegexQuantifierKind" title="RegexQuantifierKind = enum
   rqStar, rqPlus, rqQuestion, rqRange">RegexQuantifierKind</a></li>
+
+    </ul>
+  </details>
+</li>
+<li>
+  <details open>
+    <summary><a class="reference reference-toplevel" href="#10" id="60">Consts</a></summary>
+    <ul class="simple simple-toc-section">
+      <li><a class="reference" href="#MaxRepeatCount" title="MaxRepeatCount = 100000">MaxRepeatCount</a></li>
 
     </ul>
   </details>
@@ -129,9 +156,19 @@
   <li><a class="reference" href="#close%2CRegexParser" title="close(p: var RegexParser)">close(p: var RegexParser)</a></li>
 
 </ul>
+<ul class="simple nested-toc-section">defaultRegexOptions
+  <li><a class="reference" href="#defaultRegexOptions" title="defaultRegexOptions(): RegexOptions">defaultRegexOptions(): RegexOptions</a></li>
+
+</ul>
 <ul class="simple nested-toc-section">initRegexParser
   <li><a class="reference" href="#initRegexParser%2Cstring" title="initRegexParser(input: string): RegexParser">initRegexParser(input: string): RegexParser</a></li>
+<li><a class="reference" href="#initRegexParser%2Cstring%2CRegexOptions" title="initRegexParser(input: string; opts: RegexOptions): RegexParser">initRegexParser(input: string; opts: RegexOptions): RegexParser</a></li>
 <li><a class="reference" href="#initRegexParser%2CMemFile" title="initRegexParser(mf: MemFile): RegexParser">initRegexParser(mf: MemFile): RegexParser</a></li>
+<li><a class="reference" href="#initRegexParser%2CMemFile%2CRegexOptions" title="initRegexParser(mf: MemFile; opts: RegexOptions): RegexParser">initRegexParser(mf: MemFile; opts: RegexOptions): RegexParser</a></li>
+
+</ul>
+<ul class="simple nested-toc-section">lookbehindWidth
+  <li><a class="reference" href="#lookbehindWidth%2CRegexNode" title="lookbehindWidth(n: RegexNode): tuple[ok: bool, width: int]">lookbehindWidth(n: RegexNode): tuple[ok: bool, width: int]</a></li>
 
 </ul>
 <ul class="simple nested-toc-section">parse
@@ -178,12 +215,13 @@
 <div id="RegexNode">
   <dt><pre><a href="#RegexNode"><span class="Identifier">RegexNode</span></a> {.<span class="Identifier">acyclic</span>.} <span class="Other">=</span> <span class="Keyword">ref</span> <span class="Keyword">object</span>
   <span class="Identifier">line</span><span class="Operator">*</span><span class="Other">,</span> <span class="Identifier">col</span><span class="Operator">*</span><span class="Other">,</span> <span class="Identifier">pos</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">int</span>
+  <span class="Identifier">rxFlags</span><span class="Operator">*</span><span class="Other">:</span> <a href="#RegexOptions"><span class="Identifier">RegexOptions</span></a>     <span class="Comment">## flags in effect where this node was parsed</span>
   <span class="Keyword">case</span> <span class="Identifier">kind</span><span class="Operator">*</span><span class="Other">:</span> <a href="#RegexNodeKind"><span class="Identifier">RegexNodeKind</span></a>
   <span class="Keyword">of</span> <span class="Identifier">rnChar</span><span class="Other">:</span>
     <span class="Identifier">ch</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">char</span>
   <span class="Keyword">of</span> <span class="Identifier">rnEscaped</span><span class="Other">:</span>
     <span class="Identifier">escape</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">char</span>
-  <span class="Keyword">of</span> <span class="Identifier">rnDot</span><span class="Other">,</span> <span class="Identifier">rnAnchorStart</span><span class="Other">,</span> <span class="Identifier">rnAnchorEnd</span><span class="Other">:</span>
+  <span class="Keyword">of</span> <span class="Identifier">rnDot</span><span class="Other">,</span> <span class="Identifier">rnAnchorStart</span><span class="Other">,</span> <span class="Identifier">rnAnchorEnd</span><span class="Other">,</span> <span class="Identifier">rnEmpty</span><span class="Other">:</span>
     <span class="Keyword">nil</span>
   <span class="Keyword">of</span> <span class="Identifier">rnConcat</span><span class="Other">,</span> <span class="Identifier">rnAlternation</span><span class="Other">:</span>
     <span class="Identifier">children</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">seq</span><span class="Other">[</span><a href="#RegexNode"><span class="Identifier">RegexNode</span></a><span class="Other">]</span>
@@ -191,6 +229,7 @@
     <span class="Identifier">capture</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">bool</span>
     <span class="Identifier">index</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">int</span>
     <span class="Identifier">groupName</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">string</span>
+    <span class="Identifier">atomic</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">bool</span>
     <span class="Identifier">child</span><span class="Operator">*</span><span class="Other">:</span> <a href="#RegexNode"><span class="Identifier">RegexNode</span></a>
   <span class="Keyword">of</span> <span class="Identifier">rnCharClass</span><span class="Other">:</span>
     <span class="Identifier">negated</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">bool</span>
@@ -200,7 +239,15 @@
     <span class="Identifier">min</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">int</span>
     <span class="Identifier">max</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">int</span>
     <span class="Identifier">lazy</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">bool</span>
-    <span class="Identifier">operand</span><span class="Operator">*</span><span class="Other">:</span> <a href="#RegexNode"><span class="Identifier">RegexNode</span></a></pre></dt>
+    <span class="Identifier">possessive</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">bool</span>
+    <span class="Identifier">operand</span><span class="Operator">*</span><span class="Other">:</span> <a href="#RegexNode"><span class="Identifier">RegexNode</span></a>
+  <span class="Keyword">of</span> <span class="Identifier">rnLookahead</span><span class="Other">:</span>
+    <span class="Identifier">negative</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">bool</span>
+    <span class="Identifier">behind</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">bool</span>
+    <span class="Identifier">body</span><span class="Operator">*</span><span class="Other">:</span> <a href="#RegexNode"><span class="Identifier">RegexNode</span></a>
+  <span class="Keyword">of</span> <span class="Identifier">rnBackref</span><span class="Other">:</span>
+    <span class="Identifier">refName</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">string</span>
+    <span class="Identifier">refIndex</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">int</span></pre></dt>
   <dd>
     
     
@@ -210,10 +257,22 @@
 <div id="RegexNodeKind">
   <dt><pre><a href="#RegexNodeKind"><span class="Identifier">RegexNodeKind</span></a> <span class="Other">=</span> <span class="Keyword">enum</span>
   <span class="Identifier">rnChar</span><span class="Other">,</span> <span class="Identifier">rnEscaped</span><span class="Other">,</span> <span class="Identifier">rnDot</span><span class="Other">,</span> <span class="Identifier">rnAnchorStart</span><span class="Other">,</span> <span class="Identifier">rnAnchorEnd</span><span class="Other">,</span> <span class="Identifier">rnConcat</span><span class="Other">,</span> <span class="Identifier">rnAlternation</span><span class="Other">,</span>
-  <span class="Identifier">rnGroup</span><span class="Other">,</span> <span class="Identifier">rnCharClass</span><span class="Other">,</span> <span class="Identifier">rnQuantifier</span></pre></dt>
+  <span class="Identifier">rnGroup</span><span class="Other">,</span> <span class="Identifier">rnCharClass</span><span class="Other">,</span> <span class="Identifier">rnQuantifier</span><span class="Other">,</span> <span class="Identifier">rnEmpty</span><span class="Other">,</span> <span class="Identifier">rnLookahead</span><span class="Other">,</span> <span class="Identifier">rnBackref</span></pre></dt>
   <dd>
     
     
+    
+  </dd>
+</div>
+<div id="RegexOptions">
+  <dt><pre><a href="#RegexOptions"><span class="Identifier">RegexOptions</span></a> <span class="Other">=</span> <span class="Keyword">object</span>
+  <span class="Identifier">caseInsensitive</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">bool</span>     <span class="Comment">## 'i': fold case for literals and classes</span>
+  <span class="Identifier">multiLine</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">bool</span>           <span class="Comment">## 'm': ^/$ match at line boundaries</span>
+  <span class="Identifier">dotAll</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">bool</span>              <span class="Comment">## 's': '.' also matches '\n'</span>
+  <span class="Identifier">extended</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">bool</span>            <span class="Comment">## 'x': ignore whitespace and #-comments outside classes</span></pre></dt>
+  <dd>
+    
+    Compile-time flags. Also settable inline with <tt class="docutils literal"><span class="pre"><span class="Punctuation">(</span><span class="Operator">?</span><span class="Identifier">i</span><span class="Punctuation">)</span></span></tt>, <tt class="docutils literal"><span class="pre"><span class="Punctuation">(</span><span class="Operator">?</span><span class="Identifier">m</span><span class="Punctuation">)</span></span></tt>, <tt class="docutils literal"><span class="pre"><span class="Punctuation">(</span><span class="Operator">?</span><span class="Identifier">s</span><span class="Punctuation">)</span></span></tt>, <tt class="docutils literal"><span class="pre"><span class="Punctuation">(</span><span class="Operator">?</span><span class="Identifier">x</span><span class="Punctuation">)</span></span></tt>, scoped forms <tt class="docutils literal"><span class="pre"><span class="Punctuation">(</span><span class="Operator">?</span><span class="Identifier">i</span><span class="Punctuation">:</span><span class="Operator">...</span><span class="Punctuation">)</span></span></tt>, and negations <tt class="docutils literal"><span class="pre"><span class="Punctuation">(</span><span class="Operator">?-</span><span class="Identifier">i</span><span class="Punctuation">)</span></span></tt>.
     
   </dd>
 </div>
@@ -221,7 +280,10 @@
   <dt><pre><a href="#RegexParser"><span class="Identifier">RegexParser</span></a> <span class="Other">=</span> <span class="Keyword">object</span>
   <span class="Identifier">lexer</span><span class="Operator">*</span><span class="Other">:</span> <a href="lexer.html#RegexLexer"><span class="Identifier">RegexLexer</span></a>
   <span class="Identifier">current</span><span class="Operator">*</span><span class="Other">:</span> <a href="lexer.html#RegexToken"><span class="Identifier">RegexToken</span></a>
-  <span class="Identifier">prev</span><span class="Operator">*</span><span class="Other">:</span> <a href="lexer.html#RegexToken"><span class="Identifier">RegexToken</span></a></pre></dt>
+  <span class="Identifier">prev</span><span class="Operator">*</span><span class="Other">:</span> <a href="lexer.html#RegexToken"><span class="Identifier">RegexToken</span></a>
+  <span class="Identifier">captureNames</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">seq</span><span class="Other">[</span><span class="Identifier">string</span><span class="Other">]</span> <span class="Comment">## names of groups allocated so far,</span>
+                             <span class="Comment">## for (?P=name) resolution</span>
+  <span class="Identifier">flags</span><span class="Operator">*</span><span class="Other">:</span> <a href="#RegexOptions"><span class="Identifier">RegexOptions</span></a>       <span class="Comment">## flags currently in effect (mutated by (?flags))</span></pre></dt>
   <dd>
     
     
@@ -234,6 +296,20 @@
   <dd>
     
     
+    
+  </dd>
+</div>
+
+  </dl>
+</div>
+<div class="section" id="10">
+  <h1><a class="toc-backref" href="#10">Consts</a></h1>
+  <dl class="item">
+    <div id="MaxRepeatCount">
+  <dt><pre><a href="#MaxRepeatCount"><span class="Identifier">MaxRepeatCount</span></a> <span class="Other">=</span> <span class="DecNumber">100000</span></pre></dt>
+  <dd>
+    
+    Maximum allowed repetition count in {n}, {n,} and {n,m}; guards against quantifier-expansion blowups at compile time.
     
   </dd>
 </div>
@@ -276,10 +352,30 @@
 </div>
 
 </div>
+<div id="defaultRegexOptions-procs-all">
+  <div id="defaultRegexOptions">
+  <dt><pre><span class="Keyword">proc</span> <a href="#defaultRegexOptions"><span class="Identifier">defaultRegexOptions</span></a><span class="Other">(</span><span class="Other">)</span><span class="Other">:</span> <a href="#RegexOptions"><span class="Identifier">RegexOptions</span></a> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    All flags off: case-sensitive, single-line, '.' excludes 'n', whitespace in the pattern is literal.
+    
+  </dd>
+</div>
+
+</div>
 <div id="initRegexParser-procs-all">
   <div id="initRegexParser,string">
   <dt><pre><span class="Keyword">proc</span> <a href="#initRegexParser%2Cstring"><span class="Identifier">initRegexParser</span></a><span class="Other">(</span><span class="Identifier">input</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">)</span><span class="Other">:</span> <a href="#RegexParser"><span class="Identifier">RegexParser</span></a> {.
-    <span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">OpenParserRegexError</span><span class="Other">,</span> <span class="Identifier">ValueError</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+    <span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">ValueError</span><span class="Other">,</span> <span class="Identifier">OpenParserRegexError</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    
+    
+  </dd>
+</div>
+<div id="initRegexParser,string,RegexOptions">
+  <dt><pre><span class="Keyword">proc</span> <a href="#initRegexParser%2Cstring%2CRegexOptions"><span class="Identifier">initRegexParser</span></a><span class="Other">(</span><span class="Identifier">input</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">;</span> <span class="Identifier">opts</span><span class="Other">:</span> <a href="#RegexOptions"><span class="Identifier">RegexOptions</span></a><span class="Other">)</span><span class="Other">:</span> <a href="#RegexParser"><span class="Identifier">RegexParser</span></a> {.
+    <span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">ValueError</span><span class="Other">,</span> <span class="Identifier">OpenParserRegexError</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
   <dd>
     
     
@@ -288,7 +384,16 @@
 </div>
 <div id="initRegexParser,MemFile">
   <dt><pre><span class="Keyword">proc</span> <a href="#initRegexParser%2CMemFile"><span class="Identifier">initRegexParser</span></a><span class="Other">(</span><span class="Identifier">mf</span><span class="Other">:</span> <span class="Identifier">MemFile</span><span class="Other">)</span><span class="Other">:</span> <a href="#RegexParser"><span class="Identifier">RegexParser</span></a> {.
-    <span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">OpenParserRegexError</span><span class="Other">,</span> <span class="Identifier">ValueError</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+    <span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">ValueError</span><span class="Other">,</span> <span class="Identifier">OpenParserRegexError</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    
+    
+  </dd>
+</div>
+<div id="initRegexParser,MemFile,RegexOptions">
+  <dt><pre><span class="Keyword">proc</span> <a href="#initRegexParser%2CMemFile%2CRegexOptions"><span class="Identifier">initRegexParser</span></a><span class="Other">(</span><span class="Identifier">mf</span><span class="Other">:</span> <span class="Identifier">MemFile</span><span class="Other">;</span> <span class="Identifier">opts</span><span class="Other">:</span> <a href="#RegexOptions"><span class="Identifier">RegexOptions</span></a><span class="Other">)</span><span class="Other">:</span> <a href="#RegexParser"><span class="Identifier">RegexParser</span></a> {.
+    <span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">ValueError</span><span class="Other">,</span> <span class="Identifier">OpenParserRegexError</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
   <dd>
     
     
@@ -297,10 +402,22 @@
 </div>
 
 </div>
+<div id="lookbehindWidth-procs-all">
+  <div id="lookbehindWidth,RegexNode">
+  <dt><pre><span class="Keyword">proc</span> <a href="#lookbehindWidth%2CRegexNode"><span class="Identifier">lookbehindWidth</span></a><span class="Other">(</span><span class="Identifier">n</span><span class="Other">:</span> <a href="#RegexNode"><span class="Identifier">RegexNode</span></a><span class="Other">)</span><span class="Other">:</span> <span class="Keyword">tuple</span><span class="Other">[</span><span class="Identifier">ok</span><span class="Other">:</span> <span class="Identifier">bool</span><span class="Other">,</span> <span class="Identifier">width</span><span class="Other">:</span> <span class="Identifier">int</span><span class="Other">]</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
+    <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    Fixed byte width of a lookbehind body, when it has one. Variable- width bodies (unbounded/ranged quantifiers, alternations whose branches differ) are rejected: the VM evaluates lookbehind by running the body anchored at <tt class="docutils literal"><span class="pre"><span class="Identifier">pos</span> <span class="Operator">-</span> <span class="Identifier">width</span></span></tt>.
+    
+  </dd>
+</div>
+
+</div>
 <div id="parse-procs-all">
   <div id="parse,RegexParser">
   <dt><pre><span class="Keyword">proc</span> <a href="#parse%2CRegexParser"><span class="Identifier">parse</span></a><span class="Other">(</span><span class="Identifier">p</span><span class="Other">:</span> <span class="Keyword">var</span> <a href="#RegexParser"><span class="Identifier">RegexParser</span></a><span class="Other">)</span><span class="Other">:</span> <a href="#RegexNode"><span class="Identifier">RegexNode</span></a> {.
-    <span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">OpenParserRegexError</span><span class="Other">,</span> <span class="Identifier">ValueError</span><span class="Other">,</span> <span class="Identifier">Exception</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">RootEffect</span><span class="Other">]</span><span class="Other">,</span>
+    <span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">ValueError</span><span class="Other">,</span> <span class="Identifier">OpenParserRegexError</span><span class="Other">,</span> <span class="Identifier">Exception</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">RootEffect</span><span class="Other">]</span><span class="Other">,</span>
     <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
   <dd>
     
@@ -320,7 +437,7 @@
       <div class="twelve-columns footer">
         <span class="nim-sprite"></span>
         <br>
-        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-16 22:20:20 UTC</small>
+        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-22 12:04:00 UTC</small>
       </div>
     </div>
   </div>

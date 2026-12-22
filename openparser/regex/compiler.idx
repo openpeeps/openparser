@@ -1,55 +1,75 @@
 nimTitle	compiler	openparser/regex/compiler.html	module openparser/regex/compiler		0
-nim	opChar	openparser/regex/compiler.html#opChar	OpCode.opChar		14
-nim	opAnyChar	openparser/regex/compiler.html#opAnyChar	OpCode.opAnyChar		14
-nim	opCharClass	openparser/regex/compiler.html#opCharClass	OpCode.opCharClass		14
-nim	opEscapeClass	openparser/regex/compiler.html#opEscapeClass	OpCode.opEscapeClass		14
-nim	opAnchorStart	openparser/regex/compiler.html#opAnchorStart	OpCode.opAnchorStart		14
-nim	opAnchorEnd	openparser/regex/compiler.html#opAnchorEnd	OpCode.opAnchorEnd		14
-nim	opMatch	openparser/regex/compiler.html#opMatch	OpCode.opMatch		14
-nim	opJmp	openparser/regex/compiler.html#opJmp	OpCode.opJmp		14
-nim	opSplit	openparser/regex/compiler.html#opSplit	OpCode.opSplit		14
-nim	opSplitLazy	openparser/regex/compiler.html#opSplitLazy	OpCode.opSplitLazy		14
-nim	opSave	openparser/regex/compiler.html#opSave	OpCode.opSave		14
-nim	opProgress	openparser/regex/compiler.html#opProgress	OpCode.opProgress		14
-nim	opWordBoundary	openparser/regex/compiler.html#opWordBoundary	OpCode.opWordBoundary		14
-nim	OpCode	openparser/regex/compiler.html#OpCode	enum OpCode		14
-nim	Instr	openparser/regex/compiler.html#Instr	object Instr		29
-nim	CompiledClass	openparser/regex/compiler.html#CompiledClass	object CompiledClass		35
-nim	psNone	openparser/regex/compiler.html#psNone	PatternShape.psNone		41
-nim	psAlphaWordStar	openparser/regex/compiler.html#psAlphaWordStar	PatternShape.psAlphaWordStar		41
-nim	psWordCharPlus	openparser/regex/compiler.html#psWordCharPlus	PatternShape.psWordCharPlus		41
-nim	psWordCharStar	openparser/regex/compiler.html#psWordCharStar	PatternShape.psWordCharStar		41
-nim	psUpperDigitUnderPlus	openparser/regex/compiler.html#psUpperDigitUnderPlus	PatternShape.psUpperDigitUnderPlus		41
-nim	psUpperDigitUnderStar	openparser/regex/compiler.html#psUpperDigitUnderStar	PatternShape.psUpperDigitUnderStar		41
-nim	psUpperDigitUnder2Plus	openparser/regex/compiler.html#psUpperDigitUnder2Plus	PatternShape.psUpperDigitUnder2Plus		41
-nim	psDigitPlus	openparser/regex/compiler.html#psDigitPlus	PatternShape.psDigitPlus		41
-nim	psDigitStar	openparser/regex/compiler.html#psDigitStar	PatternShape.psDigitStar		41
-nim	psEndAnchorByte	openparser/regex/compiler.html#psEndAnchorByte	PatternShape.psEndAnchorByte		41
-nim	psWordSpaceStarWord	openparser/regex/compiler.html#psWordSpaceStarWord	PatternShape.psWordSpaceStarWord		41
-nim	psLitSpaceWordPlus	openparser/regex/compiler.html#psLitSpaceWordPlus	PatternShape.psLitSpaceWordPlus		41
-nim	psHexPrefixHexPlus	openparser/regex/compiler.html#psHexPrefixHexPlus	PatternShape.psHexPrefixHexPlus		41
-nim	psLitWordSpaceWord	openparser/regex/compiler.html#psLitWordSpaceWord	PatternShape.psLitWordSpaceWord		41
-nim	psDigitPlusULSuffix	openparser/regex/compiler.html#psDigitPlusULSuffix	PatternShape.psDigitPlusULSuffix		41
-nim	psLitWordSpaceWordPlus	openparser/regex/compiler.html#psLitWordSpaceWordPlus	PatternShape.psLitWordSpaceWordPlus		41
-nim	PatternShape	openparser/regex/compiler.html#PatternShape	enum PatternShape		41
-nim	Program	openparser/regex/compiler.html#Program	object Program		59
-nim	Regex	openparser/regex/compiler.html#Regex	type Regex		66
-nim	RegexCompiler	openparser/regex/compiler.html#RegexCompiler	object RegexCompiler		68
-nim	slkNone	openparser/regex/compiler.html#slkNone	SkipLoopKind.slkNone		71
-nim	slkByte	openparser/regex/compiler.html#slkByte	SkipLoopKind.slkByte		71
-nim	slkChar	openparser/regex/compiler.html#slkChar	SkipLoopKind.slkChar		71
-nim	slkNonWord	openparser/regex/compiler.html#slkNonWord	SkipLoopKind.slkNonWord		71
-nim	slkNonDigit	openparser/regex/compiler.html#slkNonDigit	SkipLoopKind.slkNonDigit		71
-nim	slkNonSpace	openparser/regex/compiler.html#slkNonSpace	SkipLoopKind.slkNonSpace		71
-nim	slkNonUpperDigitUnder	openparser/regex/compiler.html#slkNonUpperDigitUnder	SkipLoopKind.slkNonUpperDigitUnder		71
-nim	SkipLoopKind	openparser/regex/compiler.html#SkipLoopKind	enum SkipLoopKind		71
-nim	SkipLoop	openparser/regex/compiler.html#SkipLoop	tuple SkipLoop		80
-nim	skipLoopInfo	openparser/regex/compiler.html#skipLoopInfo,Program,int	proc skipLoopInfo(prog: Program; pc: int): SkipLoop		91
-nim	skipLoopIsSafe	openparser/regex/compiler.html#skipLoopIsSafe,Program,SkipLoop	proc skipLoopIsSafe(prog: Program; loop: SkipLoop): bool		157
-nim	progCanBeEmpty	openparser/regex/compiler.html#progCanBeEmpty,Program	proc progCanBeEmpty(prog: Program): bool		179
-nim	buildClassBitmap	openparser/regex/compiler.html#buildClassBitmap,CompiledClass	proc buildClassBitmap(cls: var CompiledClass)		228
-nim	compile	openparser/regex/compiler.html#compile,RegexNode,int	proc compile(ast: RegexNode; numCaptures: int): Program		569
-nim	compile	openparser/regex/compiler.html#compile,string	proc compile(input: string): Program		580
-nim	re	openparser/regex/compiler.html#re,string	proc re(input: string): Program		586
-nim	disassemble	openparser/regex/compiler.html#disassemble,Program	proc disassemble(prog: Program): string		593
-nimgrp	compile	openparser/regex/compiler.html#compile-procs-all	proc		569
+nim	opChar	openparser/regex/compiler.html#opChar	OpCode.opChar		15
+nim	opAnyChar	openparser/regex/compiler.html#opAnyChar	OpCode.opAnyChar		15
+nim	opAnyCharAll	openparser/regex/compiler.html#opAnyCharAll	OpCode.opAnyCharAll		15
+nim	opCharClass	openparser/regex/compiler.html#opCharClass	OpCode.opCharClass		15
+nim	opEscapeClass	openparser/regex/compiler.html#opEscapeClass	OpCode.opEscapeClass		15
+nim	opAnchorStart	openparser/regex/compiler.html#opAnchorStart	OpCode.opAnchorStart		15
+nim	opAnchorEnd	openparser/regex/compiler.html#opAnchorEnd	OpCode.opAnchorEnd		15
+nim	opMatch	openparser/regex/compiler.html#opMatch	OpCode.opMatch		15
+nim	opJmp	openparser/regex/compiler.html#opJmp	OpCode.opJmp		15
+nim	opSplit	openparser/regex/compiler.html#opSplit	OpCode.opSplit		15
+nim	opSplitLazy	openparser/regex/compiler.html#opSplitLazy	OpCode.opSplitLazy		15
+nim	opSave	openparser/regex/compiler.html#opSave	OpCode.opSave		15
+nim	opProgress	openparser/regex/compiler.html#opProgress	OpCode.opProgress		15
+nim	opWordBoundary	openparser/regex/compiler.html#opWordBoundary	OpCode.opWordBoundary		15
+nim	opLookahead	openparser/regex/compiler.html#opLookahead	OpCode.opLookahead		15
+nim	opLookbehind	openparser/regex/compiler.html#opLookbehind	OpCode.opLookbehind		15
+nim	opAtomicBegin	openparser/regex/compiler.html#opAtomicBegin	OpCode.opAtomicBegin		15
+nim	opAtomicEnd	openparser/regex/compiler.html#opAtomicEnd	OpCode.opAtomicEnd		15
+nim	opBackref	openparser/regex/compiler.html#opBackref	OpCode.opBackref		15
+nim	OpCode	openparser/regex/compiler.html#OpCode	enum OpCode		15
+nim	Instr	openparser/regex/compiler.html#Instr	object Instr		41
+nim	CompiledClass	openparser/regex/compiler.html#CompiledClass	object CompiledClass		48
+nim	psNone	openparser/regex/compiler.html#psNone	PatternShape.psNone		55
+nim	psAlphaWordStar	openparser/regex/compiler.html#psAlphaWordStar	PatternShape.psAlphaWordStar		55
+nim	psWordCharPlus	openparser/regex/compiler.html#psWordCharPlus	PatternShape.psWordCharPlus		55
+nim	psWordCharStar	openparser/regex/compiler.html#psWordCharStar	PatternShape.psWordCharStar		55
+nim	psUpperDigitUnderPlus	openparser/regex/compiler.html#psUpperDigitUnderPlus	PatternShape.psUpperDigitUnderPlus		55
+nim	psUpperDigitUnderStar	openparser/regex/compiler.html#psUpperDigitUnderStar	PatternShape.psUpperDigitUnderStar		55
+nim	psUpperDigitUnder2Plus	openparser/regex/compiler.html#psUpperDigitUnder2Plus	PatternShape.psUpperDigitUnder2Plus		55
+nim	psDigitPlus	openparser/regex/compiler.html#psDigitPlus	PatternShape.psDigitPlus		55
+nim	psDigitStar	openparser/regex/compiler.html#psDigitStar	PatternShape.psDigitStar		55
+nim	psEndAnchorByte	openparser/regex/compiler.html#psEndAnchorByte	PatternShape.psEndAnchorByte		55
+nim	psWordSpaceStarWord	openparser/regex/compiler.html#psWordSpaceStarWord	PatternShape.psWordSpaceStarWord		55
+nim	psLitSpaceWordPlus	openparser/regex/compiler.html#psLitSpaceWordPlus	PatternShape.psLitSpaceWordPlus		55
+nim	psHexPrefixHexPlus	openparser/regex/compiler.html#psHexPrefixHexPlus	PatternShape.psHexPrefixHexPlus		55
+nim	psLitWordSpaceWord	openparser/regex/compiler.html#psLitWordSpaceWord	PatternShape.psLitWordSpaceWord		55
+nim	psDigitPlusULSuffix	openparser/regex/compiler.html#psDigitPlusULSuffix	PatternShape.psDigitPlusULSuffix		55
+nim	psLitWordSpaceWordPlus	openparser/regex/compiler.html#psLitWordSpaceWordPlus	PatternShape.psLitWordSpaceWordPlus		55
+nim	PatternShape	openparser/regex/compiler.html#PatternShape	enum PatternShape		55
+nim	atChar	openparser/regex/compiler.html#atChar	AssertTestKind.atChar		73
+nim	atClass	openparser/regex/compiler.html#atClass	AssertTestKind.atClass		73
+nim	atEscape	openparser/regex/compiler.html#atEscape	AssertTestKind.atEscape		73
+nim	atAny	openparser/regex/compiler.html#atAny	AssertTestKind.atAny		73
+nim	atAnyAll	openparser/regex/compiler.html#atAnyAll	AssertTestKind.atAnyAll		73
+nim	AssertTestKind	openparser/regex/compiler.html#AssertTestKind	enum AssertTestKind		73
+nim	AssertTest	openparser/regex/compiler.html#AssertTest	object AssertTest		80
+nim	Program	openparser/regex/compiler.html#Program	object Program		85
+nim	Regex	openparser/regex/compiler.html#Regex	type Regex		114
+nim	RegexCompiler	openparser/regex/compiler.html#RegexCompiler	object RegexCompiler		116
+nim	slkNone	openparser/regex/compiler.html#slkNone	SkipLoopKind.slkNone		119
+nim	slkByte	openparser/regex/compiler.html#slkByte	SkipLoopKind.slkByte		119
+nim	slkChar	openparser/regex/compiler.html#slkChar	SkipLoopKind.slkChar		119
+nim	slkNonWord	openparser/regex/compiler.html#slkNonWord	SkipLoopKind.slkNonWord		119
+nim	slkNonDigit	openparser/regex/compiler.html#slkNonDigit	SkipLoopKind.slkNonDigit		119
+nim	slkNonSpace	openparser/regex/compiler.html#slkNonSpace	SkipLoopKind.slkNonSpace		119
+nim	slkNonUpperDigitUnder	openparser/regex/compiler.html#slkNonUpperDigitUnder	SkipLoopKind.slkNonUpperDigitUnder		119
+nim	SkipLoopKind	openparser/regex/compiler.html#SkipLoopKind	enum SkipLoopKind		119
+nim	SkipLoop	openparser/regex/compiler.html#SkipLoop	tuple SkipLoop		128
+nim	skipLoopInfo	openparser/regex/compiler.html#skipLoopInfo,Program,int	proc skipLoopInfo(prog: Program; pc: int): SkipLoop		139
+nim	skipLoopIsSafe	openparser/regex/compiler.html#skipLoopIsSafe,Program,SkipLoop	proc skipLoopIsSafe(prog: Program; loop: SkipLoop): bool		205
+nim	progCanBeEmpty	openparser/regex/compiler.html#progCanBeEmpty,Program	proc progCanBeEmpty(prog: Program): bool		227
+nim	MaxProgramInstrs	openparser/regex/compiler.html#MaxProgramInstrs	const MaxProgramInstrs		259
+nim	buildClassBitmap	openparser/regex/compiler.html#buildClassBitmap,CompiledClass	proc buildClassBitmap(cls: var CompiledClass)		285
+nim	groupName	openparser/regex/compiler.html#groupName,Program,string	proc groupName(prog: Program; name: string): int		791
+nim	compile	openparser/regex/compiler.html#compile,RegexNode,int	proc compile(ast: RegexNode; numCaptures: int): Program		831
+nim	compile	openparser/regex/compiler.html#compile,string,RegexOptions	proc compile(input: string; opts: RegexOptions): Program		849
+nim	compile	openparser/regex/compiler.html#compile,string	proc compile(input: string): Program		855
+nim	re	openparser/regex/compiler.html#re,string	proc re(input: string): Program		859
+nim	CompileResult	openparser/regex/compiler.html#CompileResult	object CompileResult		864
+nim	tryCompile	openparser/regex/compiler.html#tryCompile,string,RegexOptions	proc tryCompile(input: string; opts: RegexOptions): CompileResult		871
+nim	tryCompile	openparser/regex/compiler.html#tryCompile,string	proc tryCompile(input: string): CompileResult		881
+nim	disassemble	openparser/regex/compiler.html#disassemble,Program	proc disassemble(prog: Program): string		887
+nimgrp	compile	openparser/regex/compiler.html#compile-procs-all	proc		831
+nimgrp	trycompile	openparser/regex/compiler.html#tryCompile-procs-all	proc		871

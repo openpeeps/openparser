@@ -154,7 +154,7 @@
     <p class="module-desc"><p>Regex JIT compiler — native x86-64 backtracking engine via pure-Nim dynasm.</p>
 <p>The generated code is a classic backtracking engine: splits push a resume entry onto an in-memory backtrack stack and all failures unwind through a single fail-entry point.</p>
 <p>Previously this backend emitted through LuaJIT's DynASM (a C toolchain: dasm headers, Lua scripts, a pre-generated regex_jit.c and glue). It is now assembled at runtime with the pure-Nim <tt class="docutils literal"><span class="pre"><span class="Identifier">dynasm</span></span></tt> package, so the JIT needs no C files, no Lua and no code-generation step.</p>
-</p>
+indices wrap huge and fail the unsigned bounds check, which is</p>
     <div class="section" id="6">
   <h1><a class="toc-backref" href="#6">Imports</a></h1>
   <dl class="item">
@@ -339,7 +339,7 @@
       <div class="twelve-columns footer">
         <span class="nim-sprite"></span>
         <br>
-        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-16 22:20:21 UTC</small>
+        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-22 12:04:00 UTC</small>
       </div>
     </div>
   </div>

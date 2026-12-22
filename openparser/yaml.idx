@@ -64,53 +64,53 @@ nim	getObject	openparser/yaml.html#getObject,YamlNode	proc getObject(n: YamlNode
 nim	getValue	openparser/yaml.html#getValue,YamlNode	proc getValue(v: YamlNode): string		1209
 nim	advance	openparser/yaml.html#advance,YamlParser	proc advance(p: var YamlParser)		1220
 nim	expectSkip	openparser/yaml.html#expectSkip,YamlParser,YamlTokenKind	proc expectSkip(p: var YamlParser; tkind: YamlTokenKind)		1229
-nim	snapshot	openparser/yaml.html#snapshot,YamlParser	proc snapshot(p: YamlParser): YamlParserState		1242
-nim	restore	openparser/yaml.html#restore,YamlParser,YamlParserState	proc restore(p: var YamlParser; s: YamlParserState)		1246
-nim	dumpHook	openparser/yaml.html#dumpHook,string,YamlNode	proc dumpHook(s: var string; v: YamlNode)		2140
-nim	toYamlNode	openparser/yaml.html#toYamlNode,JsonNode	proc toYamlNode(j: JsonNode): YamlNode		2168
-nim	yamlStringLiteral	openparser/yaml.html#yamlStringLiteral,string	proc yamlStringLiteral(s: string): string		2190
-nim	dump	openparser/yaml.html#dump,JsonNode	proc dump(json: JsonNode): YAML		2402
-nim	dump	openparser/yaml.html#dump,YamlNode	proc dump(node: YamlNode): YAML		2406
-nim	dump	openparser/yaml.html#dump,YAMLObject	proc dump(obj: YAMLObject): YAML		2410
-nim	dump	openparser/yaml.html#dump,seq[YamlNode]	proc dump(docs: seq[YamlNode]): YAML		2415
-nim	`$`	openparser/yaml.html#$,YamlNode	proc `$`(node: YamlNode): string		2422
-nim	initYamlParser	openparser/yaml.html#initYamlParser,YAML,YamlOptions	proc initYamlParser(input: YAML; opts: YamlOptions = nil): YamlParser		2434
-nim	parseYAML	openparser/yaml.html#parseYAML,YAML	proc parseYAML(input: YAML): YAMLObject		2450
-nim	parseYAML	openparser/yaml.html#parseYAML,YAML,YamlOptions	proc parseYAML(input: YAML; opts: YamlOptions): YAMLObject		2455
-nim	parseYAMLNode	openparser/yaml.html#parseYAMLNode,YAML	proc parseYAMLNode(input: YAML): YamlNode		2459
-nim	parseYAMLNode	openparser/yaml.html#parseYAMLNode,YAML,YamlOptions	proc parseYAMLNode(input: YAML; opts: YamlOptions): YamlNode		2467
-nim	YamlFrontmatter	openparser/yaml.html#YamlFrontmatter	object YamlFrontmatter		2473
-nim	yamlFrontmatterError	openparser/yaml.html#yamlFrontmatterError	const yamlFrontmatterError		2493
-nim	splitFrontmatter	openparser/yaml.html#splitFrontmatter,YAML	proc splitFrontmatter(input: YAML): YamlFrontmatter		2495
-nim	parseYAMLFrontmatter	openparser/yaml.html#parseYAMLFrontmatter,YAML,YamlOptions	proc parseYAMLFrontmatter(input: YAML; opts: YamlOptions = nil): YamlNode		2548
-nim	parseYAMLFrontmatter	openparser/yaml.html#parseYAMLFrontmatter,YAML,YamlOptions,string	proc parseYAMLFrontmatter(input: YAML; opts: YamlOptions; body: var string): YamlNode		2561
-nim	parseYAMLStreamNodes	openparser/yaml.html#parseYAMLStreamNodes,YAML,YamlOptions	proc parseYAMLStreamNodes(input: YAML; opts: YamlOptions = nil): seq[YamlNode]		2572
-nim	parseYAMLStream	openparser/yaml.html#parseYAMLStream,YAML,YamlOptions	proc parseYAMLStream(input: YAML; opts: YamlOptions = nil): seq[YAMLObject]		2596
-nim	parseHook	openparser/yaml.html#parseHook,YamlParser,string	proc parseHook(p: var YamlParser; v: var string)		2625
-nim	parseHook	openparser/yaml.html#parseHook,YamlParser,T	proc parseHook[T: float | float32 | float64](p: var YamlParser; v: var T)		2626
-nim	parseHook	openparser/yaml.html#parseHook,YamlParser,bool	proc parseHook(p: var YamlParser; v: var bool)		2627
-nim	parseHook	openparser/yaml.html#parseHook,YamlParser,T_2	proc parseHook[T: ref object](p: var YamlParser; v: var T)		2628
-nim	parseHook	openparser/yaml.html#parseHook,YamlParser,seq[T]	proc parseHook[T](p: var YamlParser; v: var seq[T])		2629
-nim	parseHook	openparser/yaml.html#parseHook,YamlParser,T_3	proc parseHook[T: enum](p: var YamlParser; v: var T)		2630
-nim	parseHook	openparser/yaml.html#parseHook,YamlParser,AnyTable[K: string,V]	proc parseHook[K: string; V](p: var YamlParser; v: var AnyTable[K, V])		2631
-nim	parseHook	openparser/yaml.html#parseHook,YamlParser,set[T]	proc parseHook[T](p: var YamlParser; v: var set[T])		2632
-nim	parseHook	openparser/yaml.html#parseHook,YamlParser,T_4	proc parseHook[T: tuple](p: var YamlParser; v: var T)		2633
-nim	parseHook	openparser/yaml.html#parseHook,YamlParser,T_5	proc parseHook[T: distinct](p: var YamlParser; v: var T)		2634
-nim	parseHook	openparser/yaml.html#parseHook,YamlParser,CritBitTree[T]	proc parseHook[T](p: var YamlParser; v: var CritBitTree[T])		2635
-nim	parseHook	openparser/yaml.html#parseHook,YamlParser,Option[T]	proc parseHook[T](p: var YamlParser; v: var Option[T])		2636
-nim	parseYamlMappingPairs	openparser/yaml.html#parseYamlMappingPairs.t,untyped	template parseYamlMappingPairs(body: untyped)		2641
-nim	parseHook	openparser/yaml.html#parseHook,YamlParser,T_6	proc parseHook[T: Integers](p: var YamlParser; v: var T)		2890
-nim	parseHook	openparser/yaml.html#parseHook,YamlParser,array[N,T]	proc parseHook[N: static[int]; T](p: var YamlParser; v: var array[N, T])		3040
-nim	parseHook	openparser/yaml.html#parseHook,YamlParser,T_7	proc parseHook[T: object](p: var YamlParser; v: var T)		3173
-nim	parseHook	openparser/yaml.html#parseHook,YamlParser,JsonNode	proc parseHook(p: var YamlParser; v: var JsonNode)		3225
-nim	parseYAML	openparser/yaml.html#parseYAML,YamlParser,T	proc parseYAML[T: object | ref object](p: var YamlParser; v: var T)		3240
-nim	parseYAML	openparser/yaml.html#parseYAML,YamlParser,seq[T]	proc parseYAML[T](p: var YamlParser; v: var seq[T])		3250
-nim	parseYAML	openparser/yaml.html#parseYAML,YAML,typedesc[T]	proc parseYAML[T](input: YAML; t: typedesc[T]): T		3293
-nim	parseYAMLFrontmatter	openparser/yaml.html#parseYAMLFrontmatter,YAML,string,YamlOptions	proc parseYAMLFrontmatter[T: object | ref object](input: YAML; body: var string;\n    opts: YamlOptions = nil): T		3297
-nimgrp	dump	openparser/yaml.html#dump-procs-all	proc		2402
-nimgrp	parseyaml	openparser/yaml.html#parseYAML-procs-all	proc		2450
-nimgrp	parseyamlfrontmatter	openparser/yaml.html#parseYAMLFrontmatter-procs-all	proc		2548
-nimgrp	parsehook	openparser/yaml.html#parseHook-procs-all	proc		2625
-nimgrp	parseyamlnode	openparser/yaml.html#parseYAMLNode-procs-all	proc		2459
+nim	snapshot	openparser/yaml.html#snapshot,YamlParser	proc snapshot(p: var YamlParser): YamlParserState		1249
+nim	restore	openparser/yaml.html#restore,YamlParser,YamlParserState	proc restore(p: var YamlParser; s: YamlParserState)		1254
+nim	dumpHook	openparser/yaml.html#dumpHook,string,YamlNode	proc dumpHook(s: var string; v: YamlNode)		2151
+nim	toYamlNode	openparser/yaml.html#toYamlNode,JsonNode	proc toYamlNode(j: JsonNode): YamlNode		2179
+nim	yamlStringLiteral	openparser/yaml.html#yamlStringLiteral,string	proc yamlStringLiteral(s: string): string		2201
+nim	dump	openparser/yaml.html#dump,JsonNode	proc dump(json: JsonNode): YAML		2413
+nim	dump	openparser/yaml.html#dump,YamlNode	proc dump(node: YamlNode): YAML		2417
+nim	dump	openparser/yaml.html#dump,YAMLObject	proc dump(obj: YAMLObject): YAML		2421
+nim	dump	openparser/yaml.html#dump,seq[YamlNode]	proc dump(docs: seq[YamlNode]): YAML		2426
+nim	`$`	openparser/yaml.html#$,YamlNode	proc `$`(node: YamlNode): string		2433
+nim	initYamlParser	openparser/yaml.html#initYamlParser,YAML,YamlOptions	proc initYamlParser(input: YAML; opts: YamlOptions = nil): YamlParser		2445
+nim	parseYAML	openparser/yaml.html#parseYAML,YAML	proc parseYAML(input: YAML): YAMLObject		2461
+nim	parseYAML	openparser/yaml.html#parseYAML,YAML,YamlOptions	proc parseYAML(input: YAML; opts: YamlOptions): YAMLObject		2466
+nim	parseYAMLNode	openparser/yaml.html#parseYAMLNode,YAML	proc parseYAMLNode(input: YAML): YamlNode		2470
+nim	parseYAMLNode	openparser/yaml.html#parseYAMLNode,YAML,YamlOptions	proc parseYAMLNode(input: YAML; opts: YamlOptions): YamlNode		2478
+nim	YamlFrontmatter	openparser/yaml.html#YamlFrontmatter	object YamlFrontmatter		2484
+nim	yamlFrontmatterError	openparser/yaml.html#yamlFrontmatterError	const yamlFrontmatterError		2504
+nim	splitFrontmatter	openparser/yaml.html#splitFrontmatter,YAML	proc splitFrontmatter(input: YAML): YamlFrontmatter		2506
+nim	parseYAMLFrontmatter	openparser/yaml.html#parseYAMLFrontmatter,YAML,YamlOptions	proc parseYAMLFrontmatter(input: YAML; opts: YamlOptions = nil): YamlNode		2559
+nim	parseYAMLFrontmatter	openparser/yaml.html#parseYAMLFrontmatter,YAML,YamlOptions,string	proc parseYAMLFrontmatter(input: YAML; opts: YamlOptions; body: var string): YamlNode		2572
+nim	parseYAMLStreamNodes	openparser/yaml.html#parseYAMLStreamNodes,YAML,YamlOptions	proc parseYAMLStreamNodes(input: YAML; opts: YamlOptions = nil): seq[YamlNode]		2583
+nim	parseYAMLStream	openparser/yaml.html#parseYAMLStream,YAML,YamlOptions	proc parseYAMLStream(input: YAML; opts: YamlOptions = nil): seq[YAMLObject]		2607
+nim	parseHook	openparser/yaml.html#parseHook,YamlParser,string	proc parseHook(p: var YamlParser; v: var string)		2636
+nim	parseHook	openparser/yaml.html#parseHook,YamlParser,T	proc parseHook[T: float | float32 | float64](p: var YamlParser; v: var T)		2637
+nim	parseHook	openparser/yaml.html#parseHook,YamlParser,bool	proc parseHook(p: var YamlParser; v: var bool)		2638
+nim	parseHook	openparser/yaml.html#parseHook,YamlParser,T_2	proc parseHook[T: ref object](p: var YamlParser; v: var T)		2639
+nim	parseHook	openparser/yaml.html#parseHook,YamlParser,seq[T]	proc parseHook[T](p: var YamlParser; v: var seq[T])		2640
+nim	parseHook	openparser/yaml.html#parseHook,YamlParser,T_3	proc parseHook[T: enum](p: var YamlParser; v: var T)		2641
+nim	parseHook	openparser/yaml.html#parseHook,YamlParser,AnyTable[K: string,V]	proc parseHook[K: string; V](p: var YamlParser; v: var AnyTable[K, V])		2642
+nim	parseHook	openparser/yaml.html#parseHook,YamlParser,set[T]	proc parseHook[T](p: var YamlParser; v: var set[T])		2643
+nim	parseHook	openparser/yaml.html#parseHook,YamlParser,T_4	proc parseHook[T: tuple](p: var YamlParser; v: var T)		2644
+nim	parseHook	openparser/yaml.html#parseHook,YamlParser,T_5	proc parseHook[T: distinct](p: var YamlParser; v: var T)		2645
+nim	parseHook	openparser/yaml.html#parseHook,YamlParser,CritBitTree[T]	proc parseHook[T](p: var YamlParser; v: var CritBitTree[T])		2646
+nim	parseHook	openparser/yaml.html#parseHook,YamlParser,Option[T]	proc parseHook[T](p: var YamlParser; v: var Option[T])		2647
+nim	parseYamlMappingPairs	openparser/yaml.html#parseYamlMappingPairs.t,untyped	template parseYamlMappingPairs(body: untyped)		2652
+nim	parseHook	openparser/yaml.html#parseHook,YamlParser,T_6	proc parseHook[T: Integers](p: var YamlParser; v: var T)		2901
+nim	parseHook	openparser/yaml.html#parseHook,YamlParser,array[N,T]	proc parseHook[N: static[int]; T](p: var YamlParser; v: var array[N, T])		3051
+nim	parseHook	openparser/yaml.html#parseHook,YamlParser,T_7	proc parseHook[T: object](p: var YamlParser; v: var T)		3184
+nim	parseHook	openparser/yaml.html#parseHook,YamlParser,JsonNode	proc parseHook(p: var YamlParser; v: var JsonNode)		3236
+nim	parseYAML	openparser/yaml.html#parseYAML,YamlParser,T	proc parseYAML[T: object | ref object](p: var YamlParser; v: var T)		3251
+nim	parseYAML	openparser/yaml.html#parseYAML,YamlParser,seq[T]	proc parseYAML[T](p: var YamlParser; v: var seq[T])		3261
+nim	parseYAML	openparser/yaml.html#parseYAML,YAML,typedesc[T]	proc parseYAML[T](input: YAML; t: typedesc[T]): T		3304
+nim	parseYAMLFrontmatter	openparser/yaml.html#parseYAMLFrontmatter,YAML,string,YamlOptions	proc parseYAMLFrontmatter[T: object | ref object](input: YAML; body: var string;\n    opts: YamlOptions = nil): T		3308
+nimgrp	dump	openparser/yaml.html#dump-procs-all	proc		2413
+nimgrp	parseyaml	openparser/yaml.html#parseYAML-procs-all	proc		2461
+nimgrp	parseyamlfrontmatter	openparser/yaml.html#parseYAMLFrontmatter-procs-all	proc		2559
+nimgrp	parsehook	openparser/yaml.html#parseHook-procs-all	proc		2636
+nimgrp	parseyamlnode	openparser/yaml.html#parseYAMLNode-procs-all	proc		2470
 nimgrp	get	openparser/yaml.html#get-procs-all	proc		1133
 nimgrp	error	openparser/yaml.html#error-procs-all	proc		179

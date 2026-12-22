@@ -2,26 +2,58 @@ nimTitle	vm	openparser/regex/vm.html	module openparser/regex/vm		0
 nim	Captures	openparser/regex/vm.html#Captures	type Captures		13
 nim	CaptureGroup	openparser/regex/vm.html#CaptureGroup	object CaptureGroup		15
 nim	MatchResult	openparser/regex/vm.html#MatchResult	object MatchResult		21
-nim	RegexVM	openparser/regex/vm.html#RegexVM	object RegexVM		37
-nim	noMatch	openparser/regex/vm.html#noMatch	proc noMatch(): MatchResult		74
-nim	initRegexVM	openparser/regex/vm.html#initRegexVM,Program	proc initRegexVM(prog: Program): RegexVM		102
-nim	closeRegexVM	openparser/regex/vm.html#closeRegexVM,RegexVM	proc closeRegexVM(vm: var RegexVM)		115
-nim	match	openparser/regex/vm.html#match,RegexVM,string	proc match(vm: var RegexVM; input: string): MatchResult		648
-nim	find	openparser/regex/vm.html#find,RegexVM,string	proc find(vm: var RegexVM; input: string): MatchResult		719
-nim	matches	openparser/regex/vm.html#matches.i,RegexVM,string	iterator matches(vm: var RegexVM; input: string): MatchResult		830
-nim	findAll	openparser/regex/vm.html#findAll,RegexVM,string	proc findAll(vm: var RegexVM; input: string): seq[MatchResult]		993
-nim	groupCount	openparser/regex/vm.html#groupCount,MatchResult	proc groupCount(m: MatchResult): int		997
-nim	group	openparser/regex/vm.html#group,MatchResult,int	proc group(m: MatchResult; idx: int): CaptureGroup		1001
-nim	str	openparser/regex/vm.html#str,CaptureGroup,string	proc str(g: CaptureGroup; input: string): string		1020
-nim	groupStr	openparser/regex/vm.html#groupStr,MatchResult,string,int	proc groupStr(m: MatchResult; input: string; idx: int): string		1025
-nim	groups	openparser/regex/vm.html#groups,MatchResult,string	proc groups(m: MatchResult; input: string): seq[string]		1030
-nim	allGroups	openparser/regex/vm.html#allGroups,MatchResult,string	proc allGroups(m: MatchResult; input: string): seq[CaptureGroup]		1038
-nim	eachGroup	openparser/regex/vm.html#eachGroup.i,MatchResult,string	iterator eachGroup(m: MatchResult; input: string): (int, string)		1045
-nim	match	openparser/regex/vm.html#match,string,string	proc match(pattern, input: string): MatchResult		1054
-nim	find	openparser/regex/vm.html#find,string,string	proc find(pattern, input: string): MatchResult		1059
-nim	matches	openparser/regex/vm.html#matches.i,string,string	iterator matches(pattern, input: string): MatchResult		1064
-nim	findAll	openparser/regex/vm.html#findAll,string,string	proc findAll(pattern, input: string): seq[MatchResult]		1072
-nimgrp	findall	openparser/regex/vm.html#findAll-procs-all	proc		993
-nimgrp	match	openparser/regex/vm.html#match-procs-all	proc		648
-nimgrp	find	openparser/regex/vm.html#find-procs-all	proc		719
-nimgrp	matches	openparser/regex/vm.html#matches-iterators-all	iterator		830
+nim	Replacer	openparser/regex/vm.html#Replacer	type Replacer		27
+nim	RegexVM	openparser/regex/vm.html#RegexVM	object RegexVM		52
+nim	noMatch	openparser/regex/vm.html#noMatch	proc noMatch(): MatchResult		89
+nim	initRegexVM	openparser/regex/vm.html#initRegexVM,Program	proc initRegexVM(prog: Program): RegexVM		158
+nim	closeRegexVM	openparser/regex/vm.html#closeRegexVM,RegexVM	proc closeRegexVM(vm: var RegexVM)		171
+nim	match	openparser/regex/vm.html#match,RegexVM,string	proc match(vm: var RegexVM; input: string): MatchResult		1094
+nim	find	openparser/regex/vm.html#find,RegexVM,string,int	proc find(vm: var RegexVM; input: string; startPos: int): MatchResult		1165
+nim	find	openparser/regex/vm.html#find,RegexVM,string	proc find(vm: var RegexVM; input: string): MatchResult		1278
+nim	matches	openparser/regex/vm.html#matches.i,RegexVM,string,int	iterator matches(vm: var RegexVM; input: string; startPos: int): MatchResult		1282
+nim	matches	openparser/regex/vm.html#matches.i,RegexVM,string	iterator matches(vm: var RegexVM; input: string): MatchResult		1451
+nim	findAll	openparser/regex/vm.html#findAll,RegexVM,string,int	proc findAll(vm: var RegexVM; input: string; startPos: int): seq[MatchResult]		1458
+nim	findAll	openparser/regex/vm.html#findAll,RegexVM,string	proc findAll(vm: var RegexVM; input: string): seq[MatchResult]		1463
+nim	groupCount	openparser/regex/vm.html#groupCount,MatchResult	proc groupCount(m: MatchResult): int		1467
+nim	group	openparser/regex/vm.html#group,MatchResult,int	proc group(m: MatchResult; idx: int): CaptureGroup		1471
+nim	str	openparser/regex/vm.html#str,CaptureGroup,string	proc str(g: CaptureGroup; input: string): string		1490
+nim	groupStr	openparser/regex/vm.html#groupStr,MatchResult,string,int	proc groupStr(m: MatchResult; input: string; idx: int): string		1495
+nim	groups	openparser/regex/vm.html#groups,MatchResult,string	proc groups(m: MatchResult; input: string): seq[string]		1500
+nim	allGroups	openparser/regex/vm.html#allGroups,MatchResult,string	proc allGroups(m: MatchResult; input: string): seq[CaptureGroup]		1508
+nim	eachGroup	openparser/regex/vm.html#eachGroup.i,MatchResult,string	iterator eachGroup(m: MatchResult; input: string): (int, string)		1515
+nim	replace	openparser/regex/vm.html#replace,RegexVM,string,string	proc replace(vm: var RegexVM; input: string; repl: string): string		1597
+nim	replace	openparser/regex/vm.html#replace,RegexVM,string,Replacer	proc replace(vm: var RegexVM; input: string; repl: Replacer): string		1609
+nim	replaceFirst	openparser/regex/vm.html#replaceFirst,RegexVM,string,string	proc replaceFirst(vm: var RegexVM; input: string; repl: string): string		1619
+nim	replaceFirst	openparser/regex/vm.html#replaceFirst,RegexVM,string,Replacer	proc replaceFirst(vm: var RegexVM; input: string; repl: Replacer): string		1627
+nim	split	openparser/regex/vm.html#split,RegexVM,string,int	proc split(vm: var RegexVM; input: string; maxsplit: int = -1): seq[string]		1633
+nim	isMatch	openparser/regex/vm.html#isMatch,RegexVM,string	proc isMatch(vm: var RegexVM; input: string): bool		1646
+nim	fullMatch	openparser/regex/vm.html#fullMatch,RegexVM,string	proc fullMatch(vm: var RegexVM; input: string): bool		1650
+nim	quoteMeta	openparser/regex/vm.html#quoteMeta,string	proc quoteMeta(s: string): string		1655
+nim	match	openparser/regex/vm.html#match,string,string,RegexOptions	proc match(pattern, input: string; opts: RegexOptions): MatchResult		1673
+nim	match	openparser/regex/vm.html#match,string,string	proc match(pattern, input: string): MatchResult		1678
+nim	find	openparser/regex/vm.html#find,string,string,RegexOptions	proc find(pattern, input: string; opts: RegexOptions): MatchResult		1681
+nim	find	openparser/regex/vm.html#find,string,string	proc find(pattern, input: string): MatchResult		1686
+nim	matches	openparser/regex/vm.html#matches.i,string,string,RegexOptions	iterator matches(pattern, input: string; opts: RegexOptions): MatchResult		1689
+nim	matches	openparser/regex/vm.html#matches.i,string,string	iterator matches(pattern, input: string): MatchResult		1697
+nim	findAll	openparser/regex/vm.html#findAll,string,string,RegexOptions	proc findAll(pattern, input: string; opts: RegexOptions): seq[MatchResult]		1701
+nim	findAll	openparser/regex/vm.html#findAll,string,string	proc findAll(pattern, input: string): seq[MatchResult]		1704
+nim	replace	openparser/regex/vm.html#replace,string,string,string,RegexOptions	proc replace(pattern, input, repl: string; opts: RegexOptions): string		1707
+nim	replaceAll	openparser/regex/vm.html#replaceAll,string,string,string	proc replaceAll(pattern, input, repl: string): string		1713
+nim	replace	openparser/regex/vm.html#replace,string,string,Replacer	proc replace(pattern, input: string; repl: Replacer): string		1719
+nim	replaceFirst	openparser/regex/vm.html#replaceFirst,string,string,string,RegexOptions	proc replaceFirst(pattern, input, repl: string; opts: RegexOptions): string		1724
+nim	replaceFirst	openparser/regex/vm.html#replaceFirst,string,string,string	proc replaceFirst(pattern, input, repl: string): string		1730
+nim	regexSplit	openparser/regex/vm.html#regexSplit,string,string,RegexOptions	proc regexSplit(pattern, input: string; opts: RegexOptions): seq[string]		1733
+nim	regexSplit	openparser/regex/vm.html#regexSplit,string,string	proc regexSplit(pattern, input: string): seq[string]		1739
+nim	isMatch	openparser/regex/vm.html#isMatch,string,string,RegexOptions	proc isMatch(pattern, input: string; opts: RegexOptions): bool		1742
+nim	isMatch	openparser/regex/vm.html#isMatch,string,string	proc isMatch(pattern, input: string): bool		1747
+nim	fullMatch	openparser/regex/vm.html#fullMatch,string,string,RegexOptions	proc fullMatch(pattern, input: string; opts: RegexOptions): bool		1750
+nim	fullMatch	openparser/regex/vm.html#fullMatch,string,string	proc fullMatch(pattern, input: string): bool		1755
+nimgrp	replace	openparser/regex/vm.html#replace-procs-all	proc		1597
+nimgrp	regexsplit	openparser/regex/vm.html#regexSplit-procs-all	proc		1733
+nimgrp	ismatch	openparser/regex/vm.html#isMatch-procs-all	proc		1646
+nimgrp	findall	openparser/regex/vm.html#findAll-procs-all	proc		1458
+nimgrp	fullmatch	openparser/regex/vm.html#fullMatch-procs-all	proc		1650
+nimgrp	match	openparser/regex/vm.html#match-procs-all	proc		1094
+nimgrp	find	openparser/regex/vm.html#find-procs-all	proc		1165
+nimgrp	replacefirst	openparser/regex/vm.html#replaceFirst-procs-all	proc		1619
+nimgrp	matches	openparser/regex/vm.html#matches-iterators-all	iterator		1282

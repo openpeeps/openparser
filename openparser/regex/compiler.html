@@ -67,18 +67,35 @@
   <details open>
     <summary><a class="reference reference-toplevel" href="#7" id="57">Types</a></summary>
     <ul class="simple simple-toc-section">
-      <li><a class="reference" href="#CompiledClass" title="CompiledClass = object
+      <li><a class="reference" href="#AssertTest" title="AssertTest = object
+  kind*: AssertTestKind
+  arg1*: int                 ## atChar: byte; atEscape: ord(char)
+  cls*: CompiledClass        ## atClass only">AssertTest</a></li>
+<li><a class="reference" href="#AssertTestKind" title="AssertTestKind = enum
+  atChar,                   ## literal byte (arg1)
+  atClass,                  ## character class (cls copy, bitmap precomputed)
+  atEscape,                 ## escape class \d\D\w\W\s\S (arg1 as char)
+  atAny,                    ## dot, not \n
+  atAnyAll                   ## dot with (?s)">AssertTestKind</a></li>
+<li><a class="reference" href="#CompiledClass" title="CompiledClass = object
   negated*: bool
+  caseInsensitive*: bool     ## (?i): bitmap includes both letter cases
   items*: seq[CharClassItem]
   bitmap*: array[32, uint8]  ## 256-bit lookup: bitmap[byte shr 3] and (1u8 shl (byte and 7))">CompiledClass</a></li>
+<li><a class="reference" href="#CompileResult" title="CompileResult = object
+  ok*: bool
+  prog*: Program
+  error*: ref OpenParserRegexError">CompileResult</a></li>
 <li><a class="reference" href="#Instr" title="Instr = object
   op*: OpCode
   arg1*: int                 ## char ordinal / jump target / slot index
   arg2*: int                 ## second jump target (Split) / class index
-  neg*: bool                 ## negate match (opCharClass / opEscapeClass)">Instr</a></li>
+  neg*: bool                 ## negate match (opCharClass / opEscapeClass);
+                             ## on anchors: multiline assertion ((?m)^ / (?m)$)">Instr</a></li>
 <li><a class="reference" href="#OpCode" title="OpCode = enum
   opChar,                   ## match exact character
-  opAnyChar,                ## match any character (.)
+  opAnyChar,                ## match any character except '\n' (.)
+  opAnyCharAll,             ## match any character incl. '\n' ((?s).)
   opCharClass,              ## match character class [abc] [^a-z]
   opEscapeClass,            ## match \d \w \s \D \W \S
   opAnchorStart,            ## assert position ^ 
@@ -89,7 +106,17 @@
   opSplitLazy,              ## fork execution (lazy:   try t2 first, then t1)
   opSave,                   ## save current position into capture slot
   opProgress,               ## guard against zero-width infinite loops
-  opWordBoundary             ## assert word boundary: \b (neg=false) or \B (neg=true)">OpCode</a></li>
+  opWordBoundary,           ## assert word boundary: \b (neg=false) or \B (neg=true)
+  opLookahead, ## zero-width assertion: sub-program in `asserts[arg1]`
+                ## must (neg=false) or must not (neg=true) match at the
+                ## current position; captures inside merge on success
+  opLookbehind,             ## like opLookahead, but the sub-program must end at
+                             ## the current position; arg2 = its fixed byte width
+  opAtomicBegin,            ## cut point: alternatives pushed after this are
+                             ## discarded when the matching opAtomicEnd passes
+  opAtomicEnd,              ## discard backtrack alternatives since the begin
+  opBackref                  ## match the exact text captured by group arg1
+                             ## (1-based); fails if the group did not participate">OpCode</a></li>
 <li><a class="reference" href="#PatternShape" title="PatternShape = enum
   psNone, psAlphaWordStar,  ## [a-zA-Z_]\w*
   psWordCharPlus,           ## \w+
@@ -111,7 +138,29 @@
   classes*: seq[CompiledClass]
   numCaptures*: int          ## total capture slots (each group uses 2: open/close)
   shape*: PatternShape       ## set by compiler from AST
-  hasLazy*: bool">Program</a></li>
+  hasLazy*: bool
+  specialFlags*: bool        ## AST uses (?i)/(?m)/(?s) somewhere semantics-
+                             ## relevant: shape fast paths and the prefilter
+                             ## (both byte-exact) are disabled, JIT falls back
+                             ## for multiline-anchor instructions
+  groupNames*: seq[string]   ## capture group names by index-1; &quot;&quot; for
+                             ## unnamed groups. Use `groupName` to look up.
+  asserts*: seq[Program]     ## lookahead sub-programs, referenced by
+                             ## index from opLookahead instructions;
+                             ## compiled with the same capture-slot layout
+                             ## as the enclosing program so captures merge
+  assertInfo*: seq[seq[AssertTest]] ## parallel to `asserts`: when the
+                                    ## body is a linear run of single-byte
+                                    ## consuming ops (no saves/splits/anchors),
+                                    ## the byte tests it consists of, in order.
+                                    ## Empty means the body needs the sub-VM.
+                                    ## Enables inline evaluation in the VM and
+                                    ## native emission in the JIT.
+  hasAtomic*: bool           ## program uses (?&gt;...) or possessive
+                             ## quantifiers: runs on the backtracking
+                             ## interpreter, shapes/prefilter off
+  hasBackref*: bool          ## program uses \1../(?P=name): likewise
+                             ## backtracking-only (Pike VM cannot)">Program</a></li>
 <li><a class="reference" href="#Regex" title="Regex = Program">Regex</a></li>
 <li><a class="reference" href="#RegexCompiler" title="RegexCompiler = object">RegexCompiler</a></li>
 <li><a class="reference" href="#SkipLoop" title="SkipLoop = tuple[kind: SkipLoopKind, stopCh: char, exit: int, ok: bool]">SkipLoop</a></li>
@@ -129,6 +178,15 @@
 </li>
 <li>
   <details open>
+    <summary><a class="reference reference-toplevel" href="#10" id="60">Consts</a></summary>
+    <ul class="simple simple-toc-section">
+      <li><a class="reference" href="#MaxProgramInstrs" title="MaxProgramInstrs = 1000000">MaxProgramInstrs</a></li>
+
+    </ul>
+  </details>
+</li>
+<li>
+  <details open>
     <summary><a class="reference reference-toplevel" href="#12" id="62">Procs</a></summary>
     <ul class="simple simple-toc-section">
       <ul class="simple nested-toc-section">buildClassBitmap
@@ -138,10 +196,15 @@
 <ul class="simple nested-toc-section">compile
   <li><a class="reference" href="#compile%2CRegexNode%2Cint" title="compile(ast: RegexNode; numCaptures: int): Program">compile(ast: RegexNode; numCaptures: int): Program</a></li>
 <li><a class="reference" href="#compile%2Cstring" title="compile(input: string): Program">compile(input: string): Program</a></li>
+<li><a class="reference" href="#compile%2Cstring%2CRegexOptions" title="compile(input: string; opts: RegexOptions): Program">compile(input: string; opts: RegexOptions): Program</a></li>
 
 </ul>
 <ul class="simple nested-toc-section">disassemble
   <li><a class="reference" href="#disassemble%2CProgram" title="disassemble(prog: Program): string">disassemble(prog: Program): string</a></li>
+
+</ul>
+<ul class="simple nested-toc-section">groupName
+  <li><a class="reference" href="#groupName%2CProgram%2Cstring" title="groupName(prog: Program; name: string): int">groupName(prog: Program; name: string): int</a></li>
 
 </ul>
 <ul class="simple nested-toc-section">progCanBeEmpty
@@ -160,6 +223,11 @@
   <li><a class="reference" href="#skipLoopIsSafe%2CProgram%2CSkipLoop" title="skipLoopIsSafe(prog: Program; loop: SkipLoop): bool">skipLoopIsSafe(prog: Program; loop: SkipLoop): bool</a></li>
 
 </ul>
+<ul class="simple nested-toc-section">tryCompile
+  <li><a class="reference" href="#tryCompile%2Cstring" title="tryCompile(input: string): CompileResult">tryCompile(input: string): CompileResult</a></li>
+<li><a class="reference" href="#tryCompile%2Cstring%2CRegexOptions" title="tryCompile(input: string; opts: RegexOptions): CompileResult">tryCompile(input: string; opts: RegexOptions): CompileResult</a></li>
+
+</ul>
 
     </ul>
   </details>
@@ -176,15 +244,40 @@
     <div class="section" id="6">
   <h1><a class="toc-backref" href="#6">Imports</a></h1>
   <dl class="item">
-    <a class="reference external" href="parser.html">parser</a>
+    <a class="reference external" href="parser.html">parser</a>, <a class="reference external" href="lexer.html">lexer</a>
   </dl>
 </div>
 <div class="section" id="7">
   <h1><a class="toc-backref" href="#7">Types</a></h1>
   <dl class="item">
-    <div id="CompiledClass">
+    <div id="AssertTest">
+  <dt><pre><a href="#AssertTest"><span class="Identifier">AssertTest</span></a> <span class="Other">=</span> <span class="Keyword">object</span>
+  <span class="Identifier">kind</span><span class="Operator">*</span><span class="Other">:</span> <a href="#AssertTestKind"><span class="Identifier">AssertTestKind</span></a>
+  <span class="Identifier">arg1</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">int</span>                 <span class="Comment">## atChar: byte; atEscape: ord(char)</span>
+  <span class="Identifier">cls</span><span class="Operator">*</span><span class="Other">:</span> <a href="#CompiledClass"><span class="Identifier">CompiledClass</span></a>        <span class="Comment">## atClass only</span></pre></dt>
+  <dd>
+    
+    
+    
+  </dd>
+</div>
+<div id="AssertTestKind">
+  <dt><pre><a href="#AssertTestKind"><span class="Identifier">AssertTestKind</span></a> <span class="Other">=</span> <span class="Keyword">enum</span>
+  <span class="Identifier">atChar</span><span class="Other">,</span>                   <span class="Comment">## literal byte (arg1)</span>
+  <span class="Identifier">atClass</span><span class="Other">,</span>                  <span class="Comment">## character class (cls copy, bitmap precomputed)</span>
+  <span class="Identifier">atEscape</span><span class="Other">,</span>                 <span class="Comment">## escape class \d\D\w\W\s\S (arg1 as char)</span>
+  <span class="Identifier">atAny</span><span class="Other">,</span>                    <span class="Comment">## dot, not \n</span>
+  <span class="Identifier">atAnyAll</span>                   <span class="Comment">## dot with (?s)</span></pre></dt>
+  <dd>
+    
+    
+    
+  </dd>
+</div>
+<div id="CompiledClass">
   <dt><pre><a href="#CompiledClass"><span class="Identifier">CompiledClass</span></a> <span class="Other">=</span> <span class="Keyword">object</span>
   <span class="Identifier">negated</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">bool</span>
+  <span class="Identifier">caseInsensitive</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">bool</span>     <span class="Comment">## (?i): bitmap includes both letter cases</span>
   <span class="Identifier">items</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">seq</span><span class="Other">[</span><a href="parser.html#CharClassItem"><span class="Identifier">CharClassItem</span></a><span class="Other">]</span>
   <span class="Identifier">bitmap</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">array</span><span class="Other">[</span><span class="DecNumber">32</span><span class="Other">,</span> <span class="Identifier">uint8</span><span class="Other">]</span>  <span class="Comment">## 256-bit lookup: bitmap[byte shr 3] and (1u8 shl (byte and 7))</span></pre></dt>
   <dd>
@@ -193,12 +286,24 @@
     
   </dd>
 </div>
+<div id="CompileResult">
+  <dt><pre><a href="#CompileResult"><span class="Identifier">CompileResult</span></a> <span class="Other">=</span> <span class="Keyword">object</span>
+  <span class="Identifier">ok</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">bool</span>
+  <span class="Identifier">prog</span><span class="Operator">*</span><span class="Other">:</span> <a href="#Program"><span class="Identifier">Program</span></a>
+  <span class="Identifier">error</span><span class="Operator">*</span><span class="Other">:</span> <span class="Keyword">ref</span> <a href="lexer.html#OpenParserRegexError"><span class="Identifier">OpenParserRegexError</span></a></pre></dt>
+  <dd>
+    
+    Outcome of <tt class="docutils literal"><span class="pre"><span class="Identifier">tryCompile</span></span></tt>: <tt class="docutils literal"><span class="pre"><span class="Identifier">ok</span></span></tt> with a usable <tt class="docutils literal"><span class="pre"><span class="Identifier">prog</span></span></tt>, or the regex error that compilation raised.
+    
+  </dd>
+</div>
 <div id="Instr">
   <dt><pre><a href="#Instr"><span class="Identifier">Instr</span></a> <span class="Other">=</span> <span class="Keyword">object</span>
   <span class="Identifier">op</span><span class="Operator">*</span><span class="Other">:</span> <a href="#OpCode"><span class="Identifier">OpCode</span></a>
   <span class="Identifier">arg1</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">int</span>                 <span class="Comment">## char ordinal / jump target / slot index</span>
   <span class="Identifier">arg2</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">int</span>                 <span class="Comment">## second jump target (Split) / class index</span>
-  <span class="Identifier">neg</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">bool</span>                 <span class="Comment">## negate match (opCharClass / opEscapeClass)</span></pre></dt>
+  <span class="Identifier">neg</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">bool</span>                 <span class="Comment">## negate match (opCharClass / opEscapeClass);</span>
+                             <span class="Comment">## on anchors: multiline assertion ((?m)^ / (?m)$)</span></pre></dt>
   <dd>
     
     
@@ -208,7 +313,8 @@
 <div id="OpCode">
   <dt><pre><a href="#OpCode"><span class="Identifier">OpCode</span></a> <span class="Other">=</span> <span class="Keyword">enum</span>
   <span class="Identifier">opChar</span><span class="Other">,</span>                   <span class="Comment">## match exact character</span>
-  <span class="Identifier">opAnyChar</span><span class="Other">,</span>                <span class="Comment">## match any character (.)</span>
+  <span class="Identifier">opAnyChar</span><span class="Other">,</span>                <span class="Comment">## match any character except '\n' (.)</span>
+  <span class="Identifier">opAnyCharAll</span><span class="Other">,</span>             <span class="Comment">## match any character incl. '\n' ((?s).)</span>
   <span class="Identifier">opCharClass</span><span class="Other">,</span>              <span class="Comment">## match character class [abc] [^a-z]</span>
   <span class="Identifier">opEscapeClass</span><span class="Other">,</span>            <span class="Comment">## match \d \w \s \D \W \S</span>
   <span class="Identifier">opAnchorStart</span><span class="Other">,</span>            <span class="Comment">## assert position ^ </span>
@@ -219,7 +325,17 @@
   <span class="Identifier">opSplitLazy</span><span class="Other">,</span>              <span class="Comment">## fork execution (lazy:   try t2 first, then t1)</span>
   <span class="Identifier">opSave</span><span class="Other">,</span>                   <span class="Comment">## save current position into capture slot</span>
   <span class="Identifier">opProgress</span><span class="Other">,</span>               <span class="Comment">## guard against zero-width infinite loops</span>
-  <span class="Identifier">opWordBoundary</span>             <span class="Comment">## assert word boundary: \b (neg=false) or \B (neg=true)</span></pre></dt>
+  <span class="Identifier">opWordBoundary</span><span class="Other">,</span>           <span class="Comment">## assert word boundary: \b (neg=false) or \B (neg=true)</span>
+  <span class="Identifier">opLookahead</span><span class="Other">,</span> <span class="Comment">## zero-width assertion: sub-program in `asserts[arg1]`</span>
+                <span class="Comment">## must (neg=false) or must not (neg=true) match at the</span>
+                <span class="Comment">## current position; captures inside merge on success</span>
+  <span class="Identifier">opLookbehind</span><span class="Other">,</span>             <span class="Comment">## like opLookahead, but the sub-program must end at</span>
+                             <span class="Comment">## the current position; arg2 = its fixed byte width</span>
+  <span class="Identifier">opAtomicBegin</span><span class="Other">,</span>            <span class="Comment">## cut point: alternatives pushed after this are</span>
+                             <span class="Comment">## discarded when the matching opAtomicEnd passes</span>
+  <span class="Identifier">opAtomicEnd</span><span class="Other">,</span>              <span class="Comment">## discard backtrack alternatives since the begin</span>
+  <span class="Identifier">opBackref</span>                  <span class="Comment">## match the exact text captured by group arg1</span>
+                             <span class="Comment">## (1-based); fails if the group did not participate</span></pre></dt>
   <dd>
     
     
@@ -255,7 +371,29 @@
   <span class="Identifier">classes</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">seq</span><span class="Other">[</span><a href="#CompiledClass"><span class="Identifier">CompiledClass</span></a><span class="Other">]</span>
   <span class="Identifier">numCaptures</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">int</span>          <span class="Comment">## total capture slots (each group uses 2: open/close)</span>
   <span class="Identifier">shape</span><span class="Operator">*</span><span class="Other">:</span> <a href="#PatternShape"><span class="Identifier">PatternShape</span></a>       <span class="Comment">## set by compiler from AST</span>
-  <span class="Identifier">hasLazy</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">bool</span></pre></dt>
+  <span class="Identifier">hasLazy</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">bool</span>
+  <span class="Identifier">specialFlags</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">bool</span>        <span class="Comment">## AST uses (?i)/(?m)/(?s) somewhere semantics-</span>
+                             <span class="Comment">## relevant: shape fast paths and the prefilter</span>
+                             <span class="Comment">## (both byte-exact) are disabled, JIT falls back</span>
+                             <span class="Comment">## for multiline-anchor instructions</span>
+  <span class="Identifier">groupNames</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">seq</span><span class="Other">[</span><span class="Identifier">string</span><span class="Other">]</span>   <span class="Comment">## capture group names by index-1; &quot;&quot; for</span>
+                             <span class="Comment">## unnamed groups. Use `groupName` to look up.</span>
+  <span class="Identifier">asserts</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">seq</span><span class="Other">[</span><a href="#Program"><span class="Identifier">Program</span></a><span class="Other">]</span>     <span class="Comment">## lookahead sub-programs, referenced by</span>
+                             <span class="Comment">## index from opLookahead instructions;</span>
+                             <span class="Comment">## compiled with the same capture-slot layout</span>
+                             <span class="Comment">## as the enclosing program so captures merge</span>
+  <span class="Identifier">assertInfo</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">seq</span><span class="Other">[</span><span class="Identifier">seq</span><span class="Other">[</span><a href="#AssertTest"><span class="Identifier">AssertTest</span></a><span class="Other">]</span><span class="Other">]</span> <span class="Comment">## parallel to `asserts`: when the</span>
+                                    <span class="Comment">## body is a linear run of single-byte</span>
+                                    <span class="Comment">## consuming ops (no saves/splits/anchors),</span>
+                                    <span class="Comment">## the byte tests it consists of, in order.</span>
+                                    <span class="Comment">## Empty means the body needs the sub-VM.</span>
+                                    <span class="Comment">## Enables inline evaluation in the VM and</span>
+                                    <span class="Comment">## native emission in the JIT.</span>
+  <span class="Identifier">hasAtomic</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">bool</span>           <span class="Comment">## program uses (?&gt;...) or possessive</span>
+                             <span class="Comment">## quantifiers: runs on the backtracking</span>
+                             <span class="Comment">## interpreter, shapes/prefilter off</span>
+  <span class="Identifier">hasBackref</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">bool</span>          <span class="Comment">## program uses \1../(?P=name): likewise</span>
+                             <span class="Comment">## backtracking-only (Pike VM cannot)</span></pre></dt>
   <dd>
     
     
@@ -304,6 +442,20 @@
 
   </dl>
 </div>
+<div class="section" id="10">
+  <h1><a class="toc-backref" href="#10">Consts</a></h1>
+  <dl class="item">
+    <div id="MaxProgramInstrs">
+  <dt><pre><a href="#MaxProgramInstrs"><span class="Identifier">MaxProgramInstrs</span></a> <span class="Other">=</span> <span class="DecNumber">1000000</span></pre></dt>
+  <dd>
+    
+    Maximum compiled program size; guards against quantifier-expansion blowups (e.g. <tt class="docutils literal"><span class="pre"><span class="Punctuation">(</span><span class="Identifier">a</span><span class="Punctuation">{</span><span class="DecNumber">1000</span><span class="Punctuation">}</span><span class="Punctuation">)</span><span class="Punctuation">{</span><span class="DecNumber">1000</span><span class="Punctuation">}</span></span></tt>) exhausting memory at compile time.
+    
+  </dd>
+</div>
+
+  </dl>
+</div>
 <div class="section" id="12">
   <h1><a class="toc-backref" href="#12">Procs</a></h1>
   <dl class="item">
@@ -321,8 +473,8 @@
 </div>
 <div id="compile-procs-all">
   <div id="compile,RegexNode,int">
-  <dt><pre><span class="Keyword">proc</span> <a href="#compile%2CRegexNode%2Cint"><span class="Identifier">compile</span></a><span class="Other">(</span><span class="Identifier">ast</span><span class="Other">:</span> <a href="parser.html#RegexNode"><span class="Identifier">RegexNode</span></a><span class="Other">;</span> <span class="Identifier">numCaptures</span><span class="Other">:</span> <span class="Identifier">int</span><span class="Other">)</span><span class="Other">:</span> <a href="#Program"><span class="Identifier">Program</span></a> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">Exception</span><span class="Other">]</span><span class="Other">,</span>
-    <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">RootEffect</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dt><pre><span class="Keyword">proc</span> <a href="#compile%2CRegexNode%2Cint"><span class="Identifier">compile</span></a><span class="Other">(</span><span class="Identifier">ast</span><span class="Other">:</span> <a href="parser.html#RegexNode"><span class="Identifier">RegexNode</span></a><span class="Other">;</span> <span class="Identifier">numCaptures</span><span class="Other">:</span> <span class="Identifier">int</span><span class="Other">)</span><span class="Other">:</span> <a href="#Program"><span class="Identifier">Program</span></a> {.
+    <span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">OpenParserRegexError</span><span class="Other">,</span> <span class="Identifier">Exception</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">RootEffect</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
   <dd>
     
     Compile from AST. numCaptures is needed to allocate capture slots, but is not stored in the Program itself (since it can be derived from the Save instructions)
@@ -330,11 +482,21 @@
   </dd>
 </div>
 <div id="compile,string">
-  <dt><pre><span class="Keyword">proc</span> <a href="#compile%2Cstring"><span class="Identifier">compile</span></a><span class="Other">(</span><span class="Identifier">input</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">)</span><span class="Other">:</span> <a href="#Program"><span class="Identifier">Program</span></a> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">OpenParserRegexError</span><span class="Other">,</span>
-    <span class="Identifier">ValueError</span><span class="Other">,</span> <span class="Identifier">Exception</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">RootEffect</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dt><pre><span class="Keyword">proc</span> <a href="#compile%2Cstring"><span class="Identifier">compile</span></a><span class="Other">(</span><span class="Identifier">input</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">)</span><span class="Other">:</span> <a href="#Program"><span class="Identifier">Program</span></a> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">ValueError</span><span class="Other">,</span>
+    <span class="Identifier">OpenParserRegexError</span><span class="Other">,</span> <span class="Identifier">Exception</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">RootEffect</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
   <dd>
     
     Convenience wrapper: compile directly from pattern string.
+    
+  </dd>
+</div>
+<div id="compile,string,RegexOptions">
+  <dt><pre><span class="Keyword">proc</span> <a href="#compile%2Cstring%2CRegexOptions"><span class="Identifier">compile</span></a><span class="Other">(</span><span class="Identifier">input</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">;</span> <span class="Identifier">opts</span><span class="Other">:</span> <a href="parser.html#RegexOptions"><span class="Identifier">RegexOptions</span></a><span class="Other">)</span><span class="Other">:</span> <a href="#Program"><span class="Identifier">Program</span></a> {.
+    <span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">ValueError</span><span class="Other">,</span> <span class="Identifier">OpenParserRegexError</span><span class="Other">,</span> <span class="Identifier">Exception</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">RootEffect</span><span class="Other">]</span><span class="Other">,</span>
+    <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    Compile directly from pattern string with initial flags.
     
   </dd>
 </div>
@@ -346,6 +508,18 @@
   <dd>
     
     Disassemble instruction stream into human-readable form.
+    
+  </dd>
+</div>
+
+</div>
+<div id="groupName-procs-all">
+  <div id="groupName,Program,string">
+  <dt><pre><span class="Keyword">proc</span> <a href="#groupName%2CProgram%2Cstring"><span class="Identifier">groupName</span></a><span class="Other">(</span><span class="Identifier">prog</span><span class="Other">:</span> <a href="#Program"><span class="Identifier">Program</span></a><span class="Other">;</span> <span class="Identifier">name</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">int</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
+    <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    1-based index of the capture group called <tt class="docutils literal"><span class="pre"><span class="Identifier">name</span></span></tt>, or -1 if none.
     
   </dd>
 </div>
@@ -364,8 +538,8 @@
 </div>
 <div id="re-procs-all">
   <div id="re,string">
-  <dt><pre><span class="Keyword">proc</span> <a href="#re%2Cstring"><span class="Identifier">re</span></a><span class="Other">(</span><span class="Identifier">input</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">)</span><span class="Other">:</span> <a href="#Program"><span class="Identifier">Program</span></a> {.<span class="Identifier">inline</span><span class="Other">,</span> <span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">OpenParserRegexError</span><span class="Other">,</span>
-    <span class="Identifier">ValueError</span><span class="Other">,</span> <span class="Identifier">Exception</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">RootEffect</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dt><pre><span class="Keyword">proc</span> <a href="#re%2Cstring"><span class="Identifier">re</span></a><span class="Other">(</span><span class="Identifier">input</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">)</span><span class="Other">:</span> <a href="#Program"><span class="Identifier">Program</span></a> {.<span class="Identifier">inline</span><span class="Other">,</span> <span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">ValueError</span><span class="Other">,</span>
+    <span class="Identifier">OpenParserRegexError</span><span class="Other">,</span> <span class="Identifier">Exception</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">RootEffect</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
   <dd>
     
     Convenience wrapper: compile directly from pattern string.
@@ -398,6 +572,27 @@
 </div>
 
 </div>
+<div id="tryCompile-procs-all">
+  <div id="tryCompile,string">
+  <dt><pre><span class="Keyword">proc</span> <a href="#tryCompile%2Cstring"><span class="Identifier">tryCompile</span></a><span class="Other">(</span><span class="Identifier">input</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">)</span><span class="Other">:</span> <a href="#CompileResult"><span class="Identifier">CompileResult</span></a> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">ValueError</span><span class="Other">,</span> <span class="Identifier">Exception</span><span class="Other">]</span><span class="Other">,</span>
+    <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">RootEffect</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    
+    
+  </dd>
+</div>
+<div id="tryCompile,string,RegexOptions">
+  <dt><pre><span class="Keyword">proc</span> <a href="#tryCompile%2Cstring%2CRegexOptions"><span class="Identifier">tryCompile</span></a><span class="Other">(</span><span class="Identifier">input</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">;</span> <span class="Identifier">opts</span><span class="Other">:</span> <a href="parser.html#RegexOptions"><span class="Identifier">RegexOptions</span></a><span class="Other">)</span><span class="Other">:</span> <a href="#CompileResult"><span class="Identifier">CompileResult</span></a> {.
+    <span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">ValueError</span><span class="Other">,</span> <span class="Identifier">Exception</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">RootEffect</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    Compile without raising: catches <tt class="docutils literal"><span class="pre"><span class="Identifier">OpenParserRegexError</span></span></tt> and returns it in the result instead.
+    
+  </dd>
+</div>
+
+</div>
 
   </dl>
 </div>
@@ -408,7 +603,7 @@
       <div class="twelve-columns footer">
         <span class="nim-sprite"></span>
         <br>
-        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-16 22:20:20 UTC</small>
+        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-22 12:04:00 UTC</small>
       </div>
     </div>
   </div>

@@ -159,9 +159,37 @@
 <li><a class="reference external"
           data-doc-search-tag="csv: proc asChars(mfile: MemFile): ptr UncheckedArray[char]" href="openparser/csv.html#asChars%2CMemFile">csv: proc asChars(mfile: MemFile): ptr UncheckedArray[char]</a></li>
           </ul></dd>
+<dt><a name="AssertTest" href="#AssertTest"><span>AssertTest:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="compiler: object AssertTest" href="openparser/regex/compiler.html#AssertTest">compiler: object AssertTest</a></li>
+          </ul></dd>
+<dt><a name="AssertTestKind" href="#AssertTestKind"><span>AssertTestKind:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="compiler: enum AssertTestKind" href="openparser/regex/compiler.html#AssertTestKind">compiler: enum AssertTestKind</a></li>
+          </ul></dd>
 <dt><a name="at" href="#at"><span>at:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
           data-doc-search-tag="types: proc at(v: ByteView; i: int): ptr UncheckedArray[byte]" href="openparser/diff/types.html#at%2CByteView%2Cint">types: proc at(v: ByteView; i: int): ptr UncheckedArray[byte]</a></li>
+          </ul></dd>
+<dt><a name="atAny" href="#atAny"><span>atAny:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="compiler: AssertTestKind.atAny" href="openparser/regex/compiler.html#atAny">compiler: AssertTestKind.atAny</a></li>
+          </ul></dd>
+<dt><a name="atAnyAll" href="#atAnyAll"><span>atAnyAll:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="compiler: AssertTestKind.atAnyAll" href="openparser/regex/compiler.html#atAnyAll">compiler: AssertTestKind.atAnyAll</a></li>
+          </ul></dd>
+<dt><a name="atChar" href="#atChar"><span>atChar:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="compiler: AssertTestKind.atChar" href="openparser/regex/compiler.html#atChar">compiler: AssertTestKind.atChar</a></li>
+          </ul></dd>
+<dt><a name="atClass" href="#atClass"><span>atClass:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="compiler: AssertTestKind.atClass" href="openparser/regex/compiler.html#atClass">compiler: AssertTestKind.atClass</a></li>
+          </ul></dd>
+<dt><a name="atEscape" href="#atEscape"><span>atEscape:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="compiler: AssertTestKind.atEscape" href="openparser/regex/compiler.html#atEscape">compiler: AssertTestKind.atEscape</a></li>
           </ul></dd>
 <dt><a name="AtomCategory" href="#AtomCategory"><span>AtomCategory:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
@@ -434,6 +462,8 @@
           data-doc-search-tag="compiler: proc compile(ast: RegexNode; numCaptures: int): Program" href="openparser/regex/compiler.html#compile%2CRegexNode%2Cint">compiler: proc compile(ast: RegexNode; numCaptures: int): Program</a></li>
           <li><a class="reference external"
           data-doc-search-tag="compiler: proc compile(input: string): Program" href="openparser/regex/compiler.html#compile%2Cstring">compiler: proc compile(input: string): Program</a></li>
+          <li><a class="reference external"
+          data-doc-search-tag="compiler: proc compile(input: string; opts: RegexOptions): Program" href="openparser/regex/compiler.html#compile%2Cstring%2CRegexOptions">compiler: proc compile(input: string; opts: RegexOptions): Program</a></li>
           </ul></dd>
 <dt><a name="CompiledClass" href="#CompiledClass"><span>CompiledClass:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
@@ -454,6 +484,10 @@
 <dt><a name="compileRegex" href="#compileRegex"><span>compileRegex:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
           data-doc-search-tag="compiler: proc compileRegex(prog: Program): CompiledJit" href="openparser/regex/jit/compiler.html#compileRegex%2CProgram">compiler: proc compileRegex(prog: Program): CompiledJit</a></li>
+          </ul></dd>
+<dt><a name="CompileResult" href="#CompileResult"><span>CompileResult:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="compiler: object CompileResult" href="openparser/regex/compiler.html#CompileResult">compiler: object CompileResult</a></li>
           </ul></dd>
 <dt><a name="complement" href="#complement"><span>complement:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
@@ -800,6 +834,10 @@
 <dt><a name="defaultPolicy" href="#defaultPolicy"><span>defaultPolicy:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
           data-doc-search-tag="parser: proc defaultPolicy(): CssPolicy" href="openparser/css/parser.html#defaultPolicy">parser: proc defaultPolicy(): CssPolicy</a></li>
+          </ul></dd>
+<dt><a name="defaultRegexOptions" href="#defaultRegexOptions"><span>defaultRegexOptions:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="parser: proc defaultRegexOptions(): RegexOptions" href="openparser/regex/parser.html#defaultRegexOptions">parser: proc defaultRegexOptions(): RegexOptions</a></li>
           </ul></dd>
 <dt><a name="defaultSvgLength" href="#defaultSvgLength"><span>defaultSvgLength:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
@@ -1425,13 +1463,21 @@
 <li><a class="reference external"
           data-doc-search-tag="vm: proc find(vm: var RegexVM; input: string): MatchResult" href="openparser/regex/vm.html#find%2CRegexVM%2Cstring">vm: proc find(vm: var RegexVM; input: string): MatchResult</a></li>
           <li><a class="reference external"
+          data-doc-search-tag="vm: proc find(vm: var RegexVM; input: string; startPos: int): MatchResult" href="openparser/regex/vm.html#find%2CRegexVM%2Cstring%2Cint">vm: proc find(vm: var RegexVM; input: string; startPos: int): MatchResult</a></li>
+          <li><a class="reference external"
           data-doc-search-tag="vm: proc find(pattern, input: string): MatchResult" href="openparser/regex/vm.html#find%2Cstring%2Cstring">vm: proc find(pattern, input: string): MatchResult</a></li>
+          <li><a class="reference external"
+          data-doc-search-tag="vm: proc find(pattern, input: string; opts: RegexOptions): MatchResult" href="openparser/regex/vm.html#find%2Cstring%2Cstring%2CRegexOptions">vm: proc find(pattern, input: string; opts: RegexOptions): MatchResult</a></li>
           </ul></dd>
 <dt><a name="findAll" href="#findAll"><span>findAll:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
           data-doc-search-tag="vm: proc findAll(vm: var RegexVM; input: string): seq[MatchResult]" href="openparser/regex/vm.html#findAll%2CRegexVM%2Cstring">vm: proc findAll(vm: var RegexVM; input: string): seq[MatchResult]</a></li>
           <li><a class="reference external"
+          data-doc-search-tag="vm: proc findAll(vm: var RegexVM; input: string; startPos: int): seq[MatchResult]" href="openparser/regex/vm.html#findAll%2CRegexVM%2Cstring%2Cint">vm: proc findAll(vm: var RegexVM; input: string; startPos: int): seq[MatchResult]</a></li>
+          <li><a class="reference external"
           data-doc-search-tag="vm: proc findAll(pattern, input: string): seq[MatchResult]" href="openparser/regex/vm.html#findAll%2Cstring%2Cstring">vm: proc findAll(pattern, input: string): seq[MatchResult]</a></li>
+          <li><a class="reference external"
+          data-doc-search-tag="vm: proc findAll(pattern, input: string; opts: RegexOptions): seq[MatchResult]" href="openparser/regex/vm.html#findAll%2Cstring%2Cstring%2CRegexOptions">vm: proc findAll(pattern, input: string; opts: RegexOptions): seq[MatchResult]</a></li>
           <li><a class="reference external"
           data-doc-search-tag="ast: iterator findAll(parent: SvgNode; tag: SvgTag): SvgNode" href="openparser/svg/ast.html#findAll.i%2CSvgNode%2CSvgTag">ast: iterator findAll(parent: SvgNode; tag: SvgTag): SvgNode</a></li>
           </ul></dd>
@@ -1681,6 +1727,14 @@
           <li><a class="reference external"
           data-doc-search-tag="xml: proc fromXmlFile(filename: string; opts: XmlOptions = nil): XmlNode" href="openparser/xml.html#fromXmlFile%2Cstring%2CXmlOptions">xml: proc fromXmlFile(filename: string; opts: XmlOptions = nil): XmlNode</a></li>
           </ul></dd>
+<dt><a name="fullMatch" href="#fullMatch"><span>fullMatch:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="vm: proc fullMatch(vm: var RegexVM; input: string): bool" href="openparser/regex/vm.html#fullMatch%2CRegexVM%2Cstring">vm: proc fullMatch(vm: var RegexVM; input: string): bool</a></li>
+          <li><a class="reference external"
+          data-doc-search-tag="vm: proc fullMatch(pattern, input: string): bool" href="openparser/regex/vm.html#fullMatch%2Cstring%2Cstring">vm: proc fullMatch(pattern, input: string): bool</a></li>
+          <li><a class="reference external"
+          data-doc-search-tag="vm: proc fullMatch(pattern, input: string; opts: RegexOptions): bool" href="openparser/regex/vm.html#fullMatch%2Cstring%2Cstring%2CRegexOptions">vm: proc fullMatch(pattern, input: string; opts: RegexOptions): bool</a></li>
+          </ul></dd>
 <dt><a name="functionsJson" href="#functionsJson"><span>functionsJson:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
           data-doc-search-tag="syntaxdata: const functionsJson" href="openparser/css/syntaxdata.html#functionsJson">syntaxdata: const functionsJson</a></li>
@@ -1802,6 +1856,10 @@
 <dt><a name="groupCount" href="#groupCount"><span>groupCount:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
           data-doc-search-tag="vm: proc groupCount(m: MatchResult): int" href="openparser/regex/vm.html#groupCount%2CMatchResult">vm: proc groupCount(m: MatchResult): int</a></li>
+          </ul></dd>
+<dt><a name="groupName" href="#groupName"><span>groupName:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="compiler: proc groupName(prog: Program; name: string): int" href="openparser/regex/compiler.html#groupName%2CProgram%2Cstring">compiler: proc groupName(prog: Program; name: string): int</a></li>
           </ul></dd>
 <dt><a name="groups" href="#groups"><span>groups:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
@@ -2019,7 +2077,11 @@
 <li><a class="reference external"
           data-doc-search-tag="parser: proc initRegexParser(mf: MemFile): RegexParser" href="openparser/regex/parser.html#initRegexParser%2CMemFile">parser: proc initRegexParser(mf: MemFile): RegexParser</a></li>
           <li><a class="reference external"
+          data-doc-search-tag="parser: proc initRegexParser(mf: MemFile; opts: RegexOptions): RegexParser" href="openparser/regex/parser.html#initRegexParser%2CMemFile%2CRegexOptions">parser: proc initRegexParser(mf: MemFile; opts: RegexOptions): RegexParser</a></li>
+          <li><a class="reference external"
           data-doc-search-tag="parser: proc initRegexParser(input: string): RegexParser" href="openparser/regex/parser.html#initRegexParser%2Cstring">parser: proc initRegexParser(input: string): RegexParser</a></li>
+          <li><a class="reference external"
+          data-doc-search-tag="parser: proc initRegexParser(input: string; opts: RegexOptions): RegexParser" href="openparser/regex/parser.html#initRegexParser%2Cstring%2CRegexOptions">parser: proc initRegexParser(input: string; opts: RegexOptions): RegexParser</a></li>
           </ul></dd>
 <dt><a name="initRegexVM" href="#initRegexVM"><span>initRegexVM:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
@@ -2100,6 +2162,14 @@
           data-doc-search-tag="nif: proc isMapped(m: MemFile): bool" href="openparser/nif.html#isMapped%2CMemFile">nif: proc isMapped(m: MemFile): bool</a></li>
           <li><a class="reference external"
           data-doc-search-tag="xml: proc isMapped(m: MemFile): bool" href="openparser/xml.html#isMapped%2CMemFile">xml: proc isMapped(m: MemFile): bool</a></li>
+          </ul></dd>
+<dt><a name="isMatch" href="#isMatch"><span>isMatch:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="vm: proc isMatch(vm: var RegexVM; input: string): bool" href="openparser/regex/vm.html#isMatch%2CRegexVM%2Cstring">vm: proc isMatch(vm: var RegexVM; input: string): bool</a></li>
+          <li><a class="reference external"
+          data-doc-search-tag="vm: proc isMatch(pattern, input: string): bool" href="openparser/regex/vm.html#isMatch%2Cstring%2Cstring">vm: proc isMatch(pattern, input: string): bool</a></li>
+          <li><a class="reference external"
+          data-doc-search-tag="vm: proc isMatch(pattern, input: string; opts: RegexOptions): bool" href="openparser/regex/vm.html#isMatch%2Cstring%2Cstring%2CRegexOptions">vm: proc isMatch(pattern, input: string; opts: RegexOptions): bool</a></li>
           </ul></dd>
 <dt><a name="isMessage" href="#isMessage"><span>isMessage:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
@@ -2385,6 +2455,10 @@
 <li><a class="reference external"
           data-doc-search-tag="dotenv: proc loadDotenvForEnv(envName: string; override = false)" href="openparser/dotenv.html#loadDotenvForEnv%2Cstring">dotenv: proc loadDotenvForEnv(envName: string; override = false)</a></li>
           </ul></dd>
+<dt><a name="lookbehindWidth" href="#lookbehindWidth"><span>lookbehindWidth:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="parser: proc lookbehindWidth(n: RegexNode): tuple[ok: bool, width: int]" href="openparser/regex/parser.html#lookbehindWidth%2CRegexNode">parser: proc lookbehindWidth(n: RegexNode): tuple[ok: bool, width: int]</a></li>
+          </ul></dd>
 <dt><a name="luCm" href="#luCm"><span>luCm:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
           data-doc-search-tag="types: SvgLengthUnit.luCm" href="openparser/svg/types.html#luCm">types: SvgLengthUnit.luCm</a></li>
@@ -2460,12 +2534,18 @@
           data-doc-search-tag="vm: proc match(vm: var RegexVM; input: string): MatchResult" href="openparser/regex/vm.html#match%2CRegexVM%2Cstring">vm: proc match(vm: var RegexVM; input: string): MatchResult</a></li>
           <li><a class="reference external"
           data-doc-search-tag="vm: proc match(pattern, input: string): MatchResult" href="openparser/regex/vm.html#match%2Cstring%2Cstring">vm: proc match(pattern, input: string): MatchResult</a></li>
+          <li><a class="reference external"
+          data-doc-search-tag="vm: proc match(pattern, input: string; opts: RegexOptions): MatchResult" href="openparser/regex/vm.html#match%2Cstring%2Cstring%2CRegexOptions">vm: proc match(pattern, input: string; opts: RegexOptions): MatchResult</a></li>
           </ul></dd>
 <dt><a name="matches" href="#matches"><span>matches:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
           data-doc-search-tag="vm: iterator matches(vm: var RegexVM; input: string): MatchResult" href="openparser/regex/vm.html#matches.i%2CRegexVM%2Cstring">vm: iterator matches(vm: var RegexVM; input: string): MatchResult</a></li>
           <li><a class="reference external"
+          data-doc-search-tag="vm: iterator matches(vm: var RegexVM; input: string; startPos: int): MatchResult" href="openparser/regex/vm.html#matches.i%2CRegexVM%2Cstring%2Cint">vm: iterator matches(vm: var RegexVM; input: string; startPos: int): MatchResult</a></li>
+          <li><a class="reference external"
           data-doc-search-tag="vm: iterator matches(pattern, input: string): MatchResult" href="openparser/regex/vm.html#matches.i%2Cstring%2Cstring">vm: iterator matches(pattern, input: string): MatchResult</a></li>
+          <li><a class="reference external"
+          data-doc-search-tag="vm: iterator matches(pattern, input: string; opts: RegexOptions): MatchResult" href="openparser/regex/vm.html#matches.i%2Cstring%2Cstring%2CRegexOptions">vm: iterator matches(pattern, input: string; opts: RegexOptions): MatchResult</a></li>
           </ul></dd>
 <dt><a name="MatchResult" href="#MatchResult"><span>MatchResult:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
@@ -2489,9 +2569,17 @@
 <li><a class="reference external"
           data-doc-search-tag="validator: const MathFunctions" href="openparser/css/validator.html#MathFunctions">validator: const MathFunctions</a></li>
           </ul></dd>
+<dt><a name="MaxProgramInstrs" href="#MaxProgramInstrs"><span>MaxProgramInstrs:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="compiler: const MaxProgramInstrs" href="openparser/regex/compiler.html#MaxProgramInstrs">compiler: const MaxProgramInstrs</a></li>
+          </ul></dd>
 <dt><a name="MaxRecursionDepth" href="#MaxRecursionDepth"><span>MaxRecursionDepth:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
           data-doc-search-tag="validator: const MaxRecursionDepth" href="openparser/css/validator.html#MaxRecursionDepth">validator: const MaxRecursionDepth</a></li>
+          </ul></dd>
+<dt><a name="MaxRepeatCount" href="#MaxRepeatCount"><span>MaxRepeatCount:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="parser: const MaxRepeatCount" href="openparser/regex/parser.html#MaxRepeatCount">parser: const MaxRepeatCount</a></li>
           </ul></dd>
 <dt><a name="mbData" href="#mbData"><span>mbData:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
@@ -3097,6 +3185,22 @@
 <li><a class="reference external"
           data-doc-search-tag="compiler: OpCode.opAnyChar" href="openparser/regex/compiler.html#opAnyChar">compiler: OpCode.opAnyChar</a></li>
           </ul></dd>
+<dt><a name="opAnyCharAll" href="#opAnyCharAll"><span>opAnyCharAll:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="compiler: OpCode.opAnyCharAll" href="openparser/regex/compiler.html#opAnyCharAll">compiler: OpCode.opAnyCharAll</a></li>
+          </ul></dd>
+<dt><a name="opAtomicBegin" href="#opAtomicBegin"><span>opAtomicBegin:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="compiler: OpCode.opAtomicBegin" href="openparser/regex/compiler.html#opAtomicBegin">compiler: OpCode.opAtomicBegin</a></li>
+          </ul></dd>
+<dt><a name="opAtomicEnd" href="#opAtomicEnd"><span>opAtomicEnd:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="compiler: OpCode.opAtomicEnd" href="openparser/regex/compiler.html#opAtomicEnd">compiler: OpCode.opAtomicEnd</a></li>
+          </ul></dd>
+<dt><a name="opBackref" href="#opBackref"><span>opBackref:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="compiler: OpCode.opBackref" href="openparser/regex/compiler.html#opBackref">compiler: OpCode.opBackref</a></li>
+          </ul></dd>
 <dt><a name="opChar" href="#opChar"><span>opChar:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
           data-doc-search-tag="compiler: OpCode.opChar" href="openparser/regex/compiler.html#opChar">compiler: OpCode.opChar</a></li>
@@ -3196,6 +3300,14 @@
 <dt><a name="opJmp" href="#opJmp"><span>opJmp:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
           data-doc-search-tag="compiler: OpCode.opJmp" href="openparser/regex/compiler.html#opJmp">compiler: OpCode.opJmp</a></li>
+          </ul></dd>
+<dt><a name="opLookahead" href="#opLookahead"><span>opLookahead:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="compiler: OpCode.opLookahead" href="openparser/regex/compiler.html#opLookahead">compiler: OpCode.opLookahead</a></li>
+          </ul></dd>
+<dt><a name="opLookbehind" href="#opLookbehind"><span>opLookbehind:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="compiler: OpCode.opLookbehind" href="openparser/regex/compiler.html#opLookbehind">compiler: OpCode.opLookbehind</a></li>
           </ul></dd>
 <dt><a name="opMatch" href="#opMatch"><span>opMatch:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
@@ -4047,6 +4159,10 @@
           <li><a class="reference external"
           data-doc-search-tag="yaml: proc put(obj: YAMLObject; key: string; value: YamlNode)" href="openparser/yaml.html#put%2CYAMLObject%2Cstring%2CYamlNode">yaml: proc put(obj: YAMLObject; key: string; value: YamlNode)</a></li>
           </ul></dd>
+<dt><a name="quoteMeta" href="#quoteMeta"><span>quoteMeta:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="vm: proc quoteMeta(s: string): string" href="openparser/regex/vm.html#quoteMeta%2Cstring">vm: proc quoteMeta(s: string): string</a></li>
+          </ul></dd>
 <dt><a name="quoteParamValue" href="#quoteParamValue"><span>quoteParamValue:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
           data-doc-search-tag="mime: proc quoteParamValue(s: string): string" href="openparser/mime.html#quoteParamValue%2Cstring">mime: proc quoteParamValue(s: string): string</a></li>
@@ -4283,6 +4399,10 @@
 <li><a class="reference external"
           data-doc-search-tag="parser: enum RegexNodeKind" href="openparser/regex/parser.html#RegexNodeKind">parser: enum RegexNodeKind</a></li>
           </ul></dd>
+<dt><a name="RegexOptions" href="#RegexOptions"><span>RegexOptions:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="parser: object RegexOptions" href="openparser/regex/parser.html#RegexOptions">parser: object RegexOptions</a></li>
+          </ul></dd>
 <dt><a name="RegexParser" href="#RegexParser"><span>RegexParser:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
           data-doc-search-tag="parser: object RegexParser" href="openparser/regex/parser.html#RegexParser">parser: object RegexParser</a></li>
@@ -4290,6 +4410,12 @@
 <dt><a name="RegexQuantifierKind" href="#RegexQuantifierKind"><span>RegexQuantifierKind:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
           data-doc-search-tag="parser: enum RegexQuantifierKind" href="openparser/regex/parser.html#RegexQuantifierKind">parser: enum RegexQuantifierKind</a></li>
+          </ul></dd>
+<dt><a name="regexSplit" href="#regexSplit"><span>regexSplit:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="vm: proc regexSplit(pattern, input: string): seq[string]" href="openparser/regex/vm.html#regexSplit%2Cstring%2Cstring">vm: proc regexSplit(pattern, input: string): seq[string]</a></li>
+          <li><a class="reference external"
+          data-doc-search-tag="vm: proc regexSplit(pattern, input: string; opts: RegexOptions): seq[string]" href="openparser/regex/vm.html#regexSplit%2Cstring%2Cstring%2CRegexOptions">vm: proc regexSplit(pattern, input: string; opts: RegexOptions): seq[string]</a></li>
           </ul></dd>
 <dt><a name="RegexToken" href="#RegexToken"><span>RegexToken:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
@@ -4331,6 +4457,34 @@
 <li><a class="reference external"
           data-doc-search-tag="render: proc renderUnifiedTo(d: Diff; dst: var string; opts: DiffOptions = DiffOptions())" href="openparser/diff/render.html#renderUnifiedTo%2CDiff%2Cstring%2CDiffOptions">render: proc renderUnifiedTo(d: Diff; dst: var string; opts: DiffOptions = DiffOptions())</a></li>
           </ul></dd>
+<dt><a name="replace" href="#replace"><span>replace:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="vm: proc replace(vm: var RegexVM; input: string; repl: Replacer): string" href="openparser/regex/vm.html#replace%2CRegexVM%2Cstring%2CReplacer">vm: proc replace(vm: var RegexVM; input: string; repl: Replacer): string</a></li>
+          <li><a class="reference external"
+          data-doc-search-tag="vm: proc replace(vm: var RegexVM; input: string; repl: string): string" href="openparser/regex/vm.html#replace%2CRegexVM%2Cstring%2Cstring">vm: proc replace(vm: var RegexVM; input: string; repl: string): string</a></li>
+          <li><a class="reference external"
+          data-doc-search-tag="vm: proc replace(pattern, input: string; repl: Replacer): string" href="openparser/regex/vm.html#replace%2Cstring%2Cstring%2CReplacer">vm: proc replace(pattern, input: string; repl: Replacer): string</a></li>
+          <li><a class="reference external"
+          data-doc-search-tag="vm: proc replace(pattern, input, repl: string; opts: RegexOptions): string" href="openparser/regex/vm.html#replace%2Cstring%2Cstring%2Cstring%2CRegexOptions">vm: proc replace(pattern, input, repl: string; opts: RegexOptions): string</a></li>
+          </ul></dd>
+<dt><a name="replaceAll" href="#replaceAll"><span>replaceAll:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="vm: proc replaceAll(pattern, input, repl: string): string" href="openparser/regex/vm.html#replaceAll%2Cstring%2Cstring%2Cstring">vm: proc replaceAll(pattern, input, repl: string): string</a></li>
+          </ul></dd>
+<dt><a name="replaceFirst" href="#replaceFirst"><span>replaceFirst:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="vm: proc replaceFirst(vm: var RegexVM; input: string; repl: Replacer): string" href="openparser/regex/vm.html#replaceFirst%2CRegexVM%2Cstring%2CReplacer">vm: proc replaceFirst(vm: var RegexVM; input: string; repl: Replacer): string</a></li>
+          <li><a class="reference external"
+          data-doc-search-tag="vm: proc replaceFirst(vm: var RegexVM; input: string; repl: string): string" href="openparser/regex/vm.html#replaceFirst%2CRegexVM%2Cstring%2Cstring">vm: proc replaceFirst(vm: var RegexVM; input: string; repl: string): string</a></li>
+          <li><a class="reference external"
+          data-doc-search-tag="vm: proc replaceFirst(pattern, input, repl: string): string" href="openparser/regex/vm.html#replaceFirst%2Cstring%2Cstring%2Cstring">vm: proc replaceFirst(pattern, input, repl: string): string</a></li>
+          <li><a class="reference external"
+          data-doc-search-tag="vm: proc replaceFirst(pattern, input, repl: string; opts: RegexOptions): string" href="openparser/regex/vm.html#replaceFirst%2Cstring%2Cstring%2Cstring%2CRegexOptions">vm: proc replaceFirst(pattern, input, repl: string; opts: RegexOptions): string</a></li>
+          </ul></dd>
+<dt><a name="Replacer" href="#Replacer"><span>Replacer:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="vm: type Replacer" href="openparser/regex/vm.html#Replacer">vm: type Replacer</a></li>
+          </ul></dd>
 <dt><a name="reset" href="#reset"><span>reset:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
           data-doc-search-tag="fbe: proc reset(b: var Buffer)" href="openparser/fbe.html#reset%2CBuffer">fbe: proc reset(b: var Buffer)</a></li>
@@ -4365,6 +4519,10 @@
 <li><a class="reference external"
           data-doc-search-tag="parser: RegexNodeKind.rnAnchorStart" href="openparser/regex/parser.html#rnAnchorStart">parser: RegexNodeKind.rnAnchorStart</a></li>
           </ul></dd>
+<dt><a name="rnBackref" href="#rnBackref"><span>rnBackref:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="parser: RegexNodeKind.rnBackref" href="openparser/regex/parser.html#rnBackref">parser: RegexNodeKind.rnBackref</a></li>
+          </ul></dd>
 <dt><a name="rnChar" href="#rnChar"><span>rnChar:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
           data-doc-search-tag="parser: RegexNodeKind.rnChar" href="openparser/regex/parser.html#rnChar">parser: RegexNodeKind.rnChar</a></li>
@@ -4381,6 +4539,10 @@
 <li><a class="reference external"
           data-doc-search-tag="parser: RegexNodeKind.rnDot" href="openparser/regex/parser.html#rnDot">parser: RegexNodeKind.rnDot</a></li>
           </ul></dd>
+<dt><a name="rnEmpty" href="#rnEmpty"><span>rnEmpty:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="parser: RegexNodeKind.rnEmpty" href="openparser/regex/parser.html#rnEmpty">parser: RegexNodeKind.rnEmpty</a></li>
+          </ul></dd>
 <dt><a name="rnEscaped" href="#rnEscaped"><span>rnEscaped:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
           data-doc-search-tag="parser: RegexNodeKind.rnEscaped" href="openparser/regex/parser.html#rnEscaped">parser: RegexNodeKind.rnEscaped</a></li>
@@ -4388,6 +4550,10 @@
 <dt><a name="rnGroup" href="#rnGroup"><span>rnGroup:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
           data-doc-search-tag="parser: RegexNodeKind.rnGroup" href="openparser/regex/parser.html#rnGroup">parser: RegexNodeKind.rnGroup</a></li>
+          </ul></dd>
+<dt><a name="rnLookahead" href="#rnLookahead"><span>rnLookahead:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="parser: RegexNodeKind.rnLookahead" href="openparser/regex/parser.html#rnLookahead">parser: RegexNodeKind.rnLookahead</a></li>
           </ul></dd>
 <dt><a name="rnQuantifier" href="#rnQuantifier"><span>rnQuantifier:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
@@ -4861,7 +5027,7 @@
           </ul></dd>
 <dt><a name="snapshot" href="#snapshot"><span>snapshot:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
-          data-doc-search-tag="yaml: proc snapshot(p: YamlParser): YamlParserState" href="openparser/yaml.html#snapshot%2CYamlParser">yaml: proc snapshot(p: YamlParser): YamlParserState</a></li>
+          data-doc-search-tag="yaml: proc snapshot(p: var YamlParser): YamlParserState" href="openparser/yaml.html#snapshot%2CYamlParser">yaml: proc snapshot(p: var YamlParser): YamlParserState</a></li>
           </ul></dd>
 <dt><a name="Span" href="#Span"><span>Span:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
@@ -4880,6 +5046,10 @@
 <dt><a name="spin" href="#spin"><span>spin:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
           data-doc-search-tag="manipulate: proc spin(c: Color; amount: float): Color" href="openparser/colors/manipulate.html#spin%2CColor%2Cfloat">manipulate: proc spin(c: Color; amount: float): Color</a></li>
+          </ul></dd>
+<dt><a name="split" href="#split"><span>split:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="vm: proc split(vm: var RegexVM; input: string; maxsplit: int = -1): seq[string]" href="openparser/regex/vm.html#split%2CRegexVM%2Cstring%2Cint">vm: proc split(vm: var RegexVM; input: string; maxsplit: int = -1): seq[string]</a></li>
           </ul></dd>
 <dt><a name="splitComplement" href="#splitComplement"><span>splitComplement:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
@@ -6005,6 +6175,12 @@
 <li><a class="reference external"
           data-doc-search-tag="types: SvgTransformKind.trTranslate" href="openparser/svg/types.html#trTranslate">types: SvgTransformKind.trTranslate</a></li>
           </ul></dd>
+<dt><a name="tryCompile" href="#tryCompile"><span>tryCompile:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="compiler: proc tryCompile(input: string): CompileResult" href="openparser/regex/compiler.html#tryCompile%2Cstring">compiler: proc tryCompile(input: string): CompileResult</a></li>
+          <li><a class="reference external"
+          data-doc-search-tag="compiler: proc tryCompile(input: string; opts: RegexOptions): CompileResult" href="openparser/regex/compiler.html#tryCompile%2Cstring%2CRegexOptions">compiler: proc tryCompile(input: string; opts: RegexOptions): CompileResult</a></li>
+          </ul></dd>
 <dt><a name="ttkBareKey" href="#ttkBareKey"><span>ttkBareKey:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
           data-doc-search-tag="toml: TomlTokenKind.ttkBareKey" href="openparser/toml.html#ttkBareKey">toml: TomlTokenKind.ttkBareKey</a></li>
@@ -6869,7 +7045,7 @@
       <div class="twelve-columns footer">
         <span class="nim-sprite"></span>
         <br>
-        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-16 22:20:21 UTC</small>
+        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-22 12:04:00 UTC</small>
       </div>
     </div>
   </div>

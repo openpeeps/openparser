@@ -82,6 +82,8 @@
     fastStarts*: bool        ## exact-word loop first: only run starts can win
     runGroups*: int          ## logical run clusters in the prefix
     skipPairs*: bool         ## no lone `*` runs: first-run window is exact
+    tryAnchorPos*: bool      ## prefix can match empty, so a match may
+                             ## start exactly at the anchor occurrence
   of pfByteRange:
     lo*, hi*: char
   of pfAnyOf2:
@@ -152,6 +154,8 @@
     <span class="Identifier">fastStarts</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">bool</span>        <span class="Comment">## exact-word loop first: only run starts can win</span>
     <span class="Identifier">runGroups</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">int</span>          <span class="Comment">## logical run clusters in the prefix</span>
     <span class="Identifier">skipPairs</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">bool</span>         <span class="Comment">## no lone `*` runs: first-run window is exact</span>
+    <span class="Identifier">tryAnchorPos</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">bool</span>      <span class="Comment">## prefix can match empty, so a match may</span>
+                             <span class="Comment">## start exactly at the anchor occurrence</span>
   <span class="Keyword">of</span> <span class="Identifier">pfByteRange</span><span class="Other">:</span>
     <span class="Identifier">lo</span><span class="Operator">*</span><span class="Other">,</span> <span class="Identifier">hi</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">char</span>
   <span class="Keyword">of</span> <span class="Identifier">pfAnyOf2</span><span class="Other">:</span>
@@ -193,7 +197,9 @@
     <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
   <dd>
     
-    Prefilter with a nullability guard. A nullable pattern can match empty at a skipped offset, so every position must be verified: only a start anchor still filters soundly, and shape fast paths are off. (Skipping is only unsound for emptiness; the verifiers themselves handle empty matches correctly.)
+    <p>Prefilter with a nullability guard. A nullable pattern can match empty at a skipped offset, so every position must be verified: only a start anchor still filters soundly, and shape fast paths are off. (Skipping is only unsound for emptiness; the verifiers themselves handle empty matches correctly.)</p>
+<p>Programs using (?i)/(?m)/(?s) semantics get no prefilter at all: candidate generation is byte-exact (literal scans, first-byte hints), which is unsound once case folding or line anchors apply.</p>
+
     
   </dd>
 </div>
@@ -221,7 +227,7 @@
       <div class="twelve-columns footer">
         <span class="nim-sprite"></span>
         <br>
-        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-16 22:20:20 UTC</small>
+        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-22 12:04:00 UTC</small>
       </div>
     </div>
   </div>

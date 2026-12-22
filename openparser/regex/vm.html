@@ -79,6 +79,7 @@
   stop*: int
   captures*: Captures">MatchResult</a></li>
 <li><a class="reference" href="#RegexVM" title="RegexVM = object">RegexVM</a></li>
+<li><a class="reference" href="#Replacer" title="Replacer = proc (m: MatchResult; input: string): string {.closure.}">Replacer</a></li>
 
     </ul>
   </details>
@@ -97,12 +98,22 @@
 </ul>
 <ul class="simple nested-toc-section">find
   <li><a class="reference" href="#find%2Cstring%2Cstring" title="find(pattern, input: string): MatchResult">find(pattern, input: string): MatchResult</a></li>
+<li><a class="reference" href="#find%2Cstring%2Cstring%2CRegexOptions" title="find(pattern, input: string; opts: RegexOptions): MatchResult">find(pattern, input: string; opts: RegexOptions): MatchResult</a></li>
 <li><a class="reference" href="#find%2CRegexVM%2Cstring" title="find(vm: var RegexVM; input: string): MatchResult">find(vm: var RegexVM; input: string): MatchResult</a></li>
+<li><a class="reference" href="#find%2CRegexVM%2Cstring%2Cint" title="find(vm: var RegexVM; input: string; startPos: int): MatchResult">find(vm: var RegexVM; input: string; startPos: int): MatchResult</a></li>
 
 </ul>
 <ul class="simple nested-toc-section">findAll
   <li><a class="reference" href="#findAll%2Cstring%2Cstring" title="findAll(pattern, input: string): seq[MatchResult]">findAll(pattern, input: string): seq[MatchResult]</a></li>
+<li><a class="reference" href="#findAll%2Cstring%2Cstring%2CRegexOptions" title="findAll(pattern, input: string; opts: RegexOptions): seq[MatchResult]">findAll(pattern, input: string; opts: RegexOptions): seq[MatchResult]</a></li>
 <li><a class="reference" href="#findAll%2CRegexVM%2Cstring" title="findAll(vm: var RegexVM; input: string): seq[MatchResult]">findAll(vm: var RegexVM; input: string): seq[MatchResult]</a></li>
+<li><a class="reference" href="#findAll%2CRegexVM%2Cstring%2Cint" title="findAll(vm: var RegexVM; input: string; startPos: int): seq[MatchResult]">findAll(vm: var RegexVM; input: string; startPos: int): seq[MatchResult]</a></li>
+
+</ul>
+<ul class="simple nested-toc-section">fullMatch
+  <li><a class="reference" href="#fullMatch%2Cstring%2Cstring" title="fullMatch(pattern, input: string): bool">fullMatch(pattern, input: string): bool</a></li>
+<li><a class="reference" href="#fullMatch%2Cstring%2Cstring%2CRegexOptions" title="fullMatch(pattern, input: string; opts: RegexOptions): bool">fullMatch(pattern, input: string; opts: RegexOptions): bool</a></li>
+<li><a class="reference" href="#fullMatch%2CRegexVM%2Cstring" title="fullMatch(vm: var RegexVM; input: string): bool">fullMatch(vm: var RegexVM; input: string): bool</a></li>
 
 </ul>
 <ul class="simple nested-toc-section">group
@@ -125,13 +136,51 @@
   <li><a class="reference" href="#initRegexVM%2CProgram" title="initRegexVM(prog: Program): RegexVM">initRegexVM(prog: Program): RegexVM</a></li>
 
 </ul>
+<ul class="simple nested-toc-section">isMatch
+  <li><a class="reference" href="#isMatch%2Cstring%2Cstring" title="isMatch(pattern, input: string): bool">isMatch(pattern, input: string): bool</a></li>
+<li><a class="reference" href="#isMatch%2Cstring%2Cstring%2CRegexOptions" title="isMatch(pattern, input: string; opts: RegexOptions): bool">isMatch(pattern, input: string; opts: RegexOptions): bool</a></li>
+<li><a class="reference" href="#isMatch%2CRegexVM%2Cstring" title="isMatch(vm: var RegexVM; input: string): bool">isMatch(vm: var RegexVM; input: string): bool</a></li>
+
+</ul>
 <ul class="simple nested-toc-section">match
   <li><a class="reference" href="#match%2Cstring%2Cstring" title="match(pattern, input: string): MatchResult">match(pattern, input: string): MatchResult</a></li>
+<li><a class="reference" href="#match%2Cstring%2Cstring%2CRegexOptions" title="match(pattern, input: string; opts: RegexOptions): MatchResult">match(pattern, input: string; opts: RegexOptions): MatchResult</a></li>
 <li><a class="reference" href="#match%2CRegexVM%2Cstring" title="match(vm: var RegexVM; input: string): MatchResult">match(vm: var RegexVM; input: string): MatchResult</a></li>
 
 </ul>
 <ul class="simple nested-toc-section">noMatch
   <li><a class="reference" href="#noMatch" title="noMatch(): MatchResult">noMatch(): MatchResult</a></li>
+
+</ul>
+<ul class="simple nested-toc-section">quoteMeta
+  <li><a class="reference" href="#quoteMeta%2Cstring" title="quoteMeta(s: string): string">quoteMeta(s: string): string</a></li>
+
+</ul>
+<ul class="simple nested-toc-section">regexSplit
+  <li><a class="reference" href="#regexSplit%2Cstring%2Cstring" title="regexSplit(pattern, input: string): seq[string]">regexSplit(pattern, input: string): seq[string]</a></li>
+<li><a class="reference" href="#regexSplit%2Cstring%2Cstring%2CRegexOptions" title="regexSplit(pattern, input: string; opts: RegexOptions): seq[string]">regexSplit(pattern, input: string; opts: RegexOptions): seq[string]</a></li>
+
+</ul>
+<ul class="simple nested-toc-section">replace
+  <li><a class="reference" href="#replace%2Cstring%2Cstring%2Cstring%2CRegexOptions" title="replace(pattern, input, repl: string; opts: RegexOptions): string">replace(pattern, input, repl: string; opts: RegexOptions): string</a></li>
+<li><a class="reference" href="#replace%2Cstring%2Cstring%2CReplacer" title="replace(pattern, input: string; repl: Replacer): string">replace(pattern, input: string; repl: Replacer): string</a></li>
+<li><a class="reference" href="#replace%2CRegexVM%2Cstring%2CReplacer" title="replace(vm: var RegexVM; input: string; repl: Replacer): string">replace(vm: var RegexVM; input: string; repl: Replacer): string</a></li>
+<li><a class="reference" href="#replace%2CRegexVM%2Cstring%2Cstring" title="replace(vm: var RegexVM; input: string; repl: string): string">replace(vm: var RegexVM; input: string; repl: string): string</a></li>
+
+</ul>
+<ul class="simple nested-toc-section">replaceAll
+  <li><a class="reference" href="#replaceAll%2Cstring%2Cstring%2Cstring" title="replaceAll(pattern, input, repl: string): string">replaceAll(pattern, input, repl: string): string</a></li>
+
+</ul>
+<ul class="simple nested-toc-section">replaceFirst
+  <li><a class="reference" href="#replaceFirst%2Cstring%2Cstring%2Cstring" title="replaceFirst(pattern, input, repl: string): string">replaceFirst(pattern, input, repl: string): string</a></li>
+<li><a class="reference" href="#replaceFirst%2Cstring%2Cstring%2Cstring%2CRegexOptions" title="replaceFirst(pattern, input, repl: string; opts: RegexOptions): string">replaceFirst(pattern, input, repl: string; opts: RegexOptions): string</a></li>
+<li><a class="reference" href="#replaceFirst%2CRegexVM%2Cstring%2CReplacer" title="replaceFirst(vm: var RegexVM; input: string; repl: Replacer): string">replaceFirst(vm: var RegexVM; input: string; repl: Replacer): string</a></li>
+<li><a class="reference" href="#replaceFirst%2CRegexVM%2Cstring%2Cstring" title="replaceFirst(vm: var RegexVM; input: string; repl: string): string">replaceFirst(vm: var RegexVM; input: string; repl: string): string</a></li>
+
+</ul>
+<ul class="simple nested-toc-section">split
+  <li><a class="reference" href="#split%2CRegexVM%2Cstring%2Cint" title="split(vm: var RegexVM; input: string; maxsplit: int = -1): seq[string]">split(vm: var RegexVM; input: string; maxsplit: int = -1): seq[string]</a></li>
 
 </ul>
 <ul class="simple nested-toc-section">str
@@ -152,7 +201,9 @@
 </ul>
 <ul class="simple nested-toc-section">matches
   <li><a class="reference" href="#matches.i%2Cstring%2Cstring" title="matches(pattern, input: string): MatchResult">matches(pattern, input: string): MatchResult</a></li>
+<li><a class="reference" href="#matches.i%2Cstring%2Cstring%2CRegexOptions" title="matches(pattern, input: string; opts: RegexOptions): MatchResult">matches(pattern, input: string; opts: RegexOptions): MatchResult</a></li>
 <li><a class="reference" href="#matches.i%2CRegexVM%2Cstring" title="matches(vm: var RegexVM; input: string): MatchResult">matches(vm: var RegexVM; input: string): MatchResult</a></li>
+<li><a class="reference" href="#matches.i%2CRegexVM%2Cstring%2Cint" title="matches(vm: var RegexVM; input: string; startPos: int): MatchResult">matches(vm: var RegexVM; input: string; startPos: int): MatchResult</a></li>
 
 </ul>
 
@@ -174,7 +225,7 @@
     <div class="section" id="6">
   <h1><a class="toc-backref" href="#6">Imports</a></h1>
   <dl class="item">
-    <a class="reference external" href="compiler.html">compiler</a>, <a class="reference external" href="prefilter.html">prefilter</a>, <a class="reference external" href="simd.html">simd</a>, <a class="reference external" href="jit/compiler.html">jit/compiler</a>
+    <a class="reference external" href="compiler.html">compiler</a>, <a class="reference external" href="prefilter.html">prefilter</a>, <a class="reference external" href="simd.html">simd</a>, <a class="reference external" href="parser.html">parser</a>, <a class="reference external" href="lexer.html">lexer</a>, <a class="reference external" href="jit/compiler.html">jit/compiler</a>
   </dl>
 </div>
 <div class="section" id="7">
@@ -220,6 +271,14 @@
     
   </dd>
 </div>
+<div id="Replacer">
+  <dt><pre><a href="#Replacer"><span class="Identifier">Replacer</span></a> <span class="Other">=</span> <span class="Keyword">proc</span> <span class="Other">(</span><span class="Identifier">m</span><span class="Other">:</span> <a href="#MatchResult"><span class="Identifier">MatchResult</span></a><span class="Other">;</span> <span class="Identifier">input</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">string</span> {.<span class="Identifier">closure</span>.}</pre></dt>
+  <dd>
+    
+    Callback for <tt class="docutils literal"><span class="pre"><span class="Identifier">replace</span></span></tt>: given a match, return its replacement text.
+    
+  </dd>
+</div>
 
   </dl>
 </div>
@@ -260,12 +319,31 @@
     
   </dd>
 </div>
+<div id="find,string,string,RegexOptions">
+  <dt><pre><span class="Keyword">proc</span> <a href="#find%2Cstring%2Cstring%2CRegexOptions"><span class="Identifier">find</span></a><span class="Other">(</span><span class="Identifier">pattern</span><span class="Other">,</span> <span class="Identifier">input</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">;</span> <span class="Identifier">opts</span><span class="Other">:</span> <a href="parser.html#RegexOptions"><span class="Identifier">RegexOptions</span></a><span class="Other">)</span><span class="Other">:</span> <a href="#MatchResult"><span class="Identifier">MatchResult</span></a> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span>
+    <span class="Identifier">IOError</span><span class="Other">,</span> <span class="Identifier">DynasmError</span><span class="Other">,</span> <span class="Identifier">ValueError</span><span class="Other">,</span> <span class="Identifier">KeyError</span><span class="Other">,</span> <span class="Identifier">OpenParserRegexError</span><span class="Other">,</span> <span class="Identifier">Exception</span><span class="Other">]</span><span class="Other">,</span>
+    <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">RootEffect</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    
+    
+  </dd>
+</div>
 <div id="find,RegexVM,string">
   <dt><pre><span class="Keyword">proc</span> <a href="#find%2CRegexVM%2Cstring"><span class="Identifier">find</span></a><span class="Other">(</span><span class="Identifier">vm</span><span class="Other">:</span> <span class="Keyword">var</span> <a href="#RegexVM"><span class="Identifier">RegexVM</span></a><span class="Other">;</span> <span class="Identifier">input</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">)</span><span class="Other">:</span> <a href="#MatchResult"><span class="Identifier">MatchResult</span></a> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">Exception</span><span class="Other">]</span><span class="Other">,</span>
     <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">RootEffect</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
   <dd>
     
-    Leftmost match anywhere in input, using SIMD prefilter/shape checks to skip positions and JIT native code (when compiled) to verify the survivors.
+    Leftmost match anywhere in input. See <tt class="docutils literal"><span class="pre"><span class="Identifier">find</span><span class="Punctuation">(</span><span class="Identifier">vm</span><span class="Punctuation">,</span> <span class="Identifier">input</span><span class="Punctuation">,</span> <span class="Identifier">startPos</span><span class="Punctuation">)</span></span></tt>.
+    
+  </dd>
+</div>
+<div id="find,RegexVM,string,int">
+  <dt><pre><span class="Keyword">proc</span> <a href="#find%2CRegexVM%2Cstring%2Cint"><span class="Identifier">find</span></a><span class="Other">(</span><span class="Identifier">vm</span><span class="Other">:</span> <span class="Keyword">var</span> <a href="#RegexVM"><span class="Identifier">RegexVM</span></a><span class="Other">;</span> <span class="Identifier">input</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">;</span> <span class="Identifier">startPos</span><span class="Other">:</span> <span class="Identifier">int</span><span class="Other">)</span><span class="Other">:</span> <a href="#MatchResult"><span class="Identifier">MatchResult</span></a> {.
+    <span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">Exception</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">RootEffect</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    Leftmost match at or after <tt class="docutils literal"><span class="pre"><span class="Identifier">startPos</span></span></tt>, using SIMD prefilter/shape checks to skip positions and JIT native code (when compiled) to verify the survivors. Anchors still refer to the whole input: <tt class="docutils literal"><span class="pre"><span class="Operator">^</span></span></tt> matches only at offset 0 (or after 'n' with (?m)), never at <tt class="docutils literal"><span class="pre"><span class="Identifier">startPos</span></span></tt> itself.
     
   </dd>
 </div>
@@ -282,12 +360,63 @@
     
   </dd>
 </div>
+<div id="findAll,string,string,RegexOptions">
+  <dt><pre><span class="Keyword">proc</span> <a href="#findAll%2Cstring%2Cstring%2CRegexOptions"><span class="Identifier">findAll</span></a><span class="Other">(</span><span class="Identifier">pattern</span><span class="Other">,</span> <span class="Identifier">input</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">;</span> <span class="Identifier">opts</span><span class="Other">:</span> <a href="parser.html#RegexOptions"><span class="Identifier">RegexOptions</span></a><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">seq</span><span class="Other">[</span><a href="#MatchResult"><span class="Identifier">MatchResult</span></a><span class="Other">]</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span>
+    <span class="Identifier">IOError</span><span class="Other">,</span> <span class="Identifier">DynasmError</span><span class="Other">,</span> <span class="Identifier">ValueError</span><span class="Other">,</span> <span class="Identifier">KeyError</span><span class="Other">,</span> <span class="Identifier">OpenParserRegexError</span><span class="Other">,</span> <span class="Identifier">Exception</span><span class="Other">]</span><span class="Other">,</span>
+    <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">RootEffect</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    
+    
+  </dd>
+</div>
 <div id="findAll,RegexVM,string">
   <dt><pre><span class="Keyword">proc</span> <a href="#findAll%2CRegexVM%2Cstring"><span class="Identifier">findAll</span></a><span class="Other">(</span><span class="Identifier">vm</span><span class="Other">:</span> <span class="Keyword">var</span> <a href="#RegexVM"><span class="Identifier">RegexVM</span></a><span class="Other">;</span> <span class="Identifier">input</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">seq</span><span class="Other">[</span><a href="#MatchResult"><span class="Identifier">MatchResult</span></a><span class="Other">]</span> {.
     <span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">Exception</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">RootEffect</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
   <dd>
     
     Find all non-overlapping matches in input. Collects <tt class="docutils literal"><span class="pre"><span class="Identifier">matches</span></span></tt>.
+    
+  </dd>
+</div>
+<div id="findAll,RegexVM,string,int">
+  <dt><pre><span class="Keyword">proc</span> <a href="#findAll%2CRegexVM%2Cstring%2Cint"><span class="Identifier">findAll</span></a><span class="Other">(</span><span class="Identifier">vm</span><span class="Other">:</span> <span class="Keyword">var</span> <a href="#RegexVM"><span class="Identifier">RegexVM</span></a><span class="Other">;</span> <span class="Identifier">input</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">;</span> <span class="Identifier">startPos</span><span class="Other">:</span> <span class="Identifier">int</span><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">seq</span><span class="Other">[</span><a href="#MatchResult"><span class="Identifier">MatchResult</span></a><span class="Other">]</span> {.
+    <span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">Exception</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">RootEffect</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    Find all non-overlapping matches at or after <tt class="docutils literal"><span class="pre"><span class="Identifier">startPos</span></span></tt>.
+    
+  </dd>
+</div>
+
+</div>
+<div id="fullMatch-procs-all">
+  <div id="fullMatch,string,string">
+  <dt><pre><span class="Keyword">proc</span> <a href="#fullMatch%2Cstring%2Cstring"><span class="Identifier">fullMatch</span></a><span class="Other">(</span><span class="Identifier">pattern</span><span class="Other">,</span> <span class="Identifier">input</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">bool</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">IOError</span><span class="Other">,</span> <span class="Identifier">DynasmError</span><span class="Other">,</span>
+    <span class="Identifier">ValueError</span><span class="Other">,</span> <span class="Identifier">KeyError</span><span class="Other">,</span> <span class="Identifier">OpenParserRegexError</span><span class="Other">,</span> <span class="Identifier">Exception</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">RootEffect</span><span class="Other">]</span><span class="Other">,</span>
+    <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    
+    
+  </dd>
+</div>
+<div id="fullMatch,string,string,RegexOptions">
+  <dt><pre><span class="Keyword">proc</span> <a href="#fullMatch%2Cstring%2Cstring%2CRegexOptions"><span class="Identifier">fullMatch</span></a><span class="Other">(</span><span class="Identifier">pattern</span><span class="Other">,</span> <span class="Identifier">input</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">;</span> <span class="Identifier">opts</span><span class="Other">:</span> <a href="parser.html#RegexOptions"><span class="Identifier">RegexOptions</span></a><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">bool</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span>
+    <span class="Identifier">IOError</span><span class="Other">,</span> <span class="Identifier">DynasmError</span><span class="Other">,</span> <span class="Identifier">ValueError</span><span class="Other">,</span> <span class="Identifier">KeyError</span><span class="Other">,</span> <span class="Identifier">OpenParserRegexError</span><span class="Other">,</span> <span class="Identifier">Exception</span><span class="Other">]</span><span class="Other">,</span>
+    <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">RootEffect</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    
+    
+  </dd>
+</div>
+<div id="fullMatch,RegexVM,string">
+  <dt><pre><span class="Keyword">proc</span> <a href="#fullMatch%2CRegexVM%2Cstring"><span class="Identifier">fullMatch</span></a><span class="Other">(</span><span class="Identifier">vm</span><span class="Other">:</span> <span class="Keyword">var</span> <a href="#RegexVM"><span class="Identifier">RegexVM</span></a><span class="Other">;</span> <span class="Identifier">input</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">bool</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">Exception</span><span class="Other">]</span><span class="Other">,</span>
+    <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">RootEffect</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    True when the pattern matches the whole of <tt class="docutils literal"><span class="pre"><span class="Identifier">input</span></span></tt> (same test as the <tt class="docutils literal"><span class="pre"><span class="Identifier">match</span></span></tt> proc, without building a MatchResult).
     
   </dd>
 </div>
@@ -352,11 +481,53 @@
 </div>
 
 </div>
+<div id="isMatch-procs-all">
+  <div id="isMatch,string,string">
+  <dt><pre><span class="Keyword">proc</span> <a href="#isMatch%2Cstring%2Cstring"><span class="Identifier">isMatch</span></a><span class="Other">(</span><span class="Identifier">pattern</span><span class="Other">,</span> <span class="Identifier">input</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">bool</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">IOError</span><span class="Other">,</span> <span class="Identifier">DynasmError</span><span class="Other">,</span>
+    <span class="Identifier">ValueError</span><span class="Other">,</span> <span class="Identifier">KeyError</span><span class="Other">,</span> <span class="Identifier">OpenParserRegexError</span><span class="Other">,</span> <span class="Identifier">Exception</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">RootEffect</span><span class="Other">]</span><span class="Other">,</span>
+    <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    
+    
+  </dd>
+</div>
+<div id="isMatch,string,string,RegexOptions">
+  <dt><pre><span class="Keyword">proc</span> <a href="#isMatch%2Cstring%2Cstring%2CRegexOptions"><span class="Identifier">isMatch</span></a><span class="Other">(</span><span class="Identifier">pattern</span><span class="Other">,</span> <span class="Identifier">input</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">;</span> <span class="Identifier">opts</span><span class="Other">:</span> <a href="parser.html#RegexOptions"><span class="Identifier">RegexOptions</span></a><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">bool</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span>
+    <span class="Identifier">IOError</span><span class="Other">,</span> <span class="Identifier">DynasmError</span><span class="Other">,</span> <span class="Identifier">ValueError</span><span class="Other">,</span> <span class="Identifier">KeyError</span><span class="Other">,</span> <span class="Identifier">OpenParserRegexError</span><span class="Other">,</span> <span class="Identifier">Exception</span><span class="Other">]</span><span class="Other">,</span>
+    <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">RootEffect</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    
+    
+  </dd>
+</div>
+<div id="isMatch,RegexVM,string">
+  <dt><pre><span class="Keyword">proc</span> <a href="#isMatch%2CRegexVM%2Cstring"><span class="Identifier">isMatch</span></a><span class="Other">(</span><span class="Identifier">vm</span><span class="Other">:</span> <span class="Keyword">var</span> <a href="#RegexVM"><span class="Identifier">RegexVM</span></a><span class="Other">;</span> <span class="Identifier">input</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">bool</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">Exception</span><span class="Other">]</span><span class="Other">,</span>
+    <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">RootEffect</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    True when the pattern matches anywhere in <tt class="docutils literal"><span class="pre"><span class="Identifier">input</span></span></tt>.
+    
+  </dd>
+</div>
+
+</div>
 <div id="match-procs-all">
   <div id="match,string,string">
   <dt><pre><span class="Keyword">proc</span> <a href="#match%2Cstring%2Cstring"><span class="Identifier">match</span></a><span class="Other">(</span><span class="Identifier">pattern</span><span class="Other">,</span> <span class="Identifier">input</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">)</span><span class="Other">:</span> <a href="#MatchResult"><span class="Identifier">MatchResult</span></a> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">IOError</span><span class="Other">,</span> <span class="Identifier">DynasmError</span><span class="Other">,</span>
     <span class="Identifier">ValueError</span><span class="Other">,</span> <span class="Identifier">KeyError</span><span class="Other">,</span> <span class="Identifier">OpenParserRegexError</span><span class="Other">,</span> <span class="Identifier">Exception</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">RootEffect</span><span class="Other">]</span><span class="Other">,</span>
     <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    
+    
+  </dd>
+</div>
+<div id="match,string,string,RegexOptions">
+  <dt><pre><span class="Keyword">proc</span> <a href="#match%2Cstring%2Cstring%2CRegexOptions"><span class="Identifier">match</span></a><span class="Other">(</span><span class="Identifier">pattern</span><span class="Other">,</span> <span class="Identifier">input</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">;</span> <span class="Identifier">opts</span><span class="Other">:</span> <a href="parser.html#RegexOptions"><span class="Identifier">RegexOptions</span></a><span class="Other">)</span><span class="Other">:</span> <a href="#MatchResult"><span class="Identifier">MatchResult</span></a> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span>
+    <span class="Identifier">IOError</span><span class="Other">,</span> <span class="Identifier">DynasmError</span><span class="Other">,</span> <span class="Identifier">ValueError</span><span class="Other">,</span> <span class="Identifier">KeyError</span><span class="Other">,</span> <span class="Identifier">OpenParserRegexError</span><span class="Other">,</span> <span class="Identifier">Exception</span><span class="Other">]</span><span class="Other">,</span>
+    <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">RootEffect</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
   <dd>
     
     
@@ -380,6 +551,147 @@
   <dd>
     
     
+    
+  </dd>
+</div>
+
+</div>
+<div id="quoteMeta-procs-all">
+  <div id="quoteMeta,string">
+  <dt><pre><span class="Keyword">proc</span> <a href="#quoteMeta%2Cstring"><span class="Identifier">quoteMeta</span></a><span class="Other">(</span><span class="Identifier">s</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">string</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    Escape regex metacharacters in <tt class="docutils literal"><span class="pre"><span class="Identifier">s</span></span></tt> so the result is a pattern fragment matching <tt class="docutils literal"><span class="pre"><span class="Identifier">s</span></span></tt> literally. Newlines/tabs/CRs are emitted as <tt class="docutils literal"><span class="pre"><span class="Operator">\</span><span class="Identifier">n</span></span></tt>/<tt class="docutils literal"><span class="pre"><span class="Operator">\</span><span class="Identifier">t</span></span></tt>/<tt class="docutils literal"><span class="pre"><span class="Operator">\</span><span class="Identifier">r</span></span></tt> escapes; all other bytes pass through.
+    
+  </dd>
+</div>
+
+</div>
+<div id="regexSplit-procs-all">
+  <div id="regexSplit,string,string">
+  <dt><pre><span class="Keyword">proc</span> <a href="#regexSplit%2Cstring%2Cstring"><span class="Identifier">regexSplit</span></a><span class="Other">(</span><span class="Identifier">pattern</span><span class="Other">,</span> <span class="Identifier">input</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">seq</span><span class="Other">[</span><span class="Identifier">string</span><span class="Other">]</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">IOError</span><span class="Other">,</span>
+    <span class="Identifier">DynasmError</span><span class="Other">,</span> <span class="Identifier">ValueError</span><span class="Other">,</span> <span class="Identifier">KeyError</span><span class="Other">,</span> <span class="Identifier">OpenParserRegexError</span><span class="Other">,</span> <span class="Identifier">Exception</span><span class="Other">]</span><span class="Other">,</span>
+    <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">RootEffect</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    
+    
+  </dd>
+</div>
+<div id="regexSplit,string,string,RegexOptions">
+  <dt><pre><span class="Keyword">proc</span> <a href="#regexSplit%2Cstring%2Cstring%2CRegexOptions"><span class="Identifier">regexSplit</span></a><span class="Other">(</span><span class="Identifier">pattern</span><span class="Other">,</span> <span class="Identifier">input</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">;</span> <span class="Identifier">opts</span><span class="Other">:</span> <a href="parser.html#RegexOptions"><span class="Identifier">RegexOptions</span></a><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">seq</span><span class="Other">[</span><span class="Identifier">string</span><span class="Other">]</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span>
+    <span class="Identifier">IOError</span><span class="Other">,</span> <span class="Identifier">DynasmError</span><span class="Other">,</span> <span class="Identifier">ValueError</span><span class="Other">,</span> <span class="Identifier">KeyError</span><span class="Other">,</span> <span class="Identifier">OpenParserRegexError</span><span class="Other">,</span> <span class="Identifier">Exception</span><span class="Other">]</span><span class="Other">,</span>
+    <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">RootEffect</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    Split <tt class="docutils literal"><span class="pre"><span class="Identifier">input</span></span></tt> at every match of <tt class="docutils literal"><span class="pre"><span class="Identifier">pattern</span></span></tt> (see <tt class="docutils literal"><span class="pre"><span class="Identifier">split</span></span></tt> on RegexVM).
+    
+  </dd>
+</div>
+
+</div>
+<div id="replace-procs-all">
+  <div id="replace,string,string,string,RegexOptions">
+  <dt><pre><span class="Keyword">proc</span> <a href="#replace%2Cstring%2Cstring%2Cstring%2CRegexOptions"><span class="Identifier">replace</span></a><span class="Other">(</span><span class="Identifier">pattern</span><span class="Other">,</span> <span class="Identifier">input</span><span class="Other">,</span> <span class="Identifier">repl</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">;</span> <span class="Identifier">opts</span><span class="Other">:</span> <a href="parser.html#RegexOptions"><span class="Identifier">RegexOptions</span></a><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">string</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span>
+    <span class="Identifier">IOError</span><span class="Other">,</span> <span class="Identifier">DynasmError</span><span class="Other">,</span> <span class="Identifier">ValueError</span><span class="Other">,</span> <span class="Identifier">KeyError</span><span class="Other">,</span> <span class="Identifier">OpenParserRegexError</span><span class="Other">,</span> <span class="Identifier">Exception</span><span class="Other">]</span><span class="Other">,</span>
+    <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">RootEffect</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    Replace every match of <tt class="docutils literal"><span class="pre"><span class="Identifier">pattern</span></span></tt> in <tt class="docutils literal"><span class="pre"><span class="Identifier">input</span></span></tt> (template <tt class="docutils literal"><span class="pre"><span class="Identifier">repl</span></span></tt>).
+    
+  </dd>
+</div>
+<div id="replace,string,string,Replacer">
+  <dt><pre><span class="Keyword">proc</span> <a href="#replace%2Cstring%2Cstring%2CReplacer"><span class="Identifier">replace</span></a><span class="Other">(</span><span class="Identifier">pattern</span><span class="Other">,</span> <span class="Identifier">input</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">;</span> <span class="Identifier">repl</span><span class="Other">:</span> <a href="#Replacer"><span class="Identifier">Replacer</span></a><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">string</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">IOError</span><span class="Other">,</span>
+    <span class="Identifier">DynasmError</span><span class="Other">,</span> <span class="Identifier">ValueError</span><span class="Other">,</span> <span class="Identifier">KeyError</span><span class="Other">,</span> <span class="Identifier">OpenParserRegexError</span><span class="Other">,</span> <span class="Identifier">Exception</span><span class="Other">]</span><span class="Other">,</span>
+    <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">RootEffect</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    
+    
+  </dd>
+</div>
+<div id="replace,RegexVM,string,Replacer">
+  <dt><pre><span class="Keyword">proc</span> <a href="#replace%2CRegexVM%2Cstring%2CReplacer"><span class="Identifier">replace</span></a><span class="Other">(</span><span class="Identifier">vm</span><span class="Other">:</span> <span class="Keyword">var</span> <a href="#RegexVM"><span class="Identifier">RegexVM</span></a><span class="Other">;</span> <span class="Identifier">input</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">;</span> <span class="Identifier">repl</span><span class="Other">:</span> <a href="#Replacer"><span class="Identifier">Replacer</span></a><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">string</span> {.
+    <span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">Exception</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">RootEffect</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    Replace every match with <tt class="docutils literal"><span class="pre"><span class="Identifier">repl</span><span class="Punctuation">(</span><span class="Identifier">m</span><span class="Punctuation">,</span> <span class="Identifier">input</span><span class="Punctuation">)</span></span></tt> for each match <tt class="docutils literal"><span class="pre"><span class="Identifier">m</span></span></tt>.
+    
+  </dd>
+</div>
+<div id="replace,RegexVM,string,string">
+  <dt><pre><span class="Keyword">proc</span> <a href="#replace%2CRegexVM%2Cstring%2Cstring"><span class="Identifier">replace</span></a><span class="Other">(</span><span class="Identifier">vm</span><span class="Other">:</span> <span class="Keyword">var</span> <a href="#RegexVM"><span class="Identifier">RegexVM</span></a><span class="Other">;</span> <span class="Identifier">input</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">;</span> <span class="Identifier">repl</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">string</span> {.
+    <span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">Exception</span><span class="Other">,</span> <span class="Identifier">OpenParserRegexError</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">RootEffect</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    Replace every non-overlapping match in <tt class="docutils literal"><span class="pre"><span class="Identifier">input</span></span></tt> with the expanded template <tt class="docutils literal"><span class="pre"><span class="Identifier">repl</span></span></tt> (see <tt class="docutils literal"><span class="pre"><span class="Identifier">expandTemplate</span></span></tt> for <tt class="docutils literal"><span class="pre"><span class="Operator">$</span><span class="DecNumber">1</span></span></tt>/<tt class="docutils literal"><span class="pre"><span class="Operator">$</span><span class="Punctuation">{</span><span class="Identifier">name</span><span class="Punctuation">}</span></span></tt> syntax). Raises <tt class="docutils literal"><span class="pre"><span class="Identifier">OpenParserRegexError</span></span></tt> on invalid template references.
+    
+  </dd>
+</div>
+
+</div>
+<div id="replaceAll-procs-all">
+  <div id="replaceAll,string,string,string">
+  <dt><pre><span class="Keyword">proc</span> <a href="#replaceAll%2Cstring%2Cstring%2Cstring"><span class="Identifier">replaceAll</span></a><span class="Other">(</span><span class="Identifier">pattern</span><span class="Other">,</span> <span class="Identifier">input</span><span class="Other">,</span> <span class="Identifier">repl</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">string</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">IOError</span><span class="Other">,</span>
+    <span class="Identifier">DynasmError</span><span class="Other">,</span> <span class="Identifier">ValueError</span><span class="Other">,</span> <span class="Identifier">KeyError</span><span class="Other">,</span> <span class="Identifier">OpenParserRegexError</span><span class="Other">,</span> <span class="Identifier">Exception</span><span class="Other">]</span><span class="Other">,</span>
+    <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">RootEffect</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    Replace every match of <tt class="docutils literal"><span class="pre"><span class="Identifier">pattern</span></span></tt> in <tt class="docutils literal"><span class="pre"><span class="Identifier">input</span></span></tt>. Named <tt class="docutils literal"><span class="pre"><span class="Identifier">replaceAll</span></span></tt> (not <tt class="docutils literal"><span class="pre"><span class="Identifier">replace</span></span></tt>) so bare calls stay unambiguous next to <tt class="docutils literal"><span class="pre"><span class="Identifier">strutils</span><span class="Operator">.</span><span class="Identifier">replace</span></span></tt>; the 4-arg <tt class="docutils literal"><span class="pre"><span class="Identifier">replace</span><span class="Punctuation">(</span><span class="Operator">...</span><span class="Punctuation">,</span> <span class="Identifier">opts</span><span class="Punctuation">)</span></span></tt> form also exists.
+    
+  </dd>
+</div>
+
+</div>
+<div id="replaceFirst-procs-all">
+  <div id="replaceFirst,string,string,string">
+  <dt><pre><span class="Keyword">proc</span> <a href="#replaceFirst%2Cstring%2Cstring%2Cstring"><span class="Identifier">replaceFirst</span></a><span class="Other">(</span><span class="Identifier">pattern</span><span class="Other">,</span> <span class="Identifier">input</span><span class="Other">,</span> <span class="Identifier">repl</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">string</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">IOError</span><span class="Other">,</span>
+    <span class="Identifier">DynasmError</span><span class="Other">,</span> <span class="Identifier">ValueError</span><span class="Other">,</span> <span class="Identifier">KeyError</span><span class="Other">,</span> <span class="Identifier">OpenParserRegexError</span><span class="Other">,</span> <span class="Identifier">Exception</span><span class="Other">]</span><span class="Other">,</span>
+    <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">RootEffect</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    
+    
+  </dd>
+</div>
+<div id="replaceFirst,string,string,string,RegexOptions">
+  <dt><pre><span class="Keyword">proc</span> <a href="#replaceFirst%2Cstring%2Cstring%2Cstring%2CRegexOptions"><span class="Identifier">replaceFirst</span></a><span class="Other">(</span><span class="Identifier">pattern</span><span class="Other">,</span> <span class="Identifier">input</span><span class="Other">,</span> <span class="Identifier">repl</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">;</span> <span class="Identifier">opts</span><span class="Other">:</span> <a href="parser.html#RegexOptions"><span class="Identifier">RegexOptions</span></a><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">string</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span>
+    <span class="Identifier">IOError</span><span class="Other">,</span> <span class="Identifier">DynasmError</span><span class="Other">,</span> <span class="Identifier">ValueError</span><span class="Other">,</span> <span class="Identifier">KeyError</span><span class="Other">,</span> <span class="Identifier">OpenParserRegexError</span><span class="Other">,</span> <span class="Identifier">Exception</span><span class="Other">]</span><span class="Other">,</span>
+    <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">RootEffect</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    
+    
+  </dd>
+</div>
+<div id="replaceFirst,RegexVM,string,Replacer">
+  <dt><pre><span class="Keyword">proc</span> <a href="#replaceFirst%2CRegexVM%2Cstring%2CReplacer"><span class="Identifier">replaceFirst</span></a><span class="Other">(</span><span class="Identifier">vm</span><span class="Other">:</span> <span class="Keyword">var</span> <a href="#RegexVM"><span class="Identifier">RegexVM</span></a><span class="Other">;</span> <span class="Identifier">input</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">;</span> <span class="Identifier">repl</span><span class="Other">:</span> <a href="#Replacer"><span class="Identifier">Replacer</span></a><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">string</span> {.
+    <span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">Exception</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">RootEffect</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    
+    
+  </dd>
+</div>
+<div id="replaceFirst,RegexVM,string,string">
+  <dt><pre><span class="Keyword">proc</span> <a href="#replaceFirst%2CRegexVM%2Cstring%2Cstring"><span class="Identifier">replaceFirst</span></a><span class="Other">(</span><span class="Identifier">vm</span><span class="Other">:</span> <span class="Keyword">var</span> <a href="#RegexVM"><span class="Identifier">RegexVM</span></a><span class="Other">;</span> <span class="Identifier">input</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">;</span> <span class="Identifier">repl</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">string</span> {.
+    <span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">Exception</span><span class="Other">,</span> <span class="Identifier">OpenParserRegexError</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">RootEffect</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    Replace only the first match; input is returned unchanged when there is no match.
+    
+  </dd>
+</div>
+
+</div>
+<div id="split-procs-all">
+  <div id="split,RegexVM,string,int">
+  <dt><pre><span class="Keyword">proc</span> <a href="#split%2CRegexVM%2Cstring%2Cint"><span class="Identifier">split</span></a><span class="Other">(</span><span class="Identifier">vm</span><span class="Other">:</span> <span class="Keyword">var</span> <a href="#RegexVM"><span class="Identifier">RegexVM</span></a><span class="Other">;</span> <span class="Identifier">input</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">;</span> <span class="Identifier">maxsplit</span><span class="Other">:</span> <span class="Identifier">int</span> <span class="Other">=</span> <span class="DecNumber">-1</span><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">seq</span><span class="Other">[</span><span class="Identifier">string</span><span class="Other">]</span> {.
+    <span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">Exception</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">RootEffect</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    Split <tt class="docutils literal"><span class="pre"><span class="Identifier">input</span></span></tt> at every non-overlapping match; the pieces between matches are returned (leading/trailing empty pieces are kept). <tt class="docutils literal"><span class="pre"><span class="Identifier">maxsplit</span></span></tt> &lt; 0 means unlimited; otherwise at most that many splits.
     
   </dd>
 </div>
@@ -422,6 +734,16 @@
     <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">RootEffect</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
   <dd>
     
+    
+    
+  </dd>
+</div>
+<div id="matches.i,string,string,RegexOptions">
+  <dt><pre><span class="Keyword">iterator</span> <a href="#matches.i%2Cstring%2Cstring%2CRegexOptions"><span class="Identifier">matches</span></a><span class="Other">(</span><span class="Identifier">pattern</span><span class="Other">,</span> <span class="Identifier">input</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">;</span> <span class="Identifier">opts</span><span class="Other">:</span> <a href="parser.html#RegexOptions"><span class="Identifier">RegexOptions</span></a><span class="Other">)</span><span class="Other">:</span> <a href="#MatchResult"><span class="Identifier">MatchResult</span></a> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span>
+    <span class="Identifier">IOError</span><span class="Other">,</span> <span class="Identifier">DynasmError</span><span class="Other">,</span> <span class="Identifier">ValueError</span><span class="Other">,</span> <span class="Identifier">KeyError</span><span class="Other">,</span> <span class="Identifier">OpenParserRegexError</span><span class="Other">,</span> <span class="Identifier">Exception</span><span class="Other">]</span><span class="Other">,</span>
+    <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">RootEffect</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
     Yield all non-overlapping matches of <tt class="docutils literal"><span class="pre"><span class="Identifier">pattern</span></span></tt> in <tt class="docutils literal"><span class="pre"><span class="Identifier">input</span></span></tt>. <tt class="docutils literal"><span class="pre"><span class="Identifier">findAll</span></span></tt> collects this iterator.
     
   </dd>
@@ -431,7 +753,16 @@
     <span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">Exception</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">RootEffect</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
   <dd>
     
-    Yield all non-overlapping matches in input, using SIMD prefilter/shape checks to skip positions and JIT native code (when compiled) to verify the survivors. <tt class="docutils literal"><span class="pre"><span class="Identifier">findAll</span></span></tt> collects this iterator.
+    Yield all non-overlapping matches in input. <tt class="docutils literal"><span class="pre"><span class="Identifier">findAll</span></span></tt> collects the startPos iterator directly; this wrapper exists for call-site symmetry with <tt class="docutils literal"><span class="pre"><span class="Identifier">find</span><span class="Punctuation">(</span><span class="Identifier">vm</span><span class="Punctuation">,</span> <span class="Identifier">input</span><span class="Punctuation">)</span></span></tt>.
+    
+  </dd>
+</div>
+<div id="matches.i,RegexVM,string,int">
+  <dt><pre><span class="Keyword">iterator</span> <a href="#matches.i%2CRegexVM%2Cstring%2Cint"><span class="Identifier">matches</span></a><span class="Other">(</span><span class="Identifier">vm</span><span class="Other">:</span> <span class="Keyword">var</span> <a href="#RegexVM"><span class="Identifier">RegexVM</span></a><span class="Other">;</span> <span class="Identifier">input</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">;</span> <span class="Identifier">startPos</span><span class="Other">:</span> <span class="Identifier">int</span><span class="Other">)</span><span class="Other">:</span> <a href="#MatchResult"><span class="Identifier">MatchResult</span></a> {.
+    <span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">Exception</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">RootEffect</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    Yield all non-overlapping matches at or after <tt class="docutils literal"><span class="pre"><span class="Identifier">startPos</span></span></tt>, using SIMD prefilter/shape checks to skip positions and JIT native code (when compiled) to verify the survivors. Anchors still refer to the whole input (see <tt class="docutils literal"><span class="pre"><span class="Identifier">find</span></span></tt>). This is the body implementation; <tt class="docutils literal"><span class="pre"><span class="Identifier">findAll</span></span></tt> collects it directly so the hot path stays a single inlined loop (nesting an iterator inside the public no-startPos wrapper turned the inner loop into a closure iterator and taxed every match).
     
   </dd>
 </div>
@@ -443,7 +774,7 @@
 <div class="section" id="19">
   <h1><a class="toc-backref" href="#19">Exports</a></h1>
   <dl class="item">
-    <a href="compiler.html#CompiledClass"><span class="Identifier">CompiledClass</span></a>, <a href="compiler.html#Instr"><span class="Identifier">Instr</span></a>, <a href="compiler.html#OpCode"><span class="Identifier">OpCode</span></a>, <a href="compiler.html#PatternShape"><span class="Identifier">PatternShape</span></a>, <a href="compiler.html#Program"><span class="Identifier">Program</span></a>, <a href="compiler.html#Regex"><span class="Identifier">Regex</span></a>, <a href="compiler.html#RegexCompiler"><span class="Identifier">RegexCompiler</span></a>, <a href="compiler.html#SkipLoop"><span class="Identifier">SkipLoop</span></a>, <a href="compiler.html#SkipLoopKind"><span class="Identifier">SkipLoopKind</span></a>, <a href="compiler.html#buildClassBitmap,CompiledClass"><span class="Identifier">buildClassBitmap</span></a>, <a href="compiler.html#compile,RegexNode,int"><span class="Identifier">compile</span></a>, <a href="compiler.html#compile,string"><span class="Identifier">compile</span></a>, <a href="compiler.html#disassemble,Program"><span class="Identifier">disassemble</span></a>, <a href="compiler.html#progCanBeEmpty,Program"><span class="Identifier">progCanBeEmpty</span></a>, <a href="compiler.html#re,string"><span class="Identifier">re</span></a>, <a href="compiler.html#skipLoopInfo,Program,int"><span class="Identifier">skipLoopInfo</span></a>, <a href="compiler.html#skipLoopIsSafe,Program,SkipLoop"><span class="Identifier">skipLoopIsSafe</span></a>
+    <a href="compiler.html#AssertTest"><span class="Identifier">AssertTest</span></a>, <a href="compiler.html#AssertTestKind"><span class="Identifier">AssertTestKind</span></a>, <a href="compiler.html#CompiledClass"><span class="Identifier">CompiledClass</span></a>, <a href="compiler.html#CompileResult"><span class="Identifier">CompileResult</span></a>, <a href="compiler.html#Instr"><span class="Identifier">Instr</span></a>, <a href="compiler.html#MaxProgramInstrs"><span class="Identifier">MaxProgramInstrs</span></a>, <a href="compiler.html#OpCode"><span class="Identifier">OpCode</span></a>, <a href="compiler.html#PatternShape"><span class="Identifier">PatternShape</span></a>, <a href="compiler.html#Program"><span class="Identifier">Program</span></a>, <a href="compiler.html#Regex"><span class="Identifier">Regex</span></a>, <a href="compiler.html#RegexCompiler"><span class="Identifier">RegexCompiler</span></a>, <a href="compiler.html#SkipLoop"><span class="Identifier">SkipLoop</span></a>, <a href="compiler.html#SkipLoopKind"><span class="Identifier">SkipLoopKind</span></a>, <a href="compiler.html#buildClassBitmap,CompiledClass"><span class="Identifier">buildClassBitmap</span></a>, <a href="compiler.html#compile,RegexNode,int"><span class="Identifier">compile</span></a>, <a href="compiler.html#compile,string,RegexOptions"><span class="Identifier">compile</span></a>, <a href="compiler.html#compile,string"><span class="Identifier">compile</span></a>, <a href="compiler.html#disassemble,Program"><span class="Identifier">disassemble</span></a>, <a href="compiler.html#groupName,Program,string"><span class="Identifier">groupName</span></a>, <a href="compiler.html#progCanBeEmpty,Program"><span class="Identifier">progCanBeEmpty</span></a>, <a href="compiler.html#re,string"><span class="Identifier">re</span></a>, <a href="compiler.html#skipLoopInfo,Program,int"><span class="Identifier">skipLoopInfo</span></a>, <a href="compiler.html#skipLoopIsSafe,Program,SkipLoop"><span class="Identifier">skipLoopIsSafe</span></a>, <a href="compiler.html#tryCompile,string,RegexOptions"><span class="Identifier">tryCompile</span></a>, <a href="compiler.html#tryCompile,string"><span class="Identifier">tryCompile</span></a>
   </dl>
 </div>
 
@@ -453,7 +784,7 @@
       <div class="twelve-columns footer">
         <span class="nim-sprite"></span>
         <br>
-        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-16 22:20:21 UTC</small>
+        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-22 12:04:00 UTC</small>
       </div>
     </div>
   </div>

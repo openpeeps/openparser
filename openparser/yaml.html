@@ -311,7 +311,7 @@
 
 </ul>
 <ul class="simple nested-toc-section">snapshot
-  <li><a class="reference" href="#snapshot%2CYamlParser" title="snapshot(p: YamlParser): YamlParserState">snapshot(p: YamlParser): YamlParserState</a></li>
+  <li><a class="reference" href="#snapshot%2CYamlParser" title="snapshot(p: var YamlParser): YamlParserState">snapshot(p: var YamlParser): YamlParserState</a></li>
 
 </ul>
 <ul class="simple nested-toc-section">splitFrontmatter
@@ -365,7 +365,7 @@
     <p class="module-desc"><p>This module provides a YAML parser and serializer for Nim.</p>
 <p>It can convert Nim objects, tables and arrays to YAML format and parse YAML strings into Nim data structures.</p>
 <p>If your Nim data structures contains doc-comments, they will be included as comments in the generated YAML output. This allows you to write self-documenting Nim code that can be easily converted to YAML configuration files</p>
-</p>
+Lexer/token state captured by <tt class="docutils literal"><span class="pre"><span class="Identifier">snapshot</span></span></tt>. Deliberately excludes the lexer's input string and the anchors table: copying either per scalar made parsing O(n^2) in the input size (a deep string copy per token). The input is never mutated after parser init, so restoring the scalar cursor fields is sufficient to rewind. Anchor registrations made by a speculative parse are not undone; the internal speculative use (<tt class="docutils literal"><span class="pre"><span class="Identifier">collectPlainKey</span></span></tt>) cannot register anchors.</p>
     <div class="section" id="6">
   <h1><a class="toc-backref" href="#6">Imports</a></h1>
   <dl class="item">
@@ -1162,11 +1162,11 @@
 </div>
 <div id="snapshot-procs-all">
   <div id="snapshot,YamlParser">
-  <dt><pre><span class="Keyword">proc</span> <a href="#snapshot%2CYamlParser"><span class="Identifier">snapshot</span></a><span class="Other">(</span><span class="Identifier">p</span><span class="Other">:</span> <a href="#YamlParser"><span class="Identifier">YamlParser</span></a><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">YamlParserState</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
+  <dt><pre><span class="Keyword">proc</span> <a href="#snapshot%2CYamlParser"><span class="Identifier">snapshot</span></a><span class="Other">(</span><span class="Identifier">p</span><span class="Other">:</span> <span class="Keyword">var</span> <a href="#YamlParser"><span class="Identifier">YamlParser</span></a><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">YamlParserState</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
     <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
   <dd>
     
-    Captures the lexer and token window so a speculative parse can be undone.
+    Captures the lexer cursor and token window so a speculative parse can be undone.
     
   </dd>
 </div>
@@ -1257,7 +1257,7 @@
       <div class="twelve-columns footer">
         <span class="nim-sprite"></span>
         <br>
-        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-16 22:20:20 UTC</small>
+        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-22 12:03:59 UTC</small>
       </div>
     </div>
   </div>

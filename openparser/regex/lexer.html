@@ -64,8 +64,13 @@
   <details open>
     <summary><a class="reference reference-toplevel" href="#7" id="57">Types</a></summary>
     <ul class="simple simple-toc-section">
-      <li><a class="reference" href="#OpenParserRegexError" title="OpenParserRegexError = object of CatchableError">OpenParserRegexError</a></li>
-<li><a class="reference" href="#RegexLexer" title="RegexLexer = object">RegexLexer</a></li>
+      <li><a class="reference" href="#OpenParserRegexError" title="OpenParserRegexError = object of CatchableError
+  line*: int
+  col*: int
+  pos*: int">OpenParserRegexError</a></li>
+<li><a class="reference" href="#RegexLexer" title="RegexLexer = object
+  octalEscapes*: bool        ## set by the parser inside [...]: \1-\7 are
+                             ## octal escapes there, \8/\9 are errors">RegexLexer</a></li>
 <li><a class="reference" href="#RegexToken" title="RegexToken {.acyclic.} = object
   kind*: RegexTokenKind
   lexeme*: string
@@ -122,15 +127,20 @@
   <h1><a class="toc-backref" href="#7">Types</a></h1>
   <dl class="item">
     <div id="OpenParserRegexError">
-  <dt><pre><a href="#OpenParserRegexError"><span class="Identifier">OpenParserRegexError</span></a> <span class="Other">=</span> <span class="Keyword">object</span> <span class="Keyword">of</span> <span class="Identifier">CatchableError</span></pre></dt>
+  <dt><pre><a href="#OpenParserRegexError"><span class="Identifier">OpenParserRegexError</span></a> <span class="Other">=</span> <span class="Keyword">object</span> <span class="Keyword">of</span> <span class="Identifier">CatchableError</span>
+  <span class="Identifier">line</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">int</span>
+  <span class="Identifier">col</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">int</span>
+  <span class="Identifier">pos</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">int</span></pre></dt>
   <dd>
     
-    Exception type for regex lexer errors, includes line and column information.
+    Exception type for regex errors. Lexer/parser errors also carry the 1-based line/column and byte position of the failure point (compiler-detected errors leave them at their zero defaults).
     
   </dd>
 </div>
 <div id="RegexLexer">
-  <dt><pre><a href="#RegexLexer"><span class="Identifier">RegexLexer</span></a> <span class="Other">=</span> <span class="Keyword">object</span></pre></dt>
+  <dt><pre><a href="#RegexLexer"><span class="Identifier">RegexLexer</span></a> <span class="Other">=</span> <span class="Keyword">object</span>
+  <span class="Identifier">octalEscapes</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">bool</span>        <span class="Comment">## set by the parser inside [...]: \1-\7 are</span>
+                             <span class="Comment">## octal escapes there, \8/\9 are errors</span></pre></dt>
   <dd>
     
     
@@ -181,7 +191,7 @@
 <div id="error-procs-all">
   <div id="error,RegexLexer,string">
   <dt><pre><span class="Keyword">proc</span> <a href="#error%2CRegexLexer%2Cstring"><span class="Identifier">error</span></a><span class="Other">(</span><span class="Identifier">l</span><span class="Other">:</span> <span class="Keyword">var</span> <a href="#RegexLexer"><span class="Identifier">RegexLexer</span></a><span class="Other">;</span> <span class="Identifier">msg</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">)</span> {.
-    <span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">OpenParserRegexError</span><span class="Other">,</span> <span class="Identifier">ValueError</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+    <span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">ValueError</span><span class="Other">,</span> <span class="Identifier">OpenParserRegexError</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
   <dd>
     
     
@@ -205,7 +215,7 @@
 <div id="getToken-procs-all">
   <div id="getToken,RegexLexer">
   <dt><pre><span class="Keyword">proc</span> <a href="#getToken%2CRegexLexer"><span class="Identifier">getToken</span></a><span class="Other">(</span><span class="Identifier">l</span><span class="Other">:</span> <span class="Keyword">var</span> <a href="#RegexLexer"><span class="Identifier">RegexLexer</span></a><span class="Other">)</span><span class="Other">:</span> <a href="#RegexToken"><span class="Identifier">RegexToken</span></a> {.
-    <span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">OpenParserRegexError</span><span class="Other">,</span> <span class="Identifier">ValueError</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+    <span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">ValueError</span><span class="Other">,</span> <span class="Identifier">OpenParserRegexError</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
   <dd>
     
     
@@ -244,7 +254,7 @@
       <div class="twelve-columns footer">
         <span class="nim-sprite"></span>
         <br>
-        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-16 22:20:20 UTC</small>
+        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-22 12:04:00 UTC</small>
       </div>
     </div>
   </div>

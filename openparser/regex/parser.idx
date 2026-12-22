@@ -1,27 +1,36 @@
 nimTitle	parser	openparser/regex/parser.html	module openparser/regex/parser		0
-nim	rnChar	openparser/regex/parser.html#rnChar	RegexNodeKind.rnChar		11
-nim	rnEscaped	openparser/regex/parser.html#rnEscaped	RegexNodeKind.rnEscaped		11
-nim	rnDot	openparser/regex/parser.html#rnDot	RegexNodeKind.rnDot		11
-nim	rnAnchorStart	openparser/regex/parser.html#rnAnchorStart	RegexNodeKind.rnAnchorStart		11
-nim	rnAnchorEnd	openparser/regex/parser.html#rnAnchorEnd	RegexNodeKind.rnAnchorEnd		11
-nim	rnConcat	openparser/regex/parser.html#rnConcat	RegexNodeKind.rnConcat		11
-nim	rnAlternation	openparser/regex/parser.html#rnAlternation	RegexNodeKind.rnAlternation		11
-nim	rnGroup	openparser/regex/parser.html#rnGroup	RegexNodeKind.rnGroup		11
-nim	rnCharClass	openparser/regex/parser.html#rnCharClass	RegexNodeKind.rnCharClass		11
-nim	rnQuantifier	openparser/regex/parser.html#rnQuantifier	RegexNodeKind.rnQuantifier		11
-nim	RegexNodeKind	openparser/regex/parser.html#RegexNodeKind	enum RegexNodeKind		11
-nim	rqStar	openparser/regex/parser.html#rqStar	RegexQuantifierKind.rqStar		23
-nim	rqPlus	openparser/regex/parser.html#rqPlus	RegexQuantifierKind.rqPlus		23
-nim	rqQuestion	openparser/regex/parser.html#rqQuestion	RegexQuantifierKind.rqQuestion		23
-nim	rqRange	openparser/regex/parser.html#rqRange	RegexQuantifierKind.rqRange		23
-nim	RegexQuantifierKind	openparser/regex/parser.html#RegexQuantifierKind	enum RegexQuantifierKind		23
-nim	RegexNode	openparser/regex/parser.html#RegexNode	type RegexNode		29
-nim	CharClassItem	openparser/regex/parser.html#CharClassItem	object CharClassItem		55
-nim	RegexParser	openparser/regex/parser.html#RegexParser	object RegexParser		64
-nim	initRegexParser	openparser/regex/parser.html#initRegexParser,string	proc initRegexParser(input: string): RegexParser		392
-nim	initRegexParser	openparser/regex/parser.html#initRegexParser,MemFile	proc initRegexParser(mf: MemFile): RegexParser		396
-nim	parse	openparser/regex/parser.html#parse,RegexParser	proc parse(p: var RegexParser): RegexNode		400
-nim	close	openparser/regex/parser.html#close,RegexParser	proc close(p: var RegexParser)		406
-nim	`$`	openparser/regex/parser.html#$,RegexNode,int	proc `$`(n: RegexNode; indent = 0): string		412
-nim	captureCount	openparser/regex/parser.html#captureCount,RegexParser	proc captureCount(p: RegexParser): lent int		442
-nimgrp	initregexparser	openparser/regex/parser.html#initRegexParser-procs-all	proc		392
+nim	MaxRepeatCount	openparser/regex/parser.html#MaxRepeatCount	const MaxRepeatCount		10
+nim	RegexOptions	openparser/regex/parser.html#RegexOptions	object RegexOptions		15
+nim	rnChar	openparser/regex/parser.html#rnChar	RegexNodeKind.rnChar		23
+nim	rnEscaped	openparser/regex/parser.html#rnEscaped	RegexNodeKind.rnEscaped		23
+nim	rnDot	openparser/regex/parser.html#rnDot	RegexNodeKind.rnDot		23
+nim	rnAnchorStart	openparser/regex/parser.html#rnAnchorStart	RegexNodeKind.rnAnchorStart		23
+nim	rnAnchorEnd	openparser/regex/parser.html#rnAnchorEnd	RegexNodeKind.rnAnchorEnd		23
+nim	rnConcat	openparser/regex/parser.html#rnConcat	RegexNodeKind.rnConcat		23
+nim	rnAlternation	openparser/regex/parser.html#rnAlternation	RegexNodeKind.rnAlternation		23
+nim	rnGroup	openparser/regex/parser.html#rnGroup	RegexNodeKind.rnGroup		23
+nim	rnCharClass	openparser/regex/parser.html#rnCharClass	RegexNodeKind.rnCharClass		23
+nim	rnQuantifier	openparser/regex/parser.html#rnQuantifier	RegexNodeKind.rnQuantifier		23
+nim	rnEmpty	openparser/regex/parser.html#rnEmpty	RegexNodeKind.rnEmpty		23
+nim	rnLookahead	openparser/regex/parser.html#rnLookahead	RegexNodeKind.rnLookahead		23
+nim	rnBackref	openparser/regex/parser.html#rnBackref	RegexNodeKind.rnBackref		23
+nim	RegexNodeKind	openparser/regex/parser.html#RegexNodeKind	enum RegexNodeKind		23
+nim	rqStar	openparser/regex/parser.html#rqStar	RegexQuantifierKind.rqStar		38
+nim	rqPlus	openparser/regex/parser.html#rqPlus	RegexQuantifierKind.rqPlus		38
+nim	rqQuestion	openparser/regex/parser.html#rqQuestion	RegexQuantifierKind.rqQuestion		38
+nim	rqRange	openparser/regex/parser.html#rqRange	RegexQuantifierKind.rqRange		38
+nim	RegexQuantifierKind	openparser/regex/parser.html#RegexQuantifierKind	enum RegexQuantifierKind		38
+nim	RegexNode	openparser/regex/parser.html#RegexNode	type RegexNode		44
+nim	CharClassItem	openparser/regex/parser.html#CharClassItem	object CharClassItem		80
+nim	RegexParser	openparser/regex/parser.html#RegexParser	object RegexParser		89
+nim	defaultRegexOptions	openparser/regex/parser.html#defaultRegexOptions	proc defaultRegexOptions(): RegexOptions		99
+nim	lookbehindWidth	openparser/regex/parser.html#lookbehindWidth,RegexNode	proc lookbehindWidth(n: RegexNode): tuple[ok: bool, width: int]		554
+nim	initRegexParser	openparser/regex/parser.html#initRegexParser,string,RegexOptions	proc initRegexParser(input: string; opts: RegexOptions): RegexParser		916
+nim	initRegexParser	openparser/regex/parser.html#initRegexParser,MemFile,RegexOptions	proc initRegexParser(mf: MemFile; opts: RegexOptions): RegexParser		921
+nim	initRegexParser	openparser/regex/parser.html#initRegexParser,string	proc initRegexParser(input: string): RegexParser		926
+nim	initRegexParser	openparser/regex/parser.html#initRegexParser,MemFile	proc initRegexParser(mf: MemFile): RegexParser		929
+nim	parse	openparser/regex/parser.html#parse,RegexParser	proc parse(p: var RegexParser): RegexNode		932
+nim	close	openparser/regex/parser.html#close,RegexParser	proc close(p: var RegexParser)		940
+nim	`$`	openparser/regex/parser.html#$,RegexNode,int	proc `$`(n: RegexNode; indent = 0): string		946
+nim	captureCount	openparser/regex/parser.html#captureCount,RegexParser	proc captureCount(p: RegexParser): lent int		985
+nimgrp	initregexparser	openparser/regex/parser.html#initRegexParser-procs-all	proc		916
