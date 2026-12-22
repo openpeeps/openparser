@@ -121,7 +121,15 @@
   col*: int
   pos*: int
   wsno*: int
-  indent*: int">YamlToken</a></li>
+  indent*: int
+  vpos*: int ## For `ytkIdentifier` tokens: start of the token text in the lexer
+             ## input. Such tokens carry no owned `value` string; read the text
+             ## with `tokText`. `vlen` is the text length. Other kinds always use
+             ## `value` (`vlen` stays 0).
+  vlen*: int
+  id*: int ## Monotonic per-parser sequence number, assigned when the token is
+           ## lexed. Object identity cannot be used for progress checks once
+           ## token objects are recycled through the parser pool.">YamlToken</a></li>
 <li><a class="reference" href="#YamlTokenKind" title="YamlTokenKind = enum
   ytkEOF = &quot;EOF&quot;, ytkIdentifier = &quot;Identifier&quot;, ytkColon = &quot;:&quot;, ytkComma = &quot;,&quot;,
   ytkDash = &quot;-&quot;, ytkLB = &quot;[&quot;, ytkRB = &quot;]&quot;, ytkLC = &quot;{&quot;, ytkRC = &quot;}&quot;,
@@ -488,7 +496,15 @@ Lexer/token state captured by <tt class="docutils literal"><span class="pre"><sp
   <span class="Identifier">col</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">int</span>
   <span class="Identifier">pos</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">int</span>
   <span class="Identifier">wsno</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">int</span>
-  <span class="Identifier">indent</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">int</span></pre></dt>
+  <span class="Identifier">indent</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">int</span>
+  <span class="Identifier">vpos</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">int</span> <span class="Comment">## For `ytkIdentifier` tokens: start of the token text in the lexer</span>
+             <span class="Comment">## input. Such tokens carry no owned `value` string; read the text</span>
+             <span class="Comment">## with `tokText`. `vlen` is the text length. Other kinds always use</span>
+             <span class="Comment">## `value` (`vlen` stays 0).</span>
+  <span class="Identifier">vlen</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">int</span>
+  <span class="Identifier">id</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">int</span> <span class="Comment">## Monotonic per-parser sequence number, assigned when the token is</span>
+           <span class="Comment">## lexed. Object identity cannot be used for progress checks once</span>
+           <span class="Comment">## token objects are recycled through the parser pool.</span></pre></dt>
   <dd>
     
     Represents a lexical token produced by the YAML lexer
@@ -552,11 +568,11 @@ Lexer/token state captured by <tt class="docutils literal"><span class="pre"><sp
 </div>
 <div id="advance-procs-all">
   <div id="advance,YamlParser">
-  <dt><pre><span class="Keyword">proc</span> <a href="#advance%2CYamlParser"><span class="Identifier">advance</span></a><span class="Other">(</span><span class="Identifier">p</span><span class="Other">:</span> <span class="Keyword">var</span> <a href="#YamlParser"><span class="Identifier">YamlParser</span></a><span class="Other">)</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">OpenParserYamlError</span><span class="Other">,</span> <span class="Identifier">ValueError</span><span class="Other">,</span>
-    <span class="Identifier">KeyError</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dt><pre><span class="Keyword">proc</span> <a href="#advance%2CYamlParser"><span class="Identifier">advance</span></a><span class="Other">(</span><span class="Identifier">p</span><span class="Other">:</span> <span class="Keyword">var</span> <a href="#YamlParser"><span class="Identifier">YamlParser</span></a><span class="Other">)</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">OpenParserYamlError</span><span class="Other">,</span> <span class="Identifier">ValueError</span><span class="Other">]</span><span class="Other">,</span>
+                                  <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
   <dd>
     
-    Move to the next token, skipping comments
+    Move to the next token, skipping comments. Tokens leaving the window are returned to the pool for reuse by <tt class="docutils literal"><span class="pre"><span class="Identifier">nextToken</span></span></tt>, but only while no snapshot is live and the token is not pinned: a snapshot holds refs to its window tokens, and a pinned token is still read by a caller holding it across advances.
     
   </dd>
 </div>
@@ -643,7 +659,7 @@ Lexer/token state captured by <tt class="docutils literal"><span class="pre"><sp
 <div id="expectSkip-procs-all">
   <div id="expectSkip,YamlParser,YamlTokenKind">
   <dt><pre><span class="Keyword">proc</span> <a href="#expectSkip%2CYamlParser%2CYamlTokenKind"><span class="Identifier">expectSkip</span></a><span class="Other">(</span><span class="Identifier">p</span><span class="Other">:</span> <span class="Keyword">var</span> <a href="#YamlParser"><span class="Identifier">YamlParser</span></a><span class="Other">;</span> <span class="Identifier">tkind</span><span class="Other">:</span> <a href="#YamlTokenKind"><span class="Identifier">YamlTokenKind</span></a><span class="Other">)</span> {.
-    <span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">OpenParserYamlError</span><span class="Other">,</span> <span class="Identifier">ValueError</span><span class="Other">,</span> <span class="Identifier">KeyError</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+    <span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">OpenParserYamlError</span><span class="Other">,</span> <span class="Identifier">ValueError</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
   <dd>
     
     Expect the current token to be of a specific kind, then advance
@@ -754,7 +770,7 @@ Lexer/token state captured by <tt class="docutils literal"><span class="pre"><sp
 <div id="initYamlParser-procs-all">
   <div id="initYamlParser,YAML,YamlOptions">
   <dt><pre><span class="Keyword">proc</span> <a href="#initYamlParser%2CYAML%2CYamlOptions"><span class="Identifier">initYamlParser</span></a><span class="Other">(</span><span class="Identifier">input</span><span class="Other">:</span> <a href="#YAML"><span class="Identifier">YAML</span></a><span class="Other">;</span> <span class="Identifier">opts</span><span class="Other">:</span> <a href="#YamlOptions"><span class="Identifier">YamlOptions</span></a> <span class="Other">=</span> <span class="Keyword">nil</span><span class="Other">)</span><span class="Other">:</span> <a href="#YamlParser"><span class="Identifier">YamlParser</span></a> {.
-    <span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">OpenParserYamlError</span><span class="Other">,</span> <span class="Identifier">ValueError</span><span class="Other">,</span> <span class="Identifier">KeyError</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+    <span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">OpenParserYamlError</span><span class="Other">,</span> <span class="Identifier">ValueError</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
   <dd>
     
     
@@ -854,7 +870,7 @@ Lexer/token state captured by <tt class="docutils literal"><span class="pre"><sp
 <div id="nextToken-procs-all">
   <div id="nextToken,YamlParser">
   <dt><pre><span class="Keyword">proc</span> <a href="#nextToken%2CYamlParser"><span class="Identifier">nextToken</span></a><span class="Other">(</span><span class="Identifier">p</span><span class="Other">:</span> <span class="Keyword">var</span> <a href="#YamlParser"><span class="Identifier">YamlParser</span></a><span class="Other">)</span><span class="Other">:</span> <a href="#YamlToken"><span class="Identifier">YamlToken</span></a> {.
-    <span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">OpenParserYamlError</span><span class="Other">,</span> <span class="Identifier">ValueError</span><span class="Other">,</span> <span class="Identifier">KeyError</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+    <span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">OpenParserYamlError</span><span class="Other">,</span> <span class="Identifier">ValueError</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
   <dd>
     
     Lexical analysis to produce the next token from the input
@@ -866,7 +882,7 @@ Lexer/token state captured by <tt class="docutils literal"><span class="pre"><sp
 <div id="parseHook-procs-all">
   <div id="parseHook,YamlParser,bool">
   <dt><pre><span class="Keyword">proc</span> <a href="#parseHook%2CYamlParser%2Cbool"><span class="Identifier">parseHook</span></a><span class="Other">(</span><span class="Identifier">p</span><span class="Other">:</span> <span class="Keyword">var</span> <a href="#YamlParser"><span class="Identifier">YamlParser</span></a><span class="Other">;</span> <span class="Identifier">v</span><span class="Other">:</span> <span class="Keyword">var</span> <span class="Identifier">bool</span><span class="Other">)</span> {.
-    <span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">OpenParserYamlError</span><span class="Other">,</span> <span class="Identifier">ValueError</span><span class="Other">,</span> <span class="Identifier">KeyError</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+    <span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">OpenParserYamlError</span><span class="Other">,</span> <span class="Identifier">ValueError</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
   <dd>
     
     
@@ -875,7 +891,7 @@ Lexer/token state captured by <tt class="docutils literal"><span class="pre"><sp
 </div>
 <div id="parseHook,YamlParser,JsonNode">
   <dt><pre><span class="Keyword">proc</span> <a href="#parseHook%2CYamlParser%2CJsonNode"><span class="Identifier">parseHook</span></a><span class="Other">(</span><span class="Identifier">p</span><span class="Other">:</span> <span class="Keyword">var</span> <a href="#YamlParser"><span class="Identifier">YamlParser</span></a><span class="Other">;</span> <span class="Identifier">v</span><span class="Other">:</span> <span class="Keyword">var</span> <span class="Identifier">JsonNode</span><span class="Other">)</span> {.
-    <span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">OpenParserYamlError</span><span class="Other">,</span> <span class="Identifier">ValueError</span><span class="Other">,</span> <span class="Identifier">KeyError</span><span class="Other">,</span> <span class="Identifier">Exception</span><span class="Other">]</span><span class="Other">,</span>
+    <span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">OpenParserYamlError</span><span class="Other">,</span> <span class="Identifier">ValueError</span><span class="Other">,</span> <span class="Identifier">Exception</span><span class="Other">,</span> <span class="Identifier">KeyError</span><span class="Other">]</span><span class="Other">,</span>
     <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">RootEffect</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
   <dd>
     
@@ -1166,7 +1182,7 @@ Lexer/token state captured by <tt class="docutils literal"><span class="pre"><sp
     <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
   <dd>
     
-    Captures the lexer cursor and token window so a speculative parse can be undone.
+    Captures the lexer cursor and token window so a speculative parse can be undone. While any snapshot is live, token recycling is suspended (see <tt class="docutils literal"><span class="pre"><span class="Identifier">advance</span></span></tt>).
     
   </dd>
 </div>
@@ -1241,6 +1257,7 @@ Lexer/token state captured by <tt class="docutils literal"><span class="pre"><sp
 <li>block: k: v ...</li>
 </ul>
 <p>Injects <tt class="docutils literal"><span class="pre"><span class="Identifier">key</span></span></tt> into <tt class="docutils literal"><span class="pre"><span class="Identifier">body</span></span></tt>.</p>
+<p>This template expands in the caller's module, so its body must not reference unexported helpers from this module (that fails with &quot;undeclared identifier&quot; at the instantiation site). Token text is therefore read from token fields directly instead of via <tt class="docutils literal"><span class="pre"><span class="Identifier">tokText</span></span></tt>.</p>
 
     
   </dd>
@@ -1257,7 +1274,7 @@ Lexer/token state captured by <tt class="docutils literal"><span class="pre"><sp
       <div class="twelve-columns footer">
         <span class="nim-sprite"></span>
         <br>
-        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-22 12:03:59 UTC</small>
+        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-22 16:45:12 UTC</small>
       </div>
     </div>
   </div>
