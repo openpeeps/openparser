@@ -67,6 +67,14 @@ type
     indentAtMarker: int
       ## Indentation of the line a block scalar header sits on; used to
       ## compute the auto-detected content indent (§8.1.1.1).
+    indentLine: int
+      ## Line number the `indentVal`/`indentStart` cache describes. Line
+      ## content is immutable within a parse, and a rewind to an earlier line
+      ## simply misses the cache, so these fields need no snapshot entry.
+    indentVal: int
+    indentStart: int
+    tabsLine: int
+      ## Last line whose leading whitespace passed the strict-tab check.
 
   YamlValueKind* = enum
     yamlInteger
@@ -232,8 +240,12 @@ proc advance(l: var YamlLexer) =
     l.current = '\0'
 
 proc lineIndentAt(l: var YamlLexer, idx: int): int {.inline.} =
-  ## Indent of the logical line containing idx (spaces only per §6.1).
+  ## Indent of the logical line containing idx (spaces only per §6.1). The
+  ## sole caller passes the lexer cursor, so the result is cached by line
+  ## number: mid-line tokens reuse it instead of rescanning the line prefix.
   if idx < 0 or idx >= l.len: return 0
+  if idx == l.pos and l.indentLine == l.line:
+    return l.indentVal
   var start = idx
   while start > 0 and l.charAt(start - 1) notin {'\n', '\r'}:
     dec start
@@ -242,6 +254,10 @@ proc lineIndentAt(l: var YamlLexer, idx: int): int {.inline.} =
     inc result
     inc i
   # tabs: not counted as indent (would be validated elsewhere)
+  if idx == l.pos:
+    l.indentLine = l.line
+    l.indentVal = result
+    l.indentStart = start
 
 proc skipWhitespace(l: var YamlLexer, wsBeforeToken: var int): int =
   # Skip whitespace/newlines per §5.4 (§6.1 tabs forbidden as indent but allowed between tokens)
@@ -284,17 +300,45 @@ proc readIdentifier(l: var YamlLexer): string =
   # Read an unquoted identifier (e.g. for keys or unquoted values).
   # `~` is a plain-scalar char mid-token (only a lone `~` is null).
   # Bytes >= 0x80 continue UTF-8 sequences byte-wise (e.g. `café`, `日本語`).
-  while l.current in {'a'..'z', 'A'..'Z', '0'..'9', '_', '-', '/', '.', '~'} or
-      l.current >= '\x80':
-    result.add(l.current)
-    advance(l)
+  # Scanned as one slice instead of per-char adds. Identifiers never contain
+  # a line break, so column advancement is a simple offset.
+  let start = l.pos
+  var i = start
+  while i < l.len:
+    let c = l.input[i]
+    if c in {'a'..'z', 'A'..'Z', '0'..'9', '_', '-', '/', '.', '~'} or
+        c >= '\x80':
+      inc i
+    else:
+      break
+  if i > start:
+    result = l.input[start ..< i]
+    l.pos = i
+    l.col += i - start
+    if i >= l.len:
+      l.current = '\0'
+      dec l.col # matches advance(): no column increment past the last char
+    else:
+      l.current = l.input[i]
 
 proc readComment(l: var YamlLexer): string =
   # Read from '#' to end of line (excluding newline)
   advance(l) # skip '#'
-  while l.current notin {'\0', '\n', '\r'}:
-    result.add(l.current)
-    advance(l)
+  let start = l.pos
+  var i = start
+  while i < l.len and l.input[i] notin {'\n', '\r'}:
+    inc i
+  if i > start:
+    result = l.input[start ..< i]
+    l.pos = i
+    l.col += i - start
+    if i >= l.len:
+      l.current = '\0'
+      dec l.col # matches advance(): no column increment past the last char
+    else:
+      l.current = l.input[i]
+  else:
+    l.current = if l.pos < l.len: l.input[l.pos] else: '\0'
 
 proc hexVal(c: char): int =
   case c
@@ -728,18 +772,6 @@ proc tokenText(t: YamlToken): string =
   of ytkIdentifier, ytkString, ytkFloat, ytkInteger: t.value
   else: $t.kind
 
-const tokens = {
-  ':': ytkColon,
-  ',': ytkComma,
-  '-': ytkDash,
-  '[': ytkLB,
-  ']': ytkRB,
-  '{': ytkLC,
-  '}': ytkRC,
-  '|': ytkPipe,
-  '>': ytkGT,
-}.toTable
-
 proc isAnchorChar(c: char): bool =
   c in {'a'..'z','A'..'Z','0'..'9','_','-'}
 
@@ -784,11 +816,14 @@ proc nextToken*(p: var YamlParser): YamlToken =
   result.indent = lineIndent
   result.wsno = wsBefore
 
-  if p.options != nil and p.options.strictTabs:
-    var start = result.pos
-    while start > 0 and p.lex.charAt(start - 1) notin {'\n', '\r'}:
-      dec start
-    var i = start
+  # Tabs can only appear in a line's leading whitespace run, so check each
+  # line once (from the cached line start) instead of rescanning per token.
+  # A rewound line was already checked when first lexed, and a tab indent
+  # would have raised then.
+  if p.options != nil and p.options.strictTabs and p.lex.current != '\0' and
+      result.line != p.lex.tabsLine:
+    p.lex.tabsLine = result.line
+    var i = p.lex.indentStart
     while i < p.lex.len and p.lex.charAt(i) in {' ', '\t'}:
       if p.lex.charAt(i) == '\t':
         p.lex.error(errorTabIndent)
@@ -831,7 +866,13 @@ proc nextToken*(p: var YamlParser): YamlToken =
     advance(p.lex)
     return
   of ':', ',', '[', ']', '{', '}':
-    result.kind = tokens[p.lex.current]
+    result.kind = case p.lex.current
+      of ':': ytkColon
+      of ',': ytkComma
+      of '[': ytkLB
+      of ']': ytkRB
+      of '{': ytkLC
+      else: ytkRC
     advance(p.lex)
   of '%':
     # A `%` is a directive indicator only in column 0 (§6.4). Elsewhere it is
@@ -1268,35 +1309,75 @@ proc stripUnderscores(s: string): string =
     if c != '_': result.add(c)
 
 proc parseYamlInt(s: string): int64 =
-  var t = s.stripUnderscores()
-  var sign = 1
-  if t.len > 0 and t[0] == '+':
-    t = t[1..^1]
-  elif t.len > 0 and t[0] == '-':
+  if '_' in s:
+    var t = s.stripUnderscores()
+    var sign = 1
+    if t.len > 0 and t[0] == '+':
+      t = t[1..^1]
+    elif t.len > 0 and t[0] == '-':
+      sign = -1
+      t = t[1..^1]
+    if t.len >= 2 and t[0] == '0' and t[1] in {'x','X'}:
+      # hex
+      var v: int64 = 0
+      for c in t[2..^1]:
+        v = v shl 4 or hexVal(c)
+      return v * sign
+    elif t.len >= 2 and t[0] == '0' and t[1] in {'o','O'}:
+      var v: int64 = 0
+      for c in t[2..^1]:
+        v = v shl 3 or (ord(c) - ord('0'))
+      return v * sign
+    else:
+      # decimal
+      return parseInt((if sign == -1: "-" else: "") & t)
+  # Fast path: no copying or slicing. Decimal goes straight to parseInt,
+  # which handles the sign itself.
+  var start = 0
+  var sign: int64 = 1
+  if s.len > 0 and s[0] == '+':
+    start = 1
+  elif s.len > 0 and s[0] == '-':
     sign = -1
-    t = t[1..^1]
-  if t.len >= 2 and t[0] == '0' and t[1] in {'x','X'}:
-    # hex
+    start = 1
+  if s.len >= start + 2 and s[start] == '0' and s[start + 1] in {'x', 'X'}:
     var v: int64 = 0
-    for c in t[2..^1]:
-      v = v shl 4 or hexVal(c)
+    for i in start + 2 ..< s.len:
+      v = v shl 4 or hexVal(s[i])
     return v * sign
-  elif t.len >= 2 and t[0] == '0' and t[1] in {'o','O'}:
+  elif s.len >= start + 2 and s[start] == '0' and s[start + 1] in {'o', 'O'}:
     var v: int64 = 0
-    for c in t[2..^1]:
-      v = v shl 3 or (ord(c) - ord('0'))
+    for i in start + 2 ..< s.len:
+      v = v shl 3 or (ord(s[i]) - ord('0'))
     return v * sign
   else:
-    # decimal
-    return parseInt((if sign == -1: "-" else: "") & t)
+    return parseInt(s)
 
 proc parseYamlFloat(s: string): float64 =
-  var t = s.stripUnderscores()
-  let low = t.toLowerAscii()
-  if low == ".inf" or low == "+.inf": return 1.0/0.0
-  if low == "-.inf": return -1.0/0.0
-  if low == ".nan" or low == "+.nan" or low == "-.nan": return 0.0/0.0
-  return parseFloat(t)
+  if '_' in s:
+    var t = s.stripUnderscores()
+    let low = t.toLowerAscii()
+    if low == ".inf" or low == "+.inf": return 1.0/0.0
+    if low == "-.inf": return -1.0/0.0
+    if low == ".nan" or low == "+.nan" or low == "-.nan": return 0.0/0.0
+    return parseFloat(t)
+  # Fast path: recognise .inf/.nan in place instead of copying to lowercase.
+  var start = 0
+  var negative = false
+  if s.len > 0 and s[0] == '+':
+    start = 1
+  elif s.len > 0 and s[0] == '-':
+    start = 1
+    negative = true
+  if s.len - start == 4 and s[start] == '.':
+    let c1 = s[start + 1].toLowerAscii()
+    let c2 = s[start + 2].toLowerAscii()
+    let c3 = s[start + 3].toLowerAscii()
+    if c1 == 'i' and c2 == 'n' and c3 == 'f':
+      return if negative: -1.0/0.0 else: 1.0/0.0
+    if c1 == 'n' and c2 == 'a' and c3 == 'n':
+      return 0.0/0.0
+  return parseFloat(s)
 
 proc getScalarValue(t: YamlToken, opts: YamlOptions = nil): YamlNode =
   # Convert a scalar token to a YamlNode based on its kind (Core Schema
@@ -1369,7 +1450,7 @@ proc collectPlainLine(p: var YamlParser, inlineMode: bool, firstToken: YamlToken
   while p.curr.kind != ytkEOF and p.curr.line == firstLine:
     if stopsPlainScalar(p.curr, p.lex.input, inlineMode): break
     if count > 0 and p.curr.wsno > 0:
-      buf.add(repeat(' ', p.curr.wsno))
+      for _ in 0 ..< p.curr.wsno: buf.add(' ')
     let part = if p.curr.value.len > 0: p.curr.value else: tokenText(p.curr)
     buf.add(part)
     inc count
@@ -1427,7 +1508,7 @@ proc collectPlainKey(p: var YamlParser, inlineMode = false): string =
     if inlineMode and p.curr.kind in {ytkLB, ytkRC, ytkLC, ytkComma}: break
     if p.curr.kind == ytkDash: break
     if count > 0 and p.curr.wsno > 0:
-      buf.add(repeat(' ', p.curr.wsno))
+      for _ in 0 ..< p.curr.wsno: buf.add(' ')
     let part = if p.curr.value.len > 0: p.curr.value else: tokenText(p.curr)
     buf.add(part)
     inc count
@@ -1444,10 +1525,11 @@ proc parseBlockString(p: var YamlParser, parentIndent: int, folded: bool): YamlN
   advance(p) # consume the block-scalar token
 
 proc putMapping(result: var YAMLObject, p: var YamlParser, key: string, value: YamlNode) =
-  ## Inserts `key`, honouring `allowDuplicateKeys` (§3.2.1).
-  if result.hasKey(key):
-    if p.options != nil and not p.options.allowDuplicateKeys:
-      p.error(errorDuplicateKey % key)
+  ## Inserts `key`, honouring `allowDuplicateKeys` (§3.2.1). The duplicate
+  ## probe only runs when duplicates are rejected; the default path goes
+  ## straight to the single lookup inside `[]=`.
+  if p.options != nil and not p.options.allowDuplicateKeys and result.hasKey(key):
+    p.error(errorDuplicateKey % key)
   result[key] = value
 
 proc mergeInto(result: var YAMLObject, src: OrderedTableRef[string, YamlNode]) =
@@ -1935,15 +2017,23 @@ proc parseValue(p: var YamlParser, parentIndent: int): YamlNode =
     case p.curr.kind
     of ytkIdentifier, ytkString, ytkInteger, ytkFloat:
       # A key may span several tokens, so decide between a mapping and a
-      # scalar by collecting the key and rewinding if no `:` follows.
-      let save = p.snapshot()
+      # scalar by collecting the key and rewinding if no `:` follows. The
+      # mapping outcome is only possible in block context at an indent
+      # deeper than the parent node. In every other position (a same-line
+      # mapping value, a sequence item on the dash line, a flow node) the
+      # node is a scalar by construction, so skip the speculative collect
+      # and its re-lex entirely.
       let keyIndent = p.curr.indent
-      discard p.collectPlainKey()
-      if not inlineMode and p.curr.kind == ytkColon and keyIndent > parentIndent:
-        p.restore(save)
-        result = YamlNode(kind: yamlObject, objValue: parseMapping(p, keyIndent))
+      if not inlineMode and keyIndent > parentIndent:
+        let save = p.snapshot()
+        discard p.collectPlainKey()
+        if p.curr.kind == ytkColon:
+          p.restore(save)
+          result = YamlNode(kind: yamlObject, objValue: parseMapping(p, keyIndent))
+        else:
+          p.restore(save)
+          result = parsePlainUnquoted(p, inlineMode, parentIndent)
       else:
-        p.restore(save)
         result = parsePlainUnquoted(p, inlineMode, parentIndent)
     of ytkLB:
       result = parseInlineArray(p)
@@ -2105,8 +2195,12 @@ proc parseDocument(p: var YamlParser): YamlNode =
       # is not treated as a flow scalar (a root scalar may contain commas).
       # `p.prev` is dropped: after the rewind it still points at the token
       # before the document, and `parseValue` uses it to detect an empty value.
+      # The root anchor/tag loop above already consumed any node properties,
+      # so the scalar can be collected directly instead of re-entering
+      # `parseValue` (which would speculate on a mapping outcome that the
+      # collect above just ruled out).
       p.prev = nil
-      result = parseValue(p, 0)
+      result = parsePlainUnquoted(p, inlineMode = false, parentIndent = 0)
   of ytkBlockScalar:
     result = parseBlockString(p, p.curr.indent, folded = false)
   else:
