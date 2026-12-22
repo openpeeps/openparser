@@ -55,6 +55,12 @@ type
     pos*: int
     wsno*: int
     indent*: int
+    vpos*: int
+      ## For `ytkIdentifier` tokens: start of the token text in the lexer
+      ## input. Such tokens carry no owned `value` string; read the text
+      ## with `tokText`. `vlen` is the text length. Other kinds always use
+      ## `value` (`vlen` stays 0).
+    vlen*: int
 
   YamlLexer* = object
     ## Performs lexical analysis on a YAML input string,
@@ -296,12 +302,13 @@ proc skipWhitespace(l: var YamlLexer, wsBeforeToken: var int): int =
     return 0
   result = lineIndentAt(l, l.pos)
 
-proc readIdentifier(l: var YamlLexer): string =
-  # Read an unquoted identifier (e.g. for keys or unquoted values).
+proc scanIdentifierEnd(l: var YamlLexer): int =
+  ## Advances past an unquoted identifier (e.g. for keys or unquoted values)
+  ## and returns the end index, without allocating the text.
   # `~` is a plain-scalar char mid-token (only a lone `~` is null).
   # Bytes >= 0x80 continue UTF-8 sequences byte-wise (e.g. `café`, `日本語`).
-  # Scanned as one slice instead of per-char adds. Identifiers never contain
-  # a line break, so column advancement is a simple offset.
+  # Identifiers never contain a line break, so column advancement is a
+  # simple offset.
   let start = l.pos
   var i = start
   while i < l.len:
@@ -312,7 +319,6 @@ proc readIdentifier(l: var YamlLexer): string =
     else:
       break
   if i > start:
-    result = l.input[start ..< i]
     l.pos = i
     l.col += i - start
     if i >= l.len:
@@ -320,6 +326,13 @@ proc readIdentifier(l: var YamlLexer): string =
       dec l.col # matches advance(): no column increment past the last char
     else:
       l.current = l.input[i]
+  result = i
+
+proc readIdentifier(l: var YamlLexer): string =
+  let start = l.pos
+  let i = l.scanIdentifierEnd()
+  if i > start:
+    result = l.input[start ..< i]
 
 proc readComment(l: var YamlLexer): string =
   # Read from '#' to end of line (excluding newline)
@@ -767,10 +780,26 @@ proc readBlockScalar(l: var YamlLexer, folded: bool): string =
   # strip: nothing appended
   result = outStr
 
-proc tokenText(t: YamlToken): string =
-  case t.kind
-  of ytkIdentifier, ytkString, ytkFloat, ytkInteger: t.value
-  else: $t.kind
+proc tokText(input: string, t: YamlToken): string {.inline.} =
+  ## Text of a token: the raw input slice for identifier tokens (which carry
+  ## no owned string), the owned value otherwise, falling back to the kind
+  ## spelling for punctuation tokens with no value.
+  if t.kind == ytkIdentifier and t.vlen > 0:
+    result = input[t.vpos ..< t.vpos + t.vlen]
+  elif t.value.len > 0 or t.kind == ytkString:
+    result = t.value
+  else:
+    result = $t.kind
+
+proc tokEq(input: string, t: YamlToken, s: string): bool {.inline.} =
+  ## Whether the token text equals `s`, without materializing the slice.
+  if t.kind == ytkIdentifier and t.vlen > 0:
+    if t.vlen != s.len: return false
+    for i in 0 ..< s.len:
+      if input[t.vpos + i] != s[i]: return false
+    true
+  else:
+    tokText(input, t) == s
 
 proc isAnchorChar(c: char): bool =
   c in {'a'..'z','A'..'Z','0'..'9','_','-'}
@@ -888,9 +917,10 @@ proc nextToken*(p: var YamlParser): YamlToken =
       return
     else:
       result.kind = ytkIdentifier
-      result.value = "%"
+      result.vpos = result.pos
       advance(p.lex)
-      result.value.add(p.lex.readIdentifier())
+      discard p.lex.scanIdentifierEnd()
+      result.vlen = p.lex.pos - result.pos
       return
   of '&':
     # An `&` opens an anchor only at the start of a node with a name
@@ -900,9 +930,10 @@ proc nextToken*(p: var YamlParser): YamlToken =
     if (not p.lex.atScalarStart()) or p.continuesPlain() or
         p.lex.charAt(p.lex.pos + 1) in {' ', '\t', '\n', '\r', '\0'}:
       result.kind = ytkIdentifier
-      result.value = "&"
+      result.vpos = result.pos
       advance(p.lex)
-      result.value.add(p.lex.readIdentifier())
+      discard p.lex.scanIdentifierEnd()
+      result.vlen = p.lex.pos - result.pos
       return
     result.kind = ytkAnchor
     advance(p.lex)
@@ -919,9 +950,10 @@ proc nextToken*(p: var YamlParser): YamlToken =
     if (not p.lex.atScalarStart()) or p.continuesPlain() or
         p.lex.charAt(p.lex.pos + 1) in {' ', '\t', '\n', '\r', '\0'}:
       result.kind = ytkIdentifier
-      result.value = "*"
+      result.vpos = result.pos
       advance(p.lex)
-      result.value.add(p.lex.readIdentifier())
+      discard p.lex.scanIdentifierEnd()
+      result.vlen = p.lex.pos - result.pos
       return
     result.kind = ytkAlias
     advance(p.lex)
@@ -978,10 +1010,11 @@ proc nextToken*(p: var YamlParser): YamlToken =
     else:
       # fallback to identifier starting with '?'
       result.kind = ytkIdentifier
-      result.value = "?"
+      result.vpos = result.pos
       advance(p.lex)
       # consume rest of plain? treat as identifier
-      result.value.add(p.lex.readIdentifier())
+      discard p.lex.scanIdentifierEnd()
+      result.vlen = p.lex.pos - result.pos
       return
   of '-', '0'..'9', '+', '.':
     # distinguish dash vs number: number if digit, or sign+digit/.inf, or .inf/.nan
@@ -1032,9 +1065,10 @@ proc nextToken*(p: var YamlParser): YamlToken =
         # be a document-end marker here (`...` is lexed earlier at line 561).
         if p.lex.current == '.':
           result.kind = ytkIdentifier
-          result.value = "."
+          result.vpos = result.pos
           advance(p.lex)
-          result.value.add(p.lex.readIdentifier())
+          discard p.lex.scanIdentifierEnd()
+          result.vlen = p.lex.pos - result.pos
           return
         # single char fallback
         result.kind = ytkString
@@ -1049,9 +1083,10 @@ proc nextToken*(p: var YamlParser): YamlToken =
         advance(p.lex)
       else:
         result.kind = ytkIdentifier
-        result.value = "-"
+        result.vpos = result.pos
         advance(p.lex)
-        result.value.add(p.lex.readIdentifier())
+        discard p.lex.scanIdentifierEnd()
+        result.vlen = p.lex.pos - result.pos
       return
     else:
       # digit start
@@ -1090,17 +1125,21 @@ proc nextToken*(p: var YamlParser): YamlToken =
     let afterTilde = p.lex.charAt(p.lex.pos + 1)
     if afterTilde in {' ', '\t', '\n', '\r', '\0', ',', ']', '}'}:
       result.kind = ytkIdentifier
-      result.value = "~"
+      result.vpos = result.pos
+      result.vlen = 1
       advance(p.lex)
     else:
       result.kind = ytkIdentifier
-      result.value = "~"
+      result.vpos = result.pos
       advance(p.lex)
-      result.value.add(p.lex.readIdentifier())
+      discard p.lex.scanIdentifierEnd()
+      result.vlen = p.lex.pos - result.pos
     return
   of 'a'..'z', 'A'..'Z', '_', '/':
     result.kind = ytkIdentifier
-    result.value = p.lex.readIdentifier()
+    result.vpos = result.pos
+    discard p.lex.scanIdentifierEnd()
+    result.vlen = p.lex.pos - result.pos
   of '#':
     # comment only if preceded by space/break/start per §6.6
     # Since we filtered docs, check wsBefore>0 or atLineStart. If not, treat as plain char.
@@ -1110,14 +1149,17 @@ proc nextToken*(p: var YamlParser): YamlToken =
     else:
       # '#' inside plain scalar
       result.kind = ytkIdentifier
-      result.value = "#"
+      result.vpos = result.pos
       advance(p.lex)
-      result.value.add(p.lex.readIdentifier())
+      discard p.lex.scanIdentifierEnd()
+      result.vlen = p.lex.pos - result.pos
   else:
     if p.lex.current >= '\x80':
       # unquoted unicode plain scalar (e.g. `café`, `日本語`)
       result.kind = ytkIdentifier
-      result.value = p.lex.readIdentifier()
+      result.vpos = result.pos
+      discard p.lex.scanIdentifierEnd()
+      result.vlen = p.lex.pos - result.pos
       return
     if p.lex.current.ord < 32 and p.lex.current notin {'\t','\n','\r'}:
       p.lex.error(unexpectedChar % ("\\x" & p.lex.current.ord.toHex(2)))
@@ -1379,12 +1421,16 @@ proc parseYamlFloat(s: string): float64 =
       return 0.0/0.0
   return parseFloat(s)
 
-proc getScalarValue(t: YamlToken, opts: YamlOptions = nil): YamlNode =
+proc getScalarValue(input: string, t: YamlToken, opts: YamlOptions = nil,
+                    stealValue = false): YamlNode =
   # Convert a scalar token to a YamlNode based on its kind (Core Schema
   # §10.3.2). `opts.allowYaml11Booleans` widens the boolean/null resolution
   # set to the YAML 1.1 rules. Quoted scalars are never resolved (§7.3.3).
+  # `stealValue` moves the token's owned string into the node instead of
+  # copying it (slice tokens have no owned string and are materialized);
+  # only callers that discard the token right after may set it.
   if t.kind != ytkString and opts != nil and opts.allowYaml11Booleans:
-    let low = t.value.toLowerAscii
+    let low = tokText(input, t).toLowerAscii()
     if low in ["true", "yes", "y", "on"]:
       return YamlNode(kind: yamlBoolean, boolValue: true)
     if low in ["false", "no", "n", "off"]:
@@ -1393,27 +1439,35 @@ proc getScalarValue(t: YamlToken, opts: YamlOptions = nil): YamlNode =
       return YamlNode(kind: yamlNull)
   case t.kind
   of ytkString:
-    result = YamlNode(kind: yamlString, strValue: t.value)
+    result = YamlNode(kind: yamlString,
+      strValue: (if stealValue: move(t.value) else: tokText(input, t)))
   of ytkFloat:
     try:
-      result = YamlNode(kind: yamlFloat, floatValue: parseYamlFloat(t.value))
+      result = YamlNode(kind: yamlFloat, floatValue: parseYamlFloat(tokText(input, t)))
     except ValueError:
       # fallback to string if malformed
-      result = YamlNode(kind: yamlString, strValue: t.value)
+      result = YamlNode(kind: yamlString,
+        strValue: (if stealValue and t.vlen == 0: move(t.value) else: tokText(input, t)))
   of ytkInteger:
     try:
-      result = YamlNode(kind: yamlInteger, intValue: parseYamlInt(t.value))
+      result = YamlNode(kind: yamlInteger, intValue: parseYamlInt(tokText(input, t)))
     except ValueError:
-      result = YamlNode(kind: yamlString, strValue: t.value)
+      result = YamlNode(kind: yamlString,
+        strValue: (if stealValue and t.vlen == 0: move(t.value) else: tokText(input, t)))
   of ytkIdentifier:
     # Core Schema (§10.3.2): the null, bool and float forms below are matched
     # with the exact case alternatives the spec lists, so `True` and `NULL`
     # resolve while `yes`/`no`/`on`/`off` stay strings.
-    case t.value
-    of "null", "Null", "NULL", "~": result = newYamlNull()
-    of "true", "True", "TRUE": result = YamlNode(kind: yamlBoolean, boolValue: true)
-    of "false", "False", "FALSE": result = YamlNode(kind: yamlBoolean, boolValue: false)
-    else: result = YamlNode(kind: yamlString, strValue: t.value)
+    if tokEq(input, t, "null") or tokEq(input, t, "Null") or
+        tokEq(input, t, "NULL") or tokEq(input, t, "~"):
+      result = newYamlNull()
+    elif tokEq(input, t, "true") or tokEq(input, t, "True") or tokEq(input, t, "TRUE"):
+      result = YamlNode(kind: yamlBoolean, boolValue: true)
+    elif tokEq(input, t, "false") or tokEq(input, t, "False") or tokEq(input, t, "FALSE"):
+      result = YamlNode(kind: yamlBoolean, boolValue: false)
+    else:
+      result = YamlNode(kind: yamlString,
+        strValue: (if stealValue and t.vlen == 0: move(t.value) else: tokText(input, t)))
   else:
     raise newException(ValueError, "Expected scalar token")
 
@@ -1444,18 +1498,48 @@ proc collectPlainLine(p: var YamlParser, inlineMode: bool, firstToken: YamlToken
   ## Returns the joined text and the number of tokens consumed.
   # The line is captured by value: `YamlToken` is a ref and the parser's
   # lookahead may recycle it while this loop advances.
+  #
+  # While every token is raw text (its span in the input equals its text)
+  # and the gaps between tokens are spaces only, the joined text is exactly
+  # the input span, so it is sliced once at the end instead of appending
+  # per token. Any other token (quoted strings hold processed text) or a
+  # tab in a gap switches to the per-token buffer path, seeded with the
+  # span prefix collected so far.
   let firstLine = firstToken.line
   var count = 0
   var buf = ""
+  let spanStart = firstToken.pos
+  var spanEnd = spanStart
+  var spanOk = true
   while p.curr.kind != ytkEOF and p.curr.line == firstLine:
     if stopsPlainScalar(p.curr, p.lex.input, inlineMode): break
-    if count > 0 and p.curr.wsno > 0:
-      for _ in 0 ..< p.curr.wsno: buf.add(' ')
-    let part = if p.curr.value.len > 0: p.curr.value else: tokenText(p.curr)
-    buf.add(part)
+    if spanOk:
+      let k = p.curr.kind
+      if k notin {ytkIdentifier, ytkInteger, ytkFloat, ytkColon, ytkComma, ytkDash}:
+        spanOk = false
+      else:
+        var j = spanEnd
+        while j < p.curr.pos and p.lex.input[j] == ' ':
+          inc j
+        if j < p.curr.pos:
+          spanOk = false
+        else:
+          spanEnd = p.curr.pos +
+            (if k == ytkIdentifier and p.curr.vlen > 0: p.curr.vlen
+             elif k in {ytkColon, ytkComma, ytkDash}: 1
+             else: p.curr.value.len)
+    if not spanOk and buf.len == 0 and count > 0:
+      buf = p.lex.input[spanStart ..< spanEnd]
+    if not spanOk:
+      if count > 0 and p.curr.wsno > 0:
+        for _ in 0 ..< p.curr.wsno: buf.add(' ')
+      buf.add(tokText(p.lex.input, p.curr))
     inc count
     advance(p)
-  result = (buf, count)
+  if spanOk and count > 0:
+    result = (p.lex.input[spanStart ..< spanEnd], count)
+  else:
+    result = (buf, count)
 
 proc plainCanContinue(p: var YamlParser, parentIndent: int): bool =
   ## True when the current token continues a plain scalar on a following line
@@ -1474,6 +1558,28 @@ proc parsePlainUnquoted(p: var YamlParser, inlineMode = false, parentIndent = -1
   ## Parses a plain scalar (§7.3.3), folding continuation lines that are more
   ## indented than `parentIndent` into single spaces.
   let firstTok = p.curr
+  # Single-token peek: when the lookahead token already ends the scalar on
+  # this line and no continuation fold can follow, the value is this token
+  # alone. Consume it directly instead of building (and discarding) the
+  # line buffer just to compare against the token text below. Folding can
+  # only extend the scalar when the next token sits on a following,
+  # more-indented line and could itself start a plain continuation; every
+  # other stopping shape provably leaves the single-token result unchanged
+  # (a same-line stopper yields a zero-token continuation collect).
+  if firstTok.kind in {ytkIdentifier, ytkString, ytkInteger, ytkFloat}:
+    let nxt = p.next
+    var single = nxt.kind == ytkEOF or nxt.line != firstTok.line or
+      stopsPlainScalar(nxt, p.lex.input, inlineMode)
+    if single and not inlineMode and parentIndent >= 0 and
+        nxt.line != firstTok.line and nxt.kind != ytkEOF and
+        not isStructuralToken(nxt.kind) and
+        nxt.kind notin {ytkLB, ytkLC, ytkDash} and
+        nxt.indent > parentIndent and
+        not stopsPlainScalar(nxt, p.lex.input, inlineMode):
+      single = false
+    if single:
+      advance(p) # consume the single token
+      return getScalarValue(p.lex.input, firstTok, p.options, stealValue = true)
   let (firstLine, firstCount) = p.collectPlainLine(inlineMode, firstTok)
   var buf = firstLine
 
@@ -1488,15 +1594,32 @@ proc parsePlainUnquoted(p: var YamlParser, inlineMode = false, parentIndent = -1
       # `firstCount` stays put so a single-token value is still coerced below.
       if firstCount == 0: break
 
-  if firstCount == 1 and buf == firstTok.value:
+  if firstCount == 1 and tokEq(p.lex.input, firstTok, buf):
     # A single token still gets Core Schema coercion (bool/int/float/null).
-    result = getScalarValue(firstTok, p.options)
+    # The token is behind the parser window by now and no snapshot can
+    # reference it (speculative callers restore before collecting), so an
+    # owned string can move into the node instead of copying.
+    result = getScalarValue(p.lex.input, firstTok, p.options, stealValue = true)
   else:
     result = YamlNode(kind: yamlString, strValue: buf)
 
-proc collectPlainKey(p: var YamlParser, inlineMode = false): string =
+proc collectPlainKey(p: var YamlParser, inlineMode = false,
+                     takeValue = false): string =
   ## Collects a plain or quoted mapping key, which may span several tokens and
   ## is terminated by `:` followed by a space (§7.3.3).
+  ##
+  ## `takeValue` moves a single-token key's string out of its token instead
+  ## of copying it. Only callers with no live snapshot referencing that token
+  ## may set it; speculative callers (which rewind and reuse the token
+  ## window) must leave it false.
+  if p.curr.kind in {ytkIdentifier, ytkString, ytkInteger, ytkFloat} and
+      p.next.kind == ytkColon and (p.curr.value.len > 0 or p.curr.vlen > 0):
+    # Single-token key: the loop below would build the same text through a
+    # buffer and stop at the colon one advance later.
+    result = if takeValue and p.curr.vlen == 0: move(p.curr.value)
+             else: tokText(p.lex.input, p.curr)
+    advance(p)
+    return
   ##
   ## Flow indicators (`[`, `]`, `{`, `}`, `,`) only end a key in a flow
   ## context; a block key like `/users/{id}` contains them literally.
@@ -1509,7 +1632,7 @@ proc collectPlainKey(p: var YamlParser, inlineMode = false): string =
     if p.curr.kind == ytkDash: break
     if count > 0 and p.curr.wsno > 0:
       for _ in 0 ..< p.curr.wsno: buf.add(' ')
-    let part = if p.curr.value.len > 0: p.curr.value else: tokenText(p.curr)
+    let part = tokText(p.lex.input, p.curr)
     buf.add(part)
     inc count
     advance(p)
@@ -1521,7 +1644,8 @@ proc parseBlockString(p: var YamlParser, parentIndent: int, folded: bool): YamlN
   ## `folded` is accepted for call-site compatibility; the lexer already
   ## folded the content when the indicator was `>`.
   discard folded
-  result = YamlNode(kind: yamlString, strValue: p.curr.value)
+  # The token is consumed immediately below, so its string moves to the node.
+  result = YamlNode(kind: yamlString, strValue: move(p.curr.value))
   advance(p) # consume the block-scalar token
 
 proc putMapping(result: var YAMLObject, p: var YamlParser, key: string, value: YamlNode) =
@@ -1650,7 +1774,7 @@ proc parseInlineObject(p: var YamlParser): YamlNode =
       else:
         obj.putMapping(p, "", parseValue(p, -1))
     elif p.curr.kind in {ytkIdentifier, ytkString, ytkInteger, ytkFloat}:
-      key = p.collectPlainKey(inlineMode = true)
+      key = p.collectPlainKey(inlineMode = true, takeValue = true)
       if p.curr.kind != ytkColon:
         p.error(unexpectedTokenExpected % [$p.curr.kind, $ytkColon])
       advance(p)
@@ -1868,7 +1992,7 @@ proc parseMapping(p: var YamlParser, indent: int): YAMLObject =
     if p.curr.kind notin {ytkIdentifier, ytkString, ytkInteger, ytkFloat}:
       break
 
-    let key = p.collectPlainKey()
+    let key = p.collectPlainKey(takeValue = true)
     if p.curr.kind != ytkColon:
       if p.curr.kind == ytkEOF:
         result.putMapping(p, key, newYamlNull())
@@ -2740,8 +2864,8 @@ proc parseHook*[T: distinct](p: var YamlParser, v: var T)
 proc parseHook*[T](p: var YamlParser, v: var CritBitTree[T])
 proc parseHook*[T](p: var YamlParser, v: var Option[T])
 
-template isYamlNullToken(tok: YamlToken): bool =
-  tok.kind == ytkIdentifier and (tok.value == "null" or tok.value == "~")
+template isYamlNullToken(tok: YamlToken, inp: string): bool =
+  tok.kind == ytkIdentifier and (tokEq(inp, tok, "null") or tokEq(inp, tok, "~"))
 
 template parseYamlMappingPairs*(body: untyped) {.dirty.} =
   ## Iterates YAML mapping entries for both:
@@ -2761,7 +2885,7 @@ template parseYamlMappingPairs*(body: untyped) {.dirty.} =
         dec p.flowDepth
         p.error(unexpectedTokenExpected % [$p.curr.kind, "mapping key"])
 
-      let key {.inject.} = p.curr.value
+      let key {.inject.} = tokText(p.lex.input, p.curr)
       let yamlMapIndent {.inject.} = -1
       p.advance()
 
@@ -2799,12 +2923,12 @@ template parseYamlMappingPairs*(body: untyped) {.dirty.} =
     # continuation indent (e.g. 4), and the loop continues correctly
     while p.curr.kind in {ytkIdentifier, ytkString, ytkInteger, ytkFloat} and
         p.curr.indent == effectiveIndent:
-      let key {.inject.} = p.curr.value
+      let key {.inject.} = tokText(p.lex.input, p.curr)
       p.advance()
 
       if p.curr.kind != ytkColon:
         if p.curr.kind == ytkIdentifier:
-          p.error(unexpectedTokenExpected % [p.curr.value, $ytkColon])
+          p.error(unexpectedTokenExpected % [tokText(p.lex.input, p.curr), $ytkColon])
         else:
           p.error(unexpectedTokenExpected % [$p.curr.kind, $ytkColon])
       p.advance()
@@ -2843,7 +2967,7 @@ proc parseHook*[T](p: var YamlParser, v: var Option[T]) =
   # Parse an `Option[T]` field.
   # - `null` / `~` / EOF = `none(T)`
   # - any other value    = `some(innerValue)`
-  if p.curr.kind == ytkEOF or isYamlNullToken(p.curr):
+  if p.curr.kind == ytkEOF or isYamlNullToken(p.curr, p.lex.input):
     v = none(T)
     if p.curr.kind != ytkEOF:
       p.advance()
@@ -2854,7 +2978,7 @@ proc parseHook*[T](p: var YamlParser, v: var Option[T]) =
 
 proc parseHook*(p: var YamlParser, v: var string) =
   ## A hook to parse string fields (with anchor/alias/tag support)
-  if isYamlNullToken(p.curr):
+  if isYamlNullToken(p.curr, p.lex.input):
     # An unquoted `null` or `~` is a null scalar, not the four letters "null".
     # A quoted `"null"` arrives as ytkString and is kept verbatim.
     v = ""
@@ -2924,7 +3048,7 @@ proc parseHook*(p: var YamlParser, v: var string) =
       if p.curr.kind == ytkDash:
         p.error(unexpectedTokenExpected % [$p.curr.kind, "string scalar"])
       if (p.curr.kind in {ytkIdentifier, ytkString}) and p.next.kind == ytkColon:
-        p.error(unexpectedTokenExpected % [p.curr.value, "string scalar"])
+        p.error(unexpectedTokenExpected % [tokText(p.lex.input, p.curr), "string scalar"])
       if p.curr.kind in {ytkLB, ytkLC}:
         p.error(unexpectedTokenExpected % [$p.curr.kind, "string scalar"])
       # Otherwise fall through and collect the indented plain line(s).
@@ -2940,7 +3064,7 @@ proc parseHook*(p: var YamlParser, v: var bool) =
     v = false
     return
   if p.curr.kind == ytkIdentifier and
-      (p.curr.value == "null" or p.curr.value == "~"):
+      (tokEq(p.lex.input, p.curr, "null") or tokEq(p.lex.input, p.curr, "~")):
     v = false
     p.advance()
     return
@@ -2957,7 +3081,7 @@ proc parseHook*(p: var YamlParser, v: var bool) =
   var hasAnchor = false
   while p.curr.kind == ytkAnchor:
     anchorName = p.curr.value; hasAnchor = true; p.advance()
-  v = p.curr.value.parseBool()
+  v = tokText(p.lex.input, p.curr).parseBool()
   if hasAnchor:
     p.anchors[anchorName] = YamlNode(kind: yamlBoolean, boolValue: v)
   p.advance()
@@ -2969,7 +3093,7 @@ proc parseHook*[T: float|float32|float64](p: var YamlParser, v: var T) =
     v = T(0)
     return
   if p.curr.kind == ytkIdentifier and
-      (p.curr.value == "null" or p.curr.value == "~"):
+      (tokEq(p.lex.input, p.curr, "null") or tokEq(p.lex.input, p.curr, "~")):
     v = T(0)
     p.advance()
     return
@@ -2987,7 +3111,7 @@ proc parseHook*[T: float|float32|float64](p: var YamlParser, v: var T) =
   var hasAnchor = false
   while p.curr.kind == ytkAnchor:
     anchorName = p.curr.value; hasAnchor = true; p.advance()
-  v = T(parseYamlFloat(p.curr.value))
+  v = T(parseYamlFloat(tokText(p.lex.input, p.curr)))
   if hasAnchor:
     p.anchors[anchorName] = YamlNode(kind: yamlFloat, floatValue: float64(v))
   p.advance()
@@ -2999,7 +3123,7 @@ proc parseHook*[T: Integers](p: var YamlParser, v: var T) =
     v = 0
     return
   if p.curr.kind == ytkIdentifier and
-      (p.curr.value == "null" or p.curr.value == "~"):
+      (tokEq(p.lex.input, p.curr, "null") or tokEq(p.lex.input, p.curr, "~")):
     v = 0
     p.advance()
     return
@@ -3017,7 +3141,7 @@ proc parseHook*[T: Integers](p: var YamlParser, v: var T) =
   var hasAnchor = false
   while p.curr.kind == ytkAnchor:
     anchorName = p.curr.value; hasAnchor = true; p.advance()
-  v = cast[v.type](parseYamlInt(p.curr.value))
+  v = cast[v.type](parseYamlInt(tokText(p.lex.input, p.curr)))
   if hasAnchor:
     p.anchors[anchorName] = YamlNode(kind: yamlInteger, intValue: int64(v))
   p.advance()
@@ -3031,7 +3155,7 @@ proc parseHook*[T: distinct](p: var YamlParser, v: var T) =
 proc parseHook*[T: enum](p: var YamlParser, v: var T) =
   ## A hook to parse enum fields
   if p.curr.kind == ytkString or p.curr.kind == ytkIdentifier:
-    let enumStr = p.curr.value
+    let enumStr = tokText(p.lex.input, p.curr)
     # Fallback: try parseEnum which matches field names
     try:
       v = strutils.parseEnum[T](enumStr)
@@ -3227,7 +3351,7 @@ proc parseHook*[T: tuple](p: var YamlParser, v: var T) =
 proc parseHook*[K: string, V](p: var YamlParser, v: var AnyTable[K, V]) =
   ## Parse YAML mapping into Table/OrderedTable and ref variants.
   when v is TableRef[K, V] or v is OrderedTableRef[K, V]:
-    if isYamlNullToken(p.curr):
+    if isYamlNullToken(p.curr, p.lex.input):
       v = nil
       p.advance()
       return
@@ -3237,7 +3361,7 @@ proc parseHook*[K: string, V](p: var YamlParser, v: var AnyTable[K, V]) =
     else:
       if v.isNil: v = newOrderedTable[K, V]() else: v[].clear()
   else:
-    if isYamlNullToken(p.curr):
+    if isYamlNullToken(p.curr, p.lex.input):
       when v is Table[K, V]:
         v = initTable[K, V]()
       else:
@@ -3257,7 +3381,7 @@ proc parseHook*[K: string, V](p: var YamlParser, v: var AnyTable[K, V]) =
 
 proc parseHook*[T](p: var YamlParser, v: var CritBitTree[T]) =
   ## Parse YAML mapping into CritBitTree[T] (string-keyed).
-  if isYamlNullToken(p.curr):
+  if isYamlNullToken(p.curr, p.lex.input):
     when compiles(v.clear()):
       v.clear()
     else:
@@ -3334,7 +3458,7 @@ proc parseHook*(p: var YamlParser, v: var JsonNode) =
 
 proc parseHook*[T: ref object](p: var YamlParser, v: var T) =
   ## A hook to parse ref object fields
-  if isYamlNullToken(p.curr):
+  if isYamlNullToken(p.curr, p.lex.input):
     v = nil
     p.advance()
   else:
