@@ -61,6 +61,10 @@ type
       ## with `tokText`. `vlen` is the text length. Other kinds always use
       ## `value` (`vlen` stays 0).
     vlen*: int
+    id*: int
+      ## Monotonic per-parser sequence number, assigned when the token is
+      ## lexed. Object identity cannot be used for progress checks once
+      ## token objects are recycled through the parser pool.
 
   YamlLexer* = object
     ## Performs lexical analysis on a YAML input string,
@@ -135,6 +139,17 @@ type
     flowEndLine*: int
       ## Line of the `]`/`}` that closed the flow collection most recently
       ## parsed, used to reject trailing content after it.
+    pool: seq[YamlToken]
+      ## Recycled token objects, reused by `nextToken` when no snapshot is
+      ## live. See `advance` for the recycling rules.
+    snapDepth: int
+      ## Number of live snapshots. Pooling is suspended while this is
+      ## nonzero so snapshot token windows stay intact.
+    tokSeq: int
+    pinned: YamlToken
+      ## Token that must not be recycled yet because a caller still holds
+      ## it across advances (currently only `parsePlainUnquoted`'s first
+      ## token in its fallback collect path).
 
   YamlOptions* = ref object
     ## Options controlling YAML parsing strictness and extensions
@@ -838,7 +853,16 @@ proc nextToken*(p: var YamlParser): YamlToken =
   var wsBefore = 0
   let lineIndent = skipWhitespace(p.lex, wsBefore)
 
-  result = YamlToken()
+  if p.snapDepth == 0 and p.pool.len > 0:
+    result = p.pool.pop()
+    result.kind = ytkEOF
+    result.value = ""
+    result.vpos = 0
+    result.vlen = 0
+  else:
+    result = YamlToken()
+  inc p.tokSeq
+  result.id = p.tokSeq
   result.line = p.lex.line
   result.col = p.lex.col
   result.pos = p.lex.pos
@@ -1301,12 +1325,23 @@ proc getValue*(v: YamlNode): string =
   of yamlArray: "[...]"
 
 proc advance*(p: var YamlParser) =
-  ## Move to the next token, skipping comments
+  ## Move to the next token, skipping comments. Tokens leaving the window
+  ## are returned to the pool for reuse by `nextToken`, but only while no
+  ## snapshot is live and the token is not pinned: a snapshot holds refs
+  ## to its window tokens, and a pinned token is still read by a caller
+  ## holding it across advances.
+  let dropping = p.prev
   p.prev = p.curr
   p.curr = p.next
+  if dropping != nil and p.snapDepth == 0 and dropping != p.pinned:
+    p.pool.add(dropping)
   p.next = p.nextToken()
   while p.curr.kind == ytkComment:
+    let droppingComment = p.curr
     p.curr = p.next
+    if droppingComment != nil and p.snapDepth == 0 and
+        droppingComment != p.pinned:
+      p.pool.add(droppingComment)
     p.next = p.nextToken()
 
 proc expectSkip*(p: var YamlParser, tkind: YamlTokenKind) =
@@ -1331,11 +1366,14 @@ type YamlParserState = tuple[pos, line, col, indentAtMarker: int, current: char,
 
 proc snapshot*(p: var YamlParser): YamlParserState =
   ## Captures the lexer cursor and token window so a speculative parse can be undone.
-  (p.lex.pos, p.lex.line, p.lex.col, p.lex.indentAtMarker, p.lex.current,
-   p.prev, p.curr, p.next)
+  ## While any snapshot is live, token recycling is suspended (see `advance`).
+  inc p.snapDepth
+  result = (p.lex.pos, p.lex.line, p.lex.col, p.lex.indentAtMarker, p.lex.current,
+            p.prev, p.curr, p.next)
 
 proc restore*(p: var YamlParser, s: YamlParserState) =
   ## Restores a state captured by `snapshot`.
+  if p.snapDepth > 0: dec p.snapDepth
   p.lex.pos = s.pos
   p.lex.line = s.line
   p.lex.col = s.col
@@ -1580,6 +1618,10 @@ proc parsePlainUnquoted(p: var YamlParser, inlineMode = false, parentIndent = -1
     if single:
       advance(p) # consume the single token
       return getScalarValue(p.lex.input, firstTok, p.options, stealValue = true)
+  # The fallback path reads `firstTok` after collecting (tokEq and
+  # getScalarValue below), across advances that would otherwise recycle
+  # it through the token pool.
+  p.pinned = firstTok
   let (firstLine, firstCount) = p.collectPlainLine(inlineMode, firstTok)
   var buf = firstLine
 
@@ -1602,6 +1644,7 @@ proc parsePlainUnquoted(p: var YamlParser, inlineMode = false, parentIndent = -1
     result = getScalarValue(p.lex.input, firstTok, p.options, stealValue = true)
   else:
     result = YamlNode(kind: yamlString, strValue: buf)
+  p.pinned = nil
 
 proc collectPlainKey(p: var YamlParser, inlineMode = false,
                      takeValue = false): string =
@@ -2814,10 +2857,10 @@ proc parseYAMLStreamNodes*(input: YAML, opts: YamlOptions = nil): seq[YamlNode] 
       if p.curr.kind == ytkEOF: break
     # `parseDocument` consumes a whole document, so there is nothing left to
     # skip afterwards. Advancing here would eat the next document's first token.
-    let before = p.curr
+    let beforeId = p.curr.id
     result.add(p.parseDocument())
     # A document that consumed nothing would spin this loop forever.
-    if p.curr == before:
+    if p.curr.id == beforeId:
       p.advance()
   if result.len == 0:
     result.add(newYamlNull())
