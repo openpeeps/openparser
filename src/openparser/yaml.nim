@@ -2917,6 +2917,11 @@ template parseYamlMappingPairs*(body: untyped) {.dirty.} =
   ##       k: v
   ##       ...
   ## Injects `key` into `body`.
+  ##
+  ## This template expands in the caller's module, so its body must not
+  ## reference unexported helpers from this module (that fails with
+  ## "undeclared identifier" at the instantiation site). Token text is
+  ## therefore read from token fields directly instead of via `tokText`.
   if p.curr.kind == ytkLC:
     p.advance() # '{'
     inc p.flowDepth
@@ -2928,7 +2933,10 @@ template parseYamlMappingPairs*(body: untyped) {.dirty.} =
         dec p.flowDepth
         p.error(unexpectedTokenExpected % [$p.curr.kind, "mapping key"])
 
-      let key {.inject.} = tokText(p.lex.input, p.curr)
+      let key {.inject.} = (if p.curr.kind == ytkIdentifier and p.curr.vlen > 0:
+                              p.lex.input[p.curr.vpos ..< p.curr.vpos + p.curr.vlen]
+                            else:
+                              p.curr.value)
       let yamlMapIndent {.inject.} = -1
       p.advance()
 
@@ -2966,12 +2974,18 @@ template parseYamlMappingPairs*(body: untyped) {.dirty.} =
     # continuation indent (e.g. 4), and the loop continues correctly
     while p.curr.kind in {ytkIdentifier, ytkString, ytkInteger, ytkFloat} and
         p.curr.indent == effectiveIndent:
-      let key {.inject.} = tokText(p.lex.input, p.curr)
+      let key {.inject.} = (if p.curr.kind == ytkIdentifier and p.curr.vlen > 0:
+                              p.lex.input[p.curr.vpos ..< p.curr.vpos + p.curr.vlen]
+                            else:
+                              p.curr.value)
       p.advance()
 
       if p.curr.kind != ytkColon:
         if p.curr.kind == ytkIdentifier:
-          p.error(unexpectedTokenExpected % [tokText(p.lex.input, p.curr), $ytkColon])
+          p.error(unexpectedTokenExpected % [(if p.curr.kind == ytkIdentifier and p.curr.vlen > 0:
+                              p.lex.input[p.curr.vpos ..< p.curr.vpos + p.curr.vlen]
+                            else:
+                              p.curr.value), $ytkColon])
         else:
           p.error(unexpectedTokenExpected % [$p.curr.kind, $ytkColon])
       p.advance()
