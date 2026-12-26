@@ -1032,6 +1032,11 @@ proc parseHook*[K: string, V](p: var XmlParser, v: var AnyTable[K, V])
 proc parseHook*[T](p: var XmlParser, v: var set[T])
 proc parseHook*[T: Integers](p: var XmlParser, v: var T)
 proc parseHook*[T: tuple](p: var XmlParser, v: var T)
+proc parseHook*[T: distinct](p: var XmlParser, v: var T)
+proc parseHook*[T](p: var XmlParser, v: var Option[T])
+proc parseHook*[N, T](p: var XmlParser, v: var array[N, T])
+proc parseHook*[T](p: var XmlParser, v: var CritBitTree[T])
+proc parseHook*(p: var XmlParser, v: var XmlNode)
 
 proc copyLexerAt(l: XmlLexer, pos: int): XmlLexer =
   ## Shallow lexer copy restarted at `pos` for bounded lookahead.
@@ -1315,7 +1320,7 @@ proc parseHook*[T](p: var XmlParser, v: var seq[T]) =
   else:
     p.error(unexpectedTokenExpected % [$p.curr.kind, $xtkTagOpen])
 
-proc parseHook*[N: static[int]; T](p: var XmlParser, v: var array[N, T]) =
+proc parseHook*[N, T](p: var XmlParser, v: var array[N, T]) =
   var idx = 0
   if p.curr.kind == xtkTagOpen:
     let containerTag = p.curr.tag
@@ -1335,8 +1340,8 @@ proc parseHook*[N: static[int]; T](p: var XmlParser, v: var array[N, T]) =
         continue
       if p.curr.kind == xtkEof:
         p.error(errorEndOfFile % "array")
-      if idx >= N:
-        p.error("Array overflow: more items than " & $N)
+      if idx >= v.len:
+        p.error("Array overflow: more items than " & $v.len)
       if p.curr.kind == xtkTagOpen:
         var item: T
         p.parseHook(item)

@@ -17,6 +17,7 @@
 import std/[strutils, tables, sets, unicode, times, options, critbits, typetraits, macros]
 import ./private/types
 import ./json
+export tables  # fromTomlNodeTable (generic) iterates tableVal with pairs; re-export so blanket importers' scope has it at instantiation
 
 type
   TOML* = string
@@ -1230,6 +1231,24 @@ proc setAtPath(p: var TomlParser, target: TomlNode, path: seq[string],
     curPath = childPath
 
 proc parseHook*(p: var TomlParser, v: var TomlNode)
+proc parseHook*(p: var TomlParser, v: var string)
+proc parseHook*(p: var TomlParser, v: var bool)
+proc parseHook*[T: Integers](p: var TomlParser, v: var T)
+proc parseHook*[T: float|float32|float64](p: var TomlParser, v: var T)
+proc parseHook*(p: var TomlParser, v: var DateTime)
+proc parseHook*[T: enum](p: var TomlParser, v: var T)
+proc parseHook*[T: distinct](p: var TomlParser, v: var T)
+proc parseHook*(p: var TomlParser, v: var char)
+proc parseHook*[T](p: var TomlParser, v: var seq[T])
+proc parseHook*[N, T](p: var TomlParser, v: var array[N, T])
+proc parseHook*[T](p: var TomlParser, v: var set[T])
+proc parseHook*[T](p: var TomlParser, v: var Option[T])
+proc parseHook*(p: var TomlParser, v: var JsonNode)
+proc parseHook*[T: tuple](p: var TomlParser, v: var T)
+proc parseHook*[K: string, V](p: var TomlParser, v: var AnyTable[K, V])
+proc parseHook*[T](p: var TomlParser, v: var CritBitTree[T])
+proc parseHook*[T: object](p: var TomlParser, v: var T)
+proc parseHook*[T: ref object](p: var TomlParser, v: var T)
 
 proc parseInlineTable(p: var TomlParser): TomlNode =
   # inline-table = "{" [ keyval *( "," keyval ) ] "}"
@@ -1420,7 +1439,7 @@ proc parseHook*[T](p: var TomlParser, v: var seq[T]) =
   p.advance(tcKey)
   p.strictLines = outerStrict
 
-proc parseHook*[N: static[int]; T](p: var TomlParser, v: var array[N, T]) =
+proc parseHook*[N, T](p: var TomlParser, v: var array[N, T]) =
   inc p.depth
   checkMaxDepth(p)
   defer: dec p.depth
@@ -1432,8 +1451,8 @@ proc parseHook*[N: static[int]; T](p: var TomlParser, v: var array[N, T]) =
   var idx = 0
   if p.curr.kind != ttkRB:
     while true:
-      if idx >= N:
-        p.error("Sequence has more items than array size (" & $N & ")")
+      if idx >= v.len:
+        p.error("Sequence has more items than array size (" & $v.len & ")")
       var item: T
       p.parseHook(item)
       v[idx] = item
@@ -1448,8 +1467,8 @@ proc parseHook*[N: static[int]; T](p: var TomlParser, v: var array[N, T]) =
         p.error("Expected `,` or `]` in an array, got " & $p.curr.kind)
   p.advance(tcKey)
   p.strictLines = outerStrict
-  if idx < N:
-    p.error("Sequence has fewer items (" & $idx & ") than array size (" & $N & ")")
+  if idx < v.len:
+    p.error("Sequence has fewer items (" & $idx & ") than array size (" & $v.len & ")")
 
 proc parseHook*[T](p: var TomlParser, v: var set[T]) =
   inc p.depth

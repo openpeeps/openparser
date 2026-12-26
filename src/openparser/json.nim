@@ -200,6 +200,7 @@ proc dumpHook*[N, T](s: var string, v: array[N, t[T]])
 proc dumpHook*[N, T](s: var string, v: array[N, T])
 proc dumpHook*[T](s: var string, v: Option[T])
 proc dumpHook*[T](s: var string, v: CritBitTree[T])
+proc dumpHook*[T](s: var string, arr: seq[T])
 
 proc toJson*[T](v: T, opts: JsonOptions = nil): string =
   ## Convert a Nim object to its JSON string representation using dump hooks.
@@ -819,6 +820,9 @@ proc parseHook*[K: string, V](parser: var JsonParser, v: var AnyTable[K, V])
 proc parseHook*[T](parser: var JsonParser, v: var set[T])
 proc parseHook*[T: Integers](parser: var JsonParser, v: var T)
 proc parseHook*[T: tuple](parser: var JsonParser, v: var T)
+proc parseHook*(parser: var JsonParser, v: var JsonNode)
+proc parseHook*[T: distinct](parser: var JsonParser, v: var T)
+proc parseHook*[T](parser: var JsonParser, v: var Option[T])
 proc skipValue*(parser: var JsonParser)
 
 proc advance*(parser: var JsonParser): JsonToken {.discardable.} =

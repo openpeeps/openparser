@@ -2906,6 +2906,10 @@ proc parseHook*[T: tuple](p: var YamlParser, v: var T)
 proc parseHook*[T: distinct](p: var YamlParser, v: var T)
 proc parseHook*[T](p: var YamlParser, v: var CritBitTree[T])
 proc parseHook*[T](p: var YamlParser, v: var Option[T])
+proc parseHook*[T: Integers](p: var YamlParser, v: var T)
+proc parseHook*[N, T](p: var YamlParser, v: var array[N, T])
+proc parseHook*[T: object](p: var YamlParser, v: var T)
+proc parseHook*(p: var YamlParser, v: var JsonNode)
 
 template isYamlNullToken(tok: YamlToken, inp: string): bool =
   tok.kind == ytkIdentifier and (tokEq(inp, tok, "null") or tokEq(inp, tok, "~"))
@@ -3323,7 +3327,7 @@ proc parseHook*[T](p: var YamlParser, v: var seq[T]) =
     p.error(unexpectedTokenExpected % [$p.curr.kind, "sequence"])
 
 
-proc parseHook*[N: static[int]; T](p: var YamlParser, v: var array[N, T]) =
+proc parseHook*[N, T](p: var YamlParser, v: var array[N, T]) =
   ## Parse YAML sequence into fixed-size array. The sequence length must match the array size.
   var idx = 0
   
@@ -3337,9 +3341,9 @@ proc parseHook*[N: static[int]; T](p: var YamlParser, v: var array[N, T]) =
         dec p.flowDepth
         p.error(errorEndOfFile % ["inline array"])
       
-      if idx >= N:
+      if idx >= v.len:
         dec p.flowDepth
-        p.error("Sequence has more items than array size (" & $N & ")")
+        p.error("Sequence has more items than array size (" & $v.len & ")")
       
       var item: T
       p.parseHook(item)
@@ -3360,8 +3364,8 @@ proc parseHook*[N: static[int]; T](p: var YamlParser, v: var array[N, T]) =
     # - b
     let seqIndent = p.curr.indent
     while p.curr.kind == ytkDash and p.curr.indent == seqIndent:
-      if idx >= N:
-        p.error("Sequence has more items than array size (" & $N & ")")
+      if idx >= v.len:
+        p.error("Sequence has more items than array size (" & $v.len & ")")
       
       let dashLine = p.curr.line
       p.advance() # '-'
@@ -3381,8 +3385,8 @@ proc parseHook*[N: static[int]; T](p: var YamlParser, v: var array[N, T]) =
   else:
     p.error(unexpectedTokenExpected % [$p.curr.kind, "sequence"])
   
-  if idx < N:
-    p.error("Sequence has fewer items (" & $idx & ") than array size (" & $N & ")")
+  if idx < v.len:
+    p.error("Sequence has fewer items (" & $idx & ") than array size (" & $v.len & ")")
 
 proc parseHook*[T: tuple](p: var YamlParser, v: var T) =
   ## Parse YAML mapping into tuple fields by name.
