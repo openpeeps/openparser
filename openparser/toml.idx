@@ -1,125 +1,125 @@
 nimTitle	toml	openparser/toml.html	module openparser/toml		0
-nim	TOML	openparser/toml.html#TOML	type TOML		22
-nim	tdkOffsetDateTime	openparser/toml.html#tdkOffsetDateTime	TomlDateKind.tdkOffsetDateTime		24
-nim	tdkLocalDateTime	openparser/toml.html#tdkLocalDateTime	TomlDateKind.tdkLocalDateTime		24
-nim	tdkLocalDate	openparser/toml.html#tdkLocalDate	TomlDateKind.tdkLocalDate		24
-nim	tdkLocalTime	openparser/toml.html#tdkLocalTime	TomlDateKind.tdkLocalTime		24
-nim	TomlDateKind	openparser/toml.html#TomlDateKind	enum TomlDateKind		24
-nim	TomlLexer	openparser/toml.html#TomlLexer	object TomlLexer		32
-nim	ttkEOF	openparser/toml.html#ttkEOF	TomlTokenKind.ttkEOF		42
-nim	ttkError	openparser/toml.html#ttkError	TomlTokenKind.ttkError		42
-nim	ttkString	openparser/toml.html#ttkString	TomlTokenKind.ttkString		42
-nim	ttkBareKey	openparser/toml.html#ttkBareKey	TomlTokenKind.ttkBareKey		42
-nim	ttkInteger	openparser/toml.html#ttkInteger	TomlTokenKind.ttkInteger		42
-nim	ttkFloat	openparser/toml.html#ttkFloat	TomlTokenKind.ttkFloat		42
-nim	ttkBoolean	openparser/toml.html#ttkBoolean	TomlTokenKind.ttkBoolean		42
-nim	ttkDateTime	openparser/toml.html#ttkDateTime	TomlTokenKind.ttkDateTime		42
-nim	ttkEquals	openparser/toml.html#ttkEquals	TomlTokenKind.ttkEquals		42
-nim	ttkDot	openparser/toml.html#ttkDot	TomlTokenKind.ttkDot		42
-nim	ttkComma	openparser/toml.html#ttkComma	TomlTokenKind.ttkComma		42
-nim	ttkLB	openparser/toml.html#ttkLB	TomlTokenKind.ttkLB		42
-nim	ttkRB	openparser/toml.html#ttkRB	TomlTokenKind.ttkRB		42
-nim	ttkLC	openparser/toml.html#ttkLC	TomlTokenKind.ttkLC		42
-nim	ttkRC	openparser/toml.html#ttkRC	TomlTokenKind.ttkRC		42
-nim	ttkComment	openparser/toml.html#ttkComment	TomlTokenKind.ttkComment		42
-nim	TomlTokenKind	openparser/toml.html#TomlTokenKind	enum TomlTokenKind		42
-nim	TomlToken	openparser/toml.html#TomlToken	type TomlToken		61
-nim	tcKey	openparser/toml.html#tcKey	TomlCtx.tcKey		67
-nim	tcValue	openparser/toml.html#tcValue	TomlCtx.tcValue		67
-nim	TomlCtx	openparser/toml.html#TomlCtx	enum TomlCtx		67
-nim	OpenParserTomlError	openparser/toml.html#OpenParserTomlError	object OpenParserTomlError		74
-nim	newTomlLexer	openparser/toml.html#newTomlLexer,string	proc newTomlLexer(input: string): TomlLexer		129
-nim	peekChar	openparser/toml.html#peekChar,TomlLexer,int	proc peekChar(lex: TomlLexer; offset: int): char		230
-nim	tvkString	openparser/toml.html#tvkString	TomlValueKind.tvkString		716
-nim	tvkInteger	openparser/toml.html#tvkInteger	TomlValueKind.tvkInteger		716
-nim	tvkFloat	openparser/toml.html#tvkFloat	TomlValueKind.tvkFloat		716
-nim	tvkBoolean	openparser/toml.html#tvkBoolean	TomlValueKind.tvkBoolean		716
-nim	tvkDateTime	openparser/toml.html#tvkDateTime	TomlValueKind.tvkDateTime		716
-nim	tvkArray	openparser/toml.html#tvkArray	TomlValueKind.tvkArray		716
-nim	tvkTable	openparser/toml.html#tvkTable	TomlValueKind.tvkTable		716
-nim	TomlValueKind	openparser/toml.html#TomlValueKind	enum TomlValueKind		716
-nim	TomlNode	openparser/toml.html#TomlNode	type TomlNode		725
-nim	TomlDocument	openparser/toml.html#TomlDocument	type TomlDocument		753
-nim	TomlOptions	openparser/toml.html#TomlOptions	type TomlOptions		756
-nim	TomlParser	openparser/toml.html#TomlParser	object TomlParser		764
-nim	toml	openparser/toml.html#toml.t,static[string]	template toml(name: static[string])		795
-nim	skippable	openparser/toml.html#skippable.t	template skippable()		799
-nim	tomlErrorMaxDepth	openparser/toml.html#tomlErrorMaxDepth	const tomlErrorMaxDepth		803
-nim	tomlErrorUnexpected	openparser/toml.html#tomlErrorUnexpected	const tomlErrorUnexpected		804
-nim	newTomlString	openparser/toml.html#newTomlString,string	proc newTomlString(s: string): TomlNode		811
-nim	newTomlInteger	openparser/toml.html#newTomlInteger,int64	proc newTomlInteger(i: int64): TomlNode		815
-nim	newTomlFloat	openparser/toml.html#newTomlFloat,float64	proc newTomlFloat(f: float64): TomlNode		819
-nim	newTomlBoolean	openparser/toml.html#newTomlBoolean,bool	proc newTomlBoolean(b: bool): TomlNode		823
-nim	newTomlDateTime	openparser/toml.html#newTomlDateTime,DateTime,TomlDateKind,string	proc newTomlDateTime(dt: DateTime; dateKind: TomlDateKind = tdkLocalDateTime;\n                dateRaw: string = ""): TomlNode		827
-nim	newTomlArray	openparser/toml.html#newTomlArray	proc newTomlArray(): TomlNode		842
-nim	newTomlTableArray	openparser/toml.html#newTomlTableArray	proc newTomlTableArray(): TomlNode		846
-nim	newTomlTable	openparser/toml.html#newTomlTable	proc newTomlTable(): TomlNode		850
-nim	getStr	openparser/toml.html#getStr,TomlNode	proc getStr(n: TomlNode): string		858
-nim	getInt	openparser/toml.html#getInt,TomlNode	proc getInt(n: TomlNode): int64		863
-nim	getFloat	openparser/toml.html#getFloat,TomlNode	proc getFloat(n: TomlNode): float64		868
-nim	getBool	openparser/toml.html#getBool,TomlNode	proc getBool(n: TomlNode): bool		873
-nim	getArray	openparser/toml.html#getArray,TomlNode	proc getArray(n: TomlNode): seq[TomlNode]		878
-nim	getObject	openparser/toml.html#getObject,TomlNode	proc getObject(n: TomlNode): OrderedTableRef[string, TomlNode]		885
-nim	getValue	openparser/toml.html#getValue,TomlNode	proc getValue(v: TomlNode): string		892
-nim	get	openparser/toml.html#get,TomlNode,string	proc get(n: TomlNode; key: string): TomlNode		912
-nim	get	openparser/toml.html#get,OrderedTableRef[string,TomlNode],string	proc get(obj: OrderedTableRef[string, TomlNode]; key: string): TomlNode		934
-nim	put	openparser/toml.html#put,OrderedTableRef[string,TomlNode],string,TomlNode	proc put(obj: OrderedTableRef[string, TomlNode]; key: string; value: TomlNode)		941
-nim	nextToken	openparser/toml.html#nextToken,TomlParser,TomlCtx,bool	proc nextToken(p: var TomlParser; ctx: TomlCtx = tcValue; allowNewline: bool = true): TomlToken		949
-nim	parseHook	openparser/toml.html#parseHook,TomlParser,TomlNode	proc parseHook(p: var TomlParser; v: var TomlNode)		1232
-nim	skipValue	openparser/toml.html#skipValue,TomlParser	proc skipValue(p: var TomlParser)		1315
-nim	parseHook	openparser/toml.html#parseHook,TomlParser,string	proc parseHook(p: var TomlParser; v: var string)		1320
-nim	parseHook	openparser/toml.html#parseHook,TomlParser,bool	proc parseHook(p: var TomlParser; v: var bool)		1326
-nim	parseHook	openparser/toml.html#parseHook,TomlParser,T	proc parseHook[T: Integers](p: var TomlParser; v: var T)		1332
-nim	parseHook	openparser/toml.html#parseHook,TomlParser,T_2	proc parseHook[T: float | float32 | float64](p: var TomlParser; v: var T)		1344
-nim	parseHook	openparser/toml.html#parseHook,TomlParser,DateTime	proc parseHook(p: var TomlParser; v: var DateTime)		1357
-nim	parseHook	openparser/toml.html#parseHook,TomlParser,T_3	proc parseHook[T: enum](p: var TomlParser; v: var T)		1365
-nim	parseHook	openparser/toml.html#parseHook,TomlParser,T_4	proc parseHook[T: distinct](p: var TomlParser; v: var T)		1381
-nim	parseHook	openparser/toml.html#parseHook,TomlParser,char	proc parseHook(p: var TomlParser; v: var char)		1386
-nim	parseHook	openparser/toml.html#parseHook,TomlParser,seq[T]	proc parseHook[T](p: var TomlParser; v: var seq[T])		1397
-nim	parseHook	openparser/toml.html#parseHook,TomlParser,array[N,T]	proc parseHook[N: static[int]; T](p: var TomlParser; v: var array[N, T])		1423
-nim	parseHook	openparser/toml.html#parseHook,TomlParser,set[T]	proc parseHook[T](p: var TomlParser; v: var set[T])		1454
-nim	parseHook	openparser/toml.html#parseHook,TomlParser,Option[T]	proc parseHook[T](p: var TomlParser; v: var Option[T])		1480
-nim	parseHook	openparser/toml.html#parseHook,TomlParser,JsonNode	proc parseHook(p: var TomlParser; v: var JsonNode)		1532
-nim	parseObject	openparser/toml.html#parseObject,TomlParser,int	proc parseObject(p: var TomlParser; ln: int): TomlNode		1556
-nim	parseRoot	openparser/toml.html#parseRoot,TomlParser	proc parseRoot(p: var TomlParser): TomlNode		1614
-nim	parseTOML	openparser/toml.html#parseTOML,TOML	proc parseTOML(input: TOML): TomlDocument		1683
-nim	parseTOMLFile	openparser/toml.html#parseTOMLFile,string	proc parseTOMLFile(filename: string): TomlDocument		1692
-nim	dumpTomlValue	openparser/toml.html#dumpTomlValue,TomlNode	proc dumpTomlValue(n: TomlNode): string		1730
-nim	parseHook	openparser/toml.html#parseHook,TomlParser,T_5	proc parseHook[T: tuple](p: var TomlParser; v: var T)		2106
-nim	parseHook	openparser/toml.html#parseHook,TomlParser,AnyTable[K: string,V]	proc parseHook[K: string; V](p: var TomlParser; v: var AnyTable[K, V])		2115
-nim	parseHook	openparser/toml.html#parseHook,TomlParser,CritBitTree[T]	proc parseHook[T](p: var TomlParser; v: var CritBitTree[T])		2124
-nim	parseHook	openparser/toml.html#parseHook,TomlParser,T_6	proc parseHook[T: object](p: var TomlParser; v: var T)		2133
-nim	parseHook	openparser/toml.html#parseHook,TomlParser,T_7	proc parseHook[T: ref object](p: var TomlParser; v: var T)		2144
-nim	fromToml	openparser/toml.html#fromToml,TomlDocument,T	proc fromToml[T](doc: TomlDocument; v: var T)		2159
-nim	fromToml	openparser/toml.html#fromToml,TomlDocument,T,TomlOptions	proc fromToml[T](doc: TomlDocument; v: var T; opts: TomlOptions)		2168
-nim	parseTOML	openparser/toml.html#parseTOML,TomlParser,T	proc parseTOML[T: object | ref object](p: var TomlParser; v: var T)		2174
-nim	parseTOML	openparser/toml.html#parseTOML,TOML,typedesc[T]	proc parseTOML[T](input: TOML; t: typedesc[T]): T		2180
-nim	parseTOML	openparser/toml.html#parseTOML,TOML,typedesc[T],TomlOptions	proc parseTOML[T](input: TOML; t: typedesc[T]; opts: TomlOptions): T		2198
-nim	parseTOMLFile	openparser/toml.html#parseTOMLFile,string,typedesc[T]	proc parseTOMLFile[T](filename: string; t: typedesc[T]): T		2212
-nim	parseTOMLFile	openparser/toml.html#parseTOMLFile,string,typedesc[T],TomlOptions	proc parseTOMLFile[T](filename: string; t: typedesc[T]; opts: TomlOptions): T		2215
-nim	fromTomlFile	openparser/toml.html#fromTomlFile,string,T	proc fromTomlFile[T](filename: string; v: var T)		2219
-nim	fromTomlFile	openparser/toml.html#fromTomlFile,string,T,TomlOptions	proc fromTomlFile[T](filename: string; v: var T; opts: TomlOptions)		2222
-nim	dumpTOML	openparser/toml.html#dumpTOML,TomlDocument	proc dumpTOML(doc: TomlDocument): string		2229
-nim	toTomlNode	openparser/toml.html#toTomlNode,T	proc toTomlNode[T](v: T): TomlNode		2369
-nim	toTomlNode	openparser/toml.html#toTomlNode,Option[T]	proc toTomlNode[T](v: Option[T]): TomlNode		2372
-nim	toTomlNode	openparser/toml.html#toTomlNode,set[T]	proc toTomlNode[T](v: set[T]): TomlNode		2378
-nim	toTomlNode	openparser/toml.html#toTomlNode,Table[K: string,V]	proc toTomlNode[K: string; V](v: Table[K, V]): TomlNode		2385
-nim	toTomlNode	openparser/toml.html#toTomlNode,OrderedTable[K: string,V]	proc toTomlNode[K: string; V](v: OrderedTable[K, V]): TomlNode		2392
-nim	toTomlNode	openparser/toml.html#toTomlNode,TableRef[K: string,V]	proc toTomlNode[K: string; V](v: TableRef[K, V]): TomlNode		2399
-nim	toTomlNode	openparser/toml.html#toTomlNode,OrderedTableRef[K: string,V]	proc toTomlNode[K: string; V](v: OrderedTableRef[K, V]): TomlNode		2407
-nim	toTomlNode	openparser/toml.html#toTomlNode,CritBitTree[T]	proc toTomlNode[T](v: CritBitTree[T]): TomlNode		2415
-nim	dumpHook	openparser/toml.html#dumpHook,string,TomlNode	proc dumpHook(s: var string; v: TomlNode)		2514
-nim	dumpHook	openparser/toml.html#dumpHook,string,T	proc dumpHook[T](s: var string; v: T)		2517
-nim	toToml	openparser/toml.html#toToml,T	proc toToml[T](v: T): string		2531
-nim	dumpTOML	openparser/toml.html#dumpTOML,T	proc dumpTOML[T: object | ref object](v: T): string		2541
-nim	toTomlFile	openparser/toml.html#toTomlFile,T,string	proc toTomlFile[T](v: T; filename: string)		2545
-nim	toStaticToml	openparser/toml.html#toStaticToml.m,typed	macro toStaticToml(v: typed): untyped		2548
-nimgrp	fromtomlfile	openparser/toml.html#fromTomlFile-procs-all	proc		2219
-nimgrp	dumphook	openparser/toml.html#dumpHook-procs-all	proc		2514
-nimgrp	dumptoml	openparser/toml.html#dumpTOML-procs-all	proc		2229
-nimgrp	totomlnode	openparser/toml.html#toTomlNode-procs-all	proc		2369
-nimgrp	parsetoml	openparser/toml.html#parseTOML-procs-all	proc		1683
-nimgrp	parsehook	openparser/toml.html#parseHook-procs-all	proc		1232
-nimgrp	parsetomlfile	openparser/toml.html#parseTOMLFile-procs-all	proc		1692
-nimgrp	get	openparser/toml.html#get-procs-all	proc		912
-nimgrp	fromtoml	openparser/toml.html#fromToml-procs-all	proc		2159
+nim	TOML	openparser/toml.html#TOML	type TOML		23
+nim	tdkOffsetDateTime	openparser/toml.html#tdkOffsetDateTime	TomlDateKind.tdkOffsetDateTime		25
+nim	tdkLocalDateTime	openparser/toml.html#tdkLocalDateTime	TomlDateKind.tdkLocalDateTime		25
+nim	tdkLocalDate	openparser/toml.html#tdkLocalDate	TomlDateKind.tdkLocalDate		25
+nim	tdkLocalTime	openparser/toml.html#tdkLocalTime	TomlDateKind.tdkLocalTime		25
+nim	TomlDateKind	openparser/toml.html#TomlDateKind	enum TomlDateKind		25
+nim	TomlLexer	openparser/toml.html#TomlLexer	object TomlLexer		33
+nim	ttkEOF	openparser/toml.html#ttkEOF	TomlTokenKind.ttkEOF		43
+nim	ttkError	openparser/toml.html#ttkError	TomlTokenKind.ttkError		43
+nim	ttkString	openparser/toml.html#ttkString	TomlTokenKind.ttkString		43
+nim	ttkBareKey	openparser/toml.html#ttkBareKey	TomlTokenKind.ttkBareKey		43
+nim	ttkInteger	openparser/toml.html#ttkInteger	TomlTokenKind.ttkInteger		43
+nim	ttkFloat	openparser/toml.html#ttkFloat	TomlTokenKind.ttkFloat		43
+nim	ttkBoolean	openparser/toml.html#ttkBoolean	TomlTokenKind.ttkBoolean		43
+nim	ttkDateTime	openparser/toml.html#ttkDateTime	TomlTokenKind.ttkDateTime		43
+nim	ttkEquals	openparser/toml.html#ttkEquals	TomlTokenKind.ttkEquals		43
+nim	ttkDot	openparser/toml.html#ttkDot	TomlTokenKind.ttkDot		43
+nim	ttkComma	openparser/toml.html#ttkComma	TomlTokenKind.ttkComma		43
+nim	ttkLB	openparser/toml.html#ttkLB	TomlTokenKind.ttkLB		43
+nim	ttkRB	openparser/toml.html#ttkRB	TomlTokenKind.ttkRB		43
+nim	ttkLC	openparser/toml.html#ttkLC	TomlTokenKind.ttkLC		43
+nim	ttkRC	openparser/toml.html#ttkRC	TomlTokenKind.ttkRC		43
+nim	ttkComment	openparser/toml.html#ttkComment	TomlTokenKind.ttkComment		43
+nim	TomlTokenKind	openparser/toml.html#TomlTokenKind	enum TomlTokenKind		43
+nim	TomlToken	openparser/toml.html#TomlToken	type TomlToken		62
+nim	tcKey	openparser/toml.html#tcKey	TomlCtx.tcKey		68
+nim	tcValue	openparser/toml.html#tcValue	TomlCtx.tcValue		68
+nim	TomlCtx	openparser/toml.html#TomlCtx	enum TomlCtx		68
+nim	OpenParserTomlError	openparser/toml.html#OpenParserTomlError	object OpenParserTomlError		75
+nim	newTomlLexer	openparser/toml.html#newTomlLexer,string	proc newTomlLexer(input: string): TomlLexer		130
+nim	peekChar	openparser/toml.html#peekChar,TomlLexer,int	proc peekChar(lex: TomlLexer; offset: int): char		231
+nim	tvkString	openparser/toml.html#tvkString	TomlValueKind.tvkString		717
+nim	tvkInteger	openparser/toml.html#tvkInteger	TomlValueKind.tvkInteger		717
+nim	tvkFloat	openparser/toml.html#tvkFloat	TomlValueKind.tvkFloat		717
+nim	tvkBoolean	openparser/toml.html#tvkBoolean	TomlValueKind.tvkBoolean		717
+nim	tvkDateTime	openparser/toml.html#tvkDateTime	TomlValueKind.tvkDateTime		717
+nim	tvkArray	openparser/toml.html#tvkArray	TomlValueKind.tvkArray		717
+nim	tvkTable	openparser/toml.html#tvkTable	TomlValueKind.tvkTable		717
+nim	TomlValueKind	openparser/toml.html#TomlValueKind	enum TomlValueKind		717
+nim	TomlNode	openparser/toml.html#TomlNode	type TomlNode		726
+nim	TomlDocument	openparser/toml.html#TomlDocument	type TomlDocument		754
+nim	TomlOptions	openparser/toml.html#TomlOptions	type TomlOptions		757
+nim	TomlParser	openparser/toml.html#TomlParser	object TomlParser		765
+nim	toml	openparser/toml.html#toml.t,static[string]	template toml(name: static[string])		796
+nim	skippable	openparser/toml.html#skippable.t	template skippable()		800
+nim	tomlErrorMaxDepth	openparser/toml.html#tomlErrorMaxDepth	const tomlErrorMaxDepth		804
+nim	tomlErrorUnexpected	openparser/toml.html#tomlErrorUnexpected	const tomlErrorUnexpected		805
+nim	newTomlString	openparser/toml.html#newTomlString,string	proc newTomlString(s: string): TomlNode		812
+nim	newTomlInteger	openparser/toml.html#newTomlInteger,int64	proc newTomlInteger(i: int64): TomlNode		816
+nim	newTomlFloat	openparser/toml.html#newTomlFloat,float64	proc newTomlFloat(f: float64): TomlNode		820
+nim	newTomlBoolean	openparser/toml.html#newTomlBoolean,bool	proc newTomlBoolean(b: bool): TomlNode		824
+nim	newTomlDateTime	openparser/toml.html#newTomlDateTime,DateTime,TomlDateKind,string	proc newTomlDateTime(dt: DateTime; dateKind: TomlDateKind = tdkLocalDateTime;\n                dateRaw: string = ""): TomlNode		828
+nim	newTomlArray	openparser/toml.html#newTomlArray	proc newTomlArray(): TomlNode		843
+nim	newTomlTableArray	openparser/toml.html#newTomlTableArray	proc newTomlTableArray(): TomlNode		847
+nim	newTomlTable	openparser/toml.html#newTomlTable	proc newTomlTable(): TomlNode		851
+nim	getStr	openparser/toml.html#getStr,TomlNode	proc getStr(n: TomlNode): string		859
+nim	getInt	openparser/toml.html#getInt,TomlNode	proc getInt(n: TomlNode): int64		864
+nim	getFloat	openparser/toml.html#getFloat,TomlNode	proc getFloat(n: TomlNode): float64		869
+nim	getBool	openparser/toml.html#getBool,TomlNode	proc getBool(n: TomlNode): bool		874
+nim	getArray	openparser/toml.html#getArray,TomlNode	proc getArray(n: TomlNode): seq[TomlNode]		879
+nim	getObject	openparser/toml.html#getObject,TomlNode	proc getObject(n: TomlNode): OrderedTableRef[string, TomlNode]		886
+nim	getValue	openparser/toml.html#getValue,TomlNode	proc getValue(v: TomlNode): string		893
+nim	get	openparser/toml.html#get,TomlNode,string	proc get(n: TomlNode; key: string): TomlNode		913
+nim	get	openparser/toml.html#get,OrderedTableRef[string,TomlNode],string	proc get(obj: OrderedTableRef[string, TomlNode]; key: string): TomlNode		935
+nim	put	openparser/toml.html#put,OrderedTableRef[string,TomlNode],string,TomlNode	proc put(obj: OrderedTableRef[string, TomlNode]; key: string; value: TomlNode)		942
+nim	nextToken	openparser/toml.html#nextToken,TomlParser,TomlCtx,bool	proc nextToken(p: var TomlParser; ctx: TomlCtx = tcValue; allowNewline: bool = true): TomlToken		950
+nim	parseHook	openparser/toml.html#parseHook,TomlParser,TomlNode	proc parseHook(p: var TomlParser; v: var TomlNode)		1233
+nim	parseHook	openparser/toml.html#parseHook,TomlParser,string	proc parseHook(p: var TomlParser; v: var string)		1234
+nim	parseHook	openparser/toml.html#parseHook,TomlParser,bool	proc parseHook(p: var TomlParser; v: var bool)		1235
+nim	parseHook	openparser/toml.html#parseHook,TomlParser,T	proc parseHook[T: Integers](p: var TomlParser; v: var T)		1236
+nim	parseHook	openparser/toml.html#parseHook,TomlParser,T_2	proc parseHook[T: float | float32 | float64](p: var TomlParser; v: var T)		1237
+nim	parseHook	openparser/toml.html#parseHook,TomlParser,DateTime	proc parseHook(p: var TomlParser; v: var DateTime)		1238
+nim	parseHook	openparser/toml.html#parseHook,TomlParser,T_3	proc parseHook[T: enum](p: var TomlParser; v: var T)		1239
+nim	parseHook	openparser/toml.html#parseHook,TomlParser,T_4	proc parseHook[T: distinct](p: var TomlParser; v: var T)		1240
+nim	parseHook	openparser/toml.html#parseHook,TomlParser,char	proc parseHook(p: var TomlParser; v: var char)		1241
+nim	parseHook	openparser/toml.html#parseHook,TomlParser,seq[T]	proc parseHook[T](p: var TomlParser; v: var seq[T])		1242
+nim	parseHook	openparser/toml.html#parseHook,TomlParser,array[N,T]	proc parseHook[N, T](p: var TomlParser; v: var array[N, T])		1243
+nim	parseHook	openparser/toml.html#parseHook,TomlParser,set[T]	proc parseHook[T](p: var TomlParser; v: var set[T])		1244
+nim	parseHook	openparser/toml.html#parseHook,TomlParser,Option[T]	proc parseHook[T](p: var TomlParser; v: var Option[T])		1245
+nim	parseHook	openparser/toml.html#parseHook,TomlParser,JsonNode	proc parseHook(p: var TomlParser; v: var JsonNode)		1246
+nim	parseHook	openparser/toml.html#parseHook,TomlParser,T_5	proc parseHook[T: tuple](p: var TomlParser; v: var T)		1247
+nim	parseHook	openparser/toml.html#parseHook,TomlParser,AnyTable[K: string,V]	proc parseHook[K: string; V](p: var TomlParser; v: var AnyTable[K, V])		1248
+nim	parseHook	openparser/toml.html#parseHook,TomlParser,CritBitTree[T]	proc parseHook[T](p: var TomlParser; v: var CritBitTree[T])		1249
+nim	parseHook	openparser/toml.html#parseHook,TomlParser,T_6	proc parseHook[T: object](p: var TomlParser; v: var T)		1250
+nim	parseHook	openparser/toml.html#parseHook,TomlParser,T_7	proc parseHook[T: ref object](p: var TomlParser; v: var T)		1251
+nim	skipValue	openparser/toml.html#skipValue,TomlParser	proc skipValue(p: var TomlParser)		1334
+nim	parseObject	openparser/toml.html#parseObject,TomlParser,int	proc parseObject(p: var TomlParser; ln: int): TomlNode		1575
+nim	parseRoot	openparser/toml.html#parseRoot,TomlParser	proc parseRoot(p: var TomlParser): TomlNode		1633
+nim	parseTOML	openparser/toml.html#parseTOML,TOML	proc parseTOML(input: TOML): TomlDocument		1702
+nim	parseTOMLFile	openparser/toml.html#parseTOMLFile,string	proc parseTOMLFile(filename: string): TomlDocument		1711
+nim	dumpTomlValue	openparser/toml.html#dumpTomlValue,TomlNode	proc dumpTomlValue(n: TomlNode): string		1749
+nim	fromToml	openparser/toml.html#fromToml,TomlDocument,T	proc fromToml[T](doc: TomlDocument; v: var T)		2178
+nim	fromToml	openparser/toml.html#fromToml,TomlDocument,T,TomlOptions	proc fromToml[T](doc: TomlDocument; v: var T; opts: TomlOptions)		2187
+nim	parseTOML	openparser/toml.html#parseTOML,TomlParser,T	proc parseTOML[T: object | ref object](p: var TomlParser; v: var T)		2193
+nim	parseTOML	openparser/toml.html#parseTOML,TOML,typedesc[T]	proc parseTOML[T](input: TOML; t: typedesc[T]): T		2199
+nim	parseTOML	openparser/toml.html#parseTOML,TOML,typedesc[T],TomlOptions	proc parseTOML[T](input: TOML; t: typedesc[T]; opts: TomlOptions): T		2217
+nim	parseTOMLFile	openparser/toml.html#parseTOMLFile,string,typedesc[T]	proc parseTOMLFile[T](filename: string; t: typedesc[T]): T		2231
+nim	parseTOMLFile	openparser/toml.html#parseTOMLFile,string,typedesc[T],TomlOptions	proc parseTOMLFile[T](filename: string; t: typedesc[T]; opts: TomlOptions): T		2234
+nim	fromTomlFile	openparser/toml.html#fromTomlFile,string,T	proc fromTomlFile[T](filename: string; v: var T)		2238
+nim	fromTomlFile	openparser/toml.html#fromTomlFile,string,T,TomlOptions	proc fromTomlFile[T](filename: string; v: var T; opts: TomlOptions)		2241
+nim	dumpTOML	openparser/toml.html#dumpTOML,TomlDocument	proc dumpTOML(doc: TomlDocument): string		2248
+nim	toTomlNode	openparser/toml.html#toTomlNode,T	proc toTomlNode[T](v: T): TomlNode		2388
+nim	toTomlNode	openparser/toml.html#toTomlNode,Option[T]	proc toTomlNode[T](v: Option[T]): TomlNode		2391
+nim	toTomlNode	openparser/toml.html#toTomlNode,set[T]	proc toTomlNode[T](v: set[T]): TomlNode		2397
+nim	toTomlNode	openparser/toml.html#toTomlNode,Table[K: string,V]	proc toTomlNode[K: string; V](v: Table[K, V]): TomlNode		2404
+nim	toTomlNode	openparser/toml.html#toTomlNode,OrderedTable[K: string,V]	proc toTomlNode[K: string; V](v: OrderedTable[K, V]): TomlNode		2411
+nim	toTomlNode	openparser/toml.html#toTomlNode,TableRef[K: string,V]	proc toTomlNode[K: string; V](v: TableRef[K, V]): TomlNode		2418
+nim	toTomlNode	openparser/toml.html#toTomlNode,OrderedTableRef[K: string,V]	proc toTomlNode[K: string; V](v: OrderedTableRef[K, V]): TomlNode		2426
+nim	toTomlNode	openparser/toml.html#toTomlNode,CritBitTree[T]	proc toTomlNode[T](v: CritBitTree[T]): TomlNode		2434
+nim	dumpHook	openparser/toml.html#dumpHook,string,TomlNode	proc dumpHook(s: var string; v: TomlNode)		2533
+nim	dumpHook	openparser/toml.html#dumpHook,string,T	proc dumpHook[T](s: var string; v: T)		2536
+nim	toToml	openparser/toml.html#toToml,T	proc toToml[T](v: T): string		2550
+nim	dumpTOML	openparser/toml.html#dumpTOML,T	proc dumpTOML[T: object | ref object](v: T): string		2560
+nim	toTomlFile	openparser/toml.html#toTomlFile,T,string	proc toTomlFile[T](v: T; filename: string)		2564
+nim	toStaticToml	openparser/toml.html#toStaticToml.m,typed	macro toStaticToml(v: typed): untyped		2567
+nimgrp	fromtomlfile	openparser/toml.html#fromTomlFile-procs-all	proc		2238
+nimgrp	dumphook	openparser/toml.html#dumpHook-procs-all	proc		2533
+nimgrp	dumptoml	openparser/toml.html#dumpTOML-procs-all	proc		2248
+nimgrp	totomlnode	openparser/toml.html#toTomlNode-procs-all	proc		2388
+nimgrp	parsetoml	openparser/toml.html#parseTOML-procs-all	proc		1702
+nimgrp	parsehook	openparser/toml.html#parseHook-procs-all	proc		1233
+nimgrp	parsetomlfile	openparser/toml.html#parseTOMLFile-procs-all	proc		1711
+nimgrp	get	openparser/toml.html#get-procs-all	proc		913
+nimgrp	fromtoml	openparser/toml.html#fromToml-procs-all	proc		2178

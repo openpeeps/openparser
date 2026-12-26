@@ -258,7 +258,7 @@
 <li><a class="reference" href="#parseHook%2CTomlParser%2Cstring" title="parseHook(p: var TomlParser; v: var string)">parseHook(p: var TomlParser; v: var string)</a></li>
 <li><a class="reference" href="#parseHook%2CTomlParser%2CTomlNode" title="parseHook(p: var TomlParser; v: var TomlNode)">parseHook(p: var TomlParser; v: var TomlNode)</a></li>
 <li><a class="reference" href="#parseHook%2CTomlParser%2CAnyTable%5BK%3A%20string%2CV%5D" title="parseHook[K: string; V](p: var TomlParser; v: var AnyTable[K, V])">parseHook[K: string; V](p: var TomlParser; v: var AnyTable[K, V])</a></li>
-<li><a class="reference" href="#parseHook%2CTomlParser%2Carray%5BN%2CT%5D" title="parseHook[N: static[int]; T](p: var TomlParser; v: var array[N, T])">parseHook[N: static[int]; T](p: var TomlParser; v: var array[N, T])</a></li>
+<li><a class="reference" href="#parseHook%2CTomlParser%2Carray%5BN%2CT%5D" title="parseHook[N, T](p: var TomlParser; v: var array[N, T])">parseHook[N, T](p: var TomlParser; v: var array[N, T])</a></li>
 <li><a class="reference" href="#parseHook%2CTomlParser%2CT_4" title="parseHook[T: distinct](p: var TomlParser; v: var T)">parseHook[T: distinct](p: var TomlParser; v: var T)</a></li>
 <li><a class="reference" href="#parseHook%2CTomlParser%2CT_3" title="parseHook[T: enum](p: var TomlParser; v: var T)">parseHook[T: enum](p: var TomlParser; v: var T)</a></li>
 <li><a class="reference" href="#parseHook%2CTomlParser%2CT_2" title="parseHook[T: float | float32 | float64](p: var TomlParser; v: var T)">parseHook[T: float | float32 | float64](p: var TomlParser; v: var T)</a></li>
@@ -927,7 +927,7 @@
   </dd>
 </div>
 <div id="parseHook,TomlParser,array[N,T]">
-  <dt><pre><span class="Keyword">proc</span> <a href="#parseHook%2CTomlParser%2Carray%5BN%2CT%5D"><span class="Identifier">parseHook</span></a><span class="Other">[</span><span class="Identifier">N</span><span class="Other">:</span> <span class="Identifier">static</span><span class="Other">[</span><span class="Identifier">int</span><span class="Other">]</span><span class="Other">;</span> <span class="Identifier">T</span><span class="Other">]</span><span class="Other">(</span><span class="Identifier">p</span><span class="Other">:</span> <span class="Keyword">var</span> <a href="#TomlParser"><span class="Identifier">TomlParser</span></a><span class="Other">;</span> <span class="Identifier">v</span><span class="Other">:</span> <span class="Keyword">var</span> <span class="Identifier">array</span><span class="Other">[</span><span class="Identifier">N</span><span class="Other">,</span> <span class="Identifier">T</span><span class="Other">]</span><span class="Other">)</span></pre></dt>
+  <dt><pre><span class="Keyword">proc</span> <a href="#parseHook%2CTomlParser%2Carray%5BN%2CT%5D"><span class="Identifier">parseHook</span></a><span class="Other">[</span><span class="Identifier">N</span><span class="Other">,</span> <span class="Identifier">T</span><span class="Other">]</span><span class="Other">(</span><span class="Identifier">p</span><span class="Other">:</span> <span class="Keyword">var</span> <a href="#TomlParser"><span class="Identifier">TomlParser</span></a><span class="Other">;</span> <span class="Identifier">v</span><span class="Other">:</span> <span class="Keyword">var</span> <span class="Identifier">array</span><span class="Other">[</span><span class="Identifier">N</span><span class="Other">,</span> <span class="Identifier">T</span><span class="Other">]</span><span class="Other">)</span></pre></dt>
   <dd>
     
     
@@ -1298,7 +1298,7 @@
       <div class="twelve-columns footer">
         <span class="nim-sprite"></span>
         <br>
-        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-22 16:45:12 UTC</small>
+        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-26 18:13:29 UTC</small>
       </div>
     </div>
   </div>
